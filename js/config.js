@@ -32,7 +32,8 @@ const CONFIG = {
   ],
 
   // Radio pozivi. "kada" određuje trenutak:
-  // start | skripta1..skripta4 | uhvacen (prvi put kad te uhvate) | boss (ulazak u Level 2)
+  // start | skripta1..skripta4 | uhvacen (prvi put kad te uhvate) | knjiznica (ulazak u knjižnicu)
+  // skinner (početak borbe sa Skinnerom) | boss (ulazak kod Freuda)
   // dugaKosa: true crta portret s dugom kosom, kosa: '#rrggbb' zadaje boju kose (inače ovisi o imenu)
   radioPozivi: [
     { kada: 'start', ime: 'Robert',
@@ -49,6 +50,10 @@ const CONFIG = {
       tekst: 'Marine?! Konačno! Freud me zaključao u dvoranu za ispit i posjeo na svoj kauč. Kaže da je moja analiza tek počela i da traje sedam godina. Dođi po mene, molim te!' },
     { kada: 'uhvacen', ime: 'Robert',
       tekst: 'Uhvatili su te? Sreća da su te samo upisali na popis prisutnih. Vraćaš se na zadnji checkpoint. Ovaj put manje samopouzdanja, više kartona.' },
+    { kada: 'knjiznica', ime: 'Robert',
+      tekst: 'Marine, ovo je knjižnica, pa tiho. Knjige ovdje lete same, a hrpe nepročitanih bilješki napadaju svakoga tko prođe. Sve što srušiš daje ECTS, a aparat za kavu na ulazu ti je checkpoint. Ako ti knjižničarka kaže "pssst", par sekundi ne možeš udarati, pa se samo makni. Negdje iza polica je i DSM-5, teži nego što izgleda. Skinner čeka iza magle.' },
+    { kada: 'skinner', ime: 'Marko',
+      tekst: 'Skinner! Vidiš onu polugu? Povuci je (E) i dobiješ pelet koji liječi. Ali svaki put kad je povučeš, on postaje brži. Operantno uvjetovanje, samo što si ovaj put ti štakor.' },
     { kada: 'boss', ime: 'Marko',
       tekst: 'Ispred dvorane je aparat za kavu: stani do njega i pritisni E, to ti je checkpoint. Kava za van (E) liječi i u borbi. Unutra je Freud, Gospodar Nesvjesnog, a Klara je zarobljena na njegovu kauču. Tri faze, kao tvoje raspoloženje u ispitnom roku. Roll ima i-frameove, a s leđa udaraš jače. Idi po nju.' },
   ],
@@ -69,7 +74,7 @@ const CONFIG = {
     ],
   },
 
-  // Poruke na podu u Levelu 2 (prvih 5 je u predvorju, ostale u areni)
+  // Poruke na podu kod Freuda (prvih 5 je u predvorju, ostale u areni)
   porukeNaPodu: [
     'Pokušaj s rollanjem. Ali s osjećajem.',
     'Ispred: Id. Oprez s nagonima.',
@@ -100,7 +105,12 @@ const TUNING = {
   odustajanje: 3.0,         // s bez kontakta prije nego jurnjava prestane
   dometKucanja: 140,        // koliko daleko se čuje kucanje (J)
 
-  // --- Level 2: boss ---
+  // --- Knjižnica: mini-boss Skinner (neprijatelji su u js/knjiznica-level.js, LIB_ENEMY) ---
+  skinnerHP: 260,
+  skinnerUbrzanje: 0.15,    // koliko je Skinner brži nakon svakog povlačenja poluge
+  peletLijeci: 30,
+
+  // --- Freud ---
   bossHP: 420,
   bossSteta: 1.0,           // množitelj štete koju boss nanosi
   bossBrzinaNapada: 1.0,    // >1 = kraći wind-up (teže), <1 = duži (lakše)
@@ -128,6 +138,7 @@ const TUNING = {
   staminaPoRazini: 10,
   snagaPoRazini: 0.07,          // +7 % štete po razini snage
   oruzjePoRazini: 0.15,         // +15 % štete po nadogradnji oružja
+  ectsSkinner: 150,             // nagrada za pobjedu nad Skinnerom
   ectsFreud: 300,               // nagrada za pobjedu nad Freudom
 
   // --- New Game+: svaki novi krug množi ove vrijednosti (NG+1 = 1 + x, NG+2 = 1 + 2x ...) ---

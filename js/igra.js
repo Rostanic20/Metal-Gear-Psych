@@ -226,7 +226,7 @@ window.addEventListener('blur', () => setPaused(true));
 const Pause = { on: false };
 function setPaused(on) {
   Input.keys.clear(); Input.pressed.clear(); Input.held.clear(); Input.taps.length = 0; resetStick();
-  if (on && !(scene instanceof Level1 || scene instanceof Level2)) on = false;
+  if (on && !isLevel(scene)) on = false;
   if (Pause.on === on) return;
   Pause.on = on;
   if (on) Save.write();
@@ -660,6 +660,10 @@ function buildSprites() {
     const pal = hexPal(a.palette);
     SPR.weapons[k] = { icon: gridToCanvas(a.icon, pal, false, 16), held: gridToCanvas(a.held, pal, false, 16) };
   }
+  // Skinnerova kutija nema svoj crtež: kartonska kutija prebojana u sivi laboratorijski metal
+  const steel = hexPal({ ...BOX.palette, D: '#9aa3b6', T: '#7a8296', U: '#565c6e', '0': '#b9c1d2' });
+  const steelBox = gridToCanvas(BOX.still, steel, false, BOX.w);
+  SPR.weapons.kutija = { icon: steelBox, held: steelBox };
 }
 function dirFromAngle(a) {
   const d = ((a % TAU) + TAU) % TAU;
@@ -677,7 +681,7 @@ function drawCharacter(c, set, x, y, face, o = {}) {
   const dir = dirFromAngle(face);
   const img = o.roll != null
     ? SPR.roll[dir][Math.min(3, Math.floor(clamp(o.roll, 0, 0.999) * 4))]
-    : (o.flash ? set.flash : set.normal)[dir][WALK_FRAMES[o.frame || 0]];
+    : (o.flash ? set.flash : set.normal)[dir][o.name || WALK_FRAMES[o.frame || 0]];
   c.save();
   c.imageSmoothingEnabled = false;
   if (o.alpha != null) c.globalAlpha = o.alpha;
@@ -712,10 +716,11 @@ function drawBox(c, x, y, walkT = 0, moving = false) {
    10) SCENE: naslov, međuekrani, završetak
    ===================================================================== */
 let scene = null;
+// Save.data.level: 1 faks, 2 knjižnica, 3 Freud, 4 čestitka
+const isLevel = s => s instanceof Level1 || s instanceof LibraryLevel || s instanceof FreudLevel;
 function setScene(s) {
   scene = s;
-  const playing = s instanceof Level1 || s instanceof Level2;
-  document.body.classList.toggle('playing', playing);
+  document.body.classList.toggle('playing', isLevel(s));
   document.body.classList.remove('menu');
   document.getElementById('btnAtk').textContent = s instanceof Level1 ? 'KUCNI' : 'NAPAD';
   document.getElementById('btnAct').textContent = s instanceof Level1 ? 'KUTIJA' : 'KAVA';
@@ -724,7 +729,8 @@ function setScene(s) {
   resetStick();
 }
 const level1Card = resume => new CardScene(Progress.d.ng ? `MISIJA 1 · NG+${Progress.d.ng}` : 'MISIJA 1', 'FAKULTET, 7:50', 'Pronađi 4 izgubljene skripte prije ispita. Ne daj se uočiti.', () => setScene(new Level1(resume)));
-const level2Card = () => new CardScene('MISIJA 2', 'DVORANA ZA ISPIT', 'Usmeni iz psihoanalize. Ispituje: Freud osobno.', () => setScene(new Level2()));
+const libraryCard = () => new CardScene('MISIJA 2', 'KNJIŽNICA', 'Tišina, molim. Iza polica čeka Skinner sa svojom kutijom.', () => setScene(new LibraryLevel()));
+const freudCard = () => new CardScene('MISIJA 3', 'DVORANA ZA ISPIT', 'Usmeni iz psihoanalize. Ispituje: Freud osobno.', () => setScene(new FreudLevel()));
 
 function drawMenuButton(c, b, selected) {
   const accent = b.danger ? '255,90,80' : '61,220,132';
@@ -751,8 +757,9 @@ class TitleScene {
     const bw = Math.min(250, view.w - 60), bh = 42, gap = 12;
     const list = [];
     if (hasLevel1Progress()) list.push({ label: 'NASTAVI: FAKS', act: 'continue1' });
-    if (Save.data.level === 2) list.push({ label: 'NASTAVI: ISPIT', act: 'continue2' });
-    if (Save.data.level >= 3) list.push({ label: 'ČESTITKA', act: 'ending' });
+    if (Save.data.level === 2) list.push({ label: 'NASTAVI: KNJIŽNICA', act: 'continueLib' });
+    if (Save.data.level === 3) list.push({ label: 'NASTAVI: ISPIT', act: 'continueFreud' });
+    if (Save.data.level >= 4) list.push({ label: 'ČESTITKA', act: 'ending' });
     const label = !this.hasProgress() ? 'START' : this.confirmNew ? 'SIGURNO? BRIŠE NAPREDAK' : 'NOVA IGRA';
     list.push({ label, act: 'new', danger: this.confirmNew });
     // slaže se odozdo prema gore: podnožje, uputa, gumbi
@@ -787,8 +794,10 @@ class TitleScene {
       Fade.start(() => setScene(level1Card(false)));
     } else if (act === 'continue1') {
       Fade.start(() => setScene(level1Card(true)));
-    } else if (act === 'continue2') {
-      Fade.start(() => setScene(level2Card()));
+    } else if (act === 'continueLib') {
+      Fade.start(() => setScene(libraryCard()));
+    } else if (act === 'continueFreud') {
+      Fade.start(() => setScene(freudCard()));
     } else {
       Fade.start(() => setScene(new EndingScene()));
     }
@@ -1434,7 +1443,7 @@ class Level1 {
     if (this.allScripts && this.tile(Math.floor(p.x / T), Math.floor(p.y / T)) === 'X') {
       this.exiting = true;
       Save.data.level = 2; delete Save.data.l1; Save.write();
-      Fade.start(() => setScene(level2Card()), 1.5);
+      Fade.start(() => setScene(libraryCard()), 1.5);
       return;
     }
 
@@ -1750,6 +1759,7 @@ class Hero {
     this.kvx = 0; this.kvy = 0; this.stDelay = 0; this.state = 'idle'; this.t = 0; this.invuln = 0;
     this.atkDir = 0; this.atkHit = false; this.phase = null; this.charge = 0; this.rollDir = 0; this.armorT = 0;
     this.buffer = null; this.bufferT = 0; this.healed = false; this.walking = false; this.walkT = 0;
+    this.silenceT = 0;   // knjižničarka te ušutkala: dok traje, nema napada
     this.restore();
   }
   get weaponKey() { return WEAPON_DEF[Progress.d.weapon] ? Progress.d.weapon : 'skripta'; }
@@ -1786,6 +1796,7 @@ class Hero {
     this.bufferT -= dt; if (this.bufferT <= 0) this.buffer = null;
     this.invuln = Math.max(0, this.invuln - dt);
     this.armorT = Math.max(0, this.armorT - dt);
+    this.silenceT = Math.max(0, this.silenceT - dt);
     this.t += dt;
     this.walking = false;
     if (this.state === 'idle' || this.state === 'drink') {
@@ -1821,6 +1832,11 @@ class Hero {
   }
   updateIdle(dt, mv) {
     const w = this.weapon;
+    if (this.buffer === 'attack' && this.silenceT > 0) {
+      this.buffer = null;
+      this.scene.addFloat(this.x, this.y - 24, 'Pssst!', '#c9b8ff', 10);
+      Sound.play('empty');
+    }
     if (this.buffer === 'attack' && this.st > 0) {
       this.buffer = null; this.state = 'attack'; this.phase = 'windup'; this.t = 0; this.atkHit = false; this.charge = 0;
       this.st = Math.max(0, this.st - w.stamina); this.stDelay = 0.6;
@@ -1919,6 +1935,11 @@ class Hero {
       c.fillStyle = '#f4efe0'; c.fillRect(this.x + 3, this.y - 10, 5, 6);
       c.fillStyle = '#6b3e1f'; c.fillRect(this.x + 3, this.y - 10, 5, 2);
     }
+    if (this.silenceT > 0) {
+      c.font = font(7, FONT_UI, '900'); c.textAlign = 'center';
+      c.fillStyle = `rgba(201,184,255,${0.6 + Math.sin(this.silenceT * 10) * 0.3})`;
+      c.fillText('ššš', this.x, this.y - 26);
+    }
   }
 }
 
@@ -1987,8 +2008,10 @@ class RestMenu {
       let tx = rx + 10;
       const icon = r.key === 'weapon' && SPR.weapons[this.hero.weaponKey];
       if (icon) {
+        // cijeli broj skale: ikona 16 px ide 2x, kutija od 20 px ostaje 1x
+        const s = Math.max(1, Math.floor(32 / icon.icon.width)), iw = icon.icon.width * s, ih = icon.icon.height * s;
         c.imageSmoothingEnabled = false;
-        c.drawImage(icon.icon, rx + 8, ry + 1, 32, 32);
+        c.drawImage(icon.icon, rx + 8 + (32 - iw) / 2, ry + 1 + (32 - ih) / 2, iw, ih);
         tx = rx + 46;
       }
       c.textAlign = 'left'; c.font = font(12.5, FONT_UI, '700');
@@ -2170,7 +2193,163 @@ const BOSS_ATTACKS = {
   }),
 };
 
-class Level2 {
+/* --- zajedničko za borbene levele (Freud, Knjižnica) --- */
+// Opasnost (telegrafirani napad): circle | arc | rect | ring; šteta kreće kad istekne warn
+function hazardHits(h, p) {
+  const dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy), pr = p.r * 0.6;
+  switch (h.shape) {
+    case 'circle': return d < h.r + pr;
+    case 'arc': return d < h.r + pr && (d < 14 || Math.abs(angDiff(h.ang, Math.atan2(dy, dx))) < h.half + 0.1);
+    case 'rect': {
+      const ca = Math.cos(h.ang), sa = Math.sin(h.ang), along = dx * ca + dy * sa, across = -dx * sa + dy * ca;
+      return along > -pr && along < h.len + pr && Math.abs(across) < h.w / 2 + pr;
+    }
+    case 'ring': {
+      const rad = h.r0 + (h.t - h.warn) * h.speed;
+      if (Math.abs(d - rad) > h.rw / 2 + pr) return false;
+      return Math.abs(angDiff(h.gap, Math.atan2(dy, dx))) > h.gapHalf;
+    }
+  }
+  return false;
+}
+function drawHazard(c, h) {
+  const warn = h.t < h.warn, prog = clamp(h.t / h.warn, 0, 1);
+  const activeA = warn ? 0 : 1 - (h.t - h.warn) / Math.max(h.life, 0.01);
+  c.save();
+  if (h.shape === 'circle' || h.shape === 'arc') {
+    const path = r => {
+      c.beginPath();
+      if (h.shape === 'circle') c.arc(h.x, h.y, r, 0, TAU);
+      else { c.moveTo(h.x, h.y); c.arc(h.x, h.y, r, h.ang - h.half, h.ang + h.half); c.closePath(); }
+    };
+    if (warn) {
+      path(h.r); c.fillStyle = 'rgba(255,60,40,0.10)'; c.fill();
+      c.strokeStyle = 'rgba(255,80,60,0.75)'; c.lineWidth = 1.5; c.stroke();
+      path(h.r * prog); c.fillStyle = 'rgba(255,90,50,0.25)'; c.fill();
+    } else {
+      path(h.r); c.fillStyle = `rgba(255,210,140,${0.6 * activeA})`; c.fill();
+    }
+  } else if (h.shape === 'rect') {
+    c.translate(h.x, h.y); c.rotate(h.ang);
+    if (warn) {
+      c.fillStyle = 'rgba(255,60,40,0.08)'; c.fillRect(0, -h.w / 2, h.len, h.w);
+      c.fillStyle = 'rgba(255,90,50,0.2)'; c.fillRect(0, -h.w / 2, h.len * prog, h.w);
+      c.setLineDash([5, 4]); c.strokeStyle = 'rgba(255,80,60,0.7)'; c.lineWidth = 1; c.strokeRect(0, -h.w / 2, h.len, h.w);
+    } else {
+      c.fillStyle = `rgba(255,210,140,${0.5 * activeA})`; c.fillRect(0, -h.w / 2, h.len, h.w);
+    }
+  } else if (h.shape === 'ring') {
+    if (warn) {
+      c.lineWidth = 3; c.strokeStyle = `rgba(245,197,66,${0.4 + prog * 0.5})`;
+      c.beginPath(); c.arc(h.x, h.y, h.r0, 0, TAU); c.stroke();
+      c.setLineDash([6, 6]); c.lineWidth = 2; c.strokeStyle = 'rgba(255,80,60,0.5)';
+      c.beginPath(); c.arc(h.x, h.y, 120, h.gap + h.gapHalf, h.gap - h.gapHalf + TAU); c.stroke();
+      c.setLineDash([]); c.lineWidth = 5; c.strokeStyle = 'rgba(120,255,170,0.7)';
+      c.beginPath(); c.arc(h.x, h.y, 120, h.gap - h.gapHalf, h.gap + h.gapHalf); c.stroke();
+    } else {
+      const rad = h.r0 + (h.t - h.warn) * h.speed;
+      c.lineWidth = h.rw; c.strokeStyle = 'rgba(255,200,90,0.85)';
+      c.beginPath(); c.arc(h.x, h.y, rad, h.gap + h.gapHalf, h.gap - h.gapHalf + TAU); c.stroke();
+      c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,0.8)'; c.stroke();
+    }
+  }
+  c.restore();
+}
+const combatUiBottom = () => view.h - controlsInset() - (isTouch() ? 8 : 20);
+// HP, stamina, kava, ECTS i oružje u gornjem lijevom kutu
+function drawHeroHUD(c, p) {
+  const x = 12, y = view.safeTop + 12;
+  // HP i stamina rastu s razinama (kao u soulslikeu), ali ne ulaze pod tipke pauze i zvuka
+  const barMax = view.w - x - 100 / view.scale;
+  const hpW = Math.min(barMax, 140 * p.maxHp / 100);
+  c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(x - 1, y - 1, hpW + 2, 9);
+  c.fillStyle = '#b3261e'; c.fillRect(x, y, hpW * p.hp / p.maxHp, 7);
+  const stW = Math.min(barMax, 120 * p.maxSt / 100);
+  c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(x - 1, y + 11, stW + 2, 7);
+  c.fillStyle = p.st < TUNING.rollStamina ? '#2a6a34' : '#3fa34d'; c.fillRect(x, y + 12, stW * Math.max(0, p.st) / p.maxSt, 5);
+  for (let i = 0; i < TUNING.kavaPunjenja; i++) {
+    const fx = x + i * 14, fy = y + 24, full = i < p.flasks;
+    c.fillStyle = full ? '#f4efe0' : 'rgba(255,255,255,0.15)'; c.fillRect(fx, fy, 8, 10);
+    c.fillStyle = full ? '#6b3e1f' : 'rgba(0,0,0,0)'; c.fillRect(fx, fy, 8, 3);
+    c.strokeStyle = full ? '#f4efe0' : 'rgba(255,255,255,0.15)'; c.lineWidth = 1.2;
+    c.beginPath(); c.arc(fx + 9, fy + 5, 2.4, -Math.PI / 2, Math.PI / 2); c.stroke();
+  }
+  c.textAlign = 'left'; c.font = font(10, FONT_MONO, '700'); c.fillStyle = '#9ff5c6';
+  c.fillText(`${Progress.d.ects} ECTS`, x + TUNING.kavaPunjenja * 14 + 6, y + 33);
+  c.font = font(9, FONT_UI, '700'); c.fillStyle = 'rgba(255,233,168,0.8)';
+  c.fillText(`${p.weapon.ime} +${Progress.weaponLevel(p.weaponKey)}`, x, y + 48);
+}
+// soulslike traka bossa pri dnu; b treba hp, maxHp, trail, dmgShown, dmgT
+function drawBossBar(c, name, phaseName, rgb, b, thirds) {
+  const sides = controlsSides();
+  const room = view.w - sides.left - sides.right;
+  const w = Math.min(room * 0.92, view.w * 0.84, 520), bx = sides.left + (room - w) / 2, by = combatUiBottom() - 14;
+  c.textAlign = 'left'; fitFont(c, name, w - 70, 13, FONT_SERIF); spaced(c, 0);
+  c.fillStyle = '#e8e0d0';
+  c.fillText(name, bx, by - 6);
+  c.textAlign = 'right'; c.font = font(10, FONT_SERIF, 'italic'); c.fillStyle = `rgb(${rgb})`;
+  const dmgTxt = b.dmgT < 1.5 ? String(b.dmgShown) + '   ' : '';
+  c.fillText(dmgTxt + phaseName, bx + w, by - 6);
+  c.fillStyle = 'rgba(0,0,0,0.75)'; c.fillRect(bx - 1, by - 1, w + 2, 8);
+  c.fillStyle = '#c9a227'; c.fillRect(bx, by, w * b.trail / b.maxHp, 6);
+  c.fillStyle = '#8f1418'; c.fillRect(bx, by, w * b.hp / b.maxHp, 6);
+  c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(bx, by, w * b.hp / b.maxHp, 2);
+  c.fillStyle = 'rgba(255,255,255,0.35)';
+  for (const f of thirds) c.fillRect(bx + w * f, by, 1, 6);
+}
+function drawDeathOverlay(c, t) {
+  const a = clamp((t - 0.4) / 1.0, 0, 1);
+  c.fillStyle = `rgba(0,0,0,${0.65 * a})`; c.fillRect(0, 0, view.w, view.h);
+  const cy = (view.h - controlsInset()) * 0.45;
+  c.fillStyle = `rgba(0,0,0,${0.6 * a})`; c.fillRect(0, cy - 48, view.w, 76);
+  c.save(); c.translate(view.w / 2, cy); const sc = 1 + Math.min(t, 6) * 0.015; c.scale(sc, sc);
+  c.textAlign = 'center';
+  const size = fitFont(c, CONFIG.tekstSmrti, (view.w - 24) / 1.1, Math.min(52, view.w * 0.12), FONT_SERIF, '', 4);
+  c.fillStyle = `rgba(165,22,22,${a})`; c.fillText(CONFIG.tekstSmrti, 0, size * 0.35);
+  spaced(c, 0); c.restore();
+  if (t > 2.2) {
+    c.textAlign = 'center'; c.font = font(11, FONT_UI, '600');
+    c.fillStyle = `rgba(255,255,255,${0.5 + Math.sin(t * 4) * 0.25})`;
+    c.fillText('Pritisni bilo što za novi pokušaj', view.w / 2, cy + 50);
+  }
+}
+function drawFloats(c, floats) {
+  for (const f of floats) {
+    c.globalAlpha = clamp(1.1 - f.t, 0, 1);
+    c.font = font(f.size, FONT_UI, '900'); c.textAlign = 'center';
+    c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.strokeText(f.text, f.x, f.y - f.t * 22);
+    c.fillStyle = f.color; c.fillText(f.text, f.x, f.y - f.t * 22);
+    c.globalAlpha = 1;
+  }
+}
+// naslov faze bossa, traje 3.2 s
+function drawBanner(c, banner) {
+  const t = banner.t, a = Math.min(1, t * 2, (3.2 - t) * 2);
+  c.globalAlpha = clamp(a, 0, 1);
+  c.textAlign = 'center';
+  fitFont(c, banner.title, view.w - 24, 22, FONT_SERIF, '', 3);
+  c.fillStyle = '#efe6d2';
+  c.fillText(banner.title, view.w / 2, view.h * 0.24);
+  fitFont(c, banner.sub, view.w - 24, 12, FONT_SERIF, 'italic'); spaced(c, 0);
+  c.fillStyle = '#c9b89a';
+  c.fillText(banner.sub, view.w / 2, view.h * 0.24 + 22);
+  c.globalAlpha = 1;
+}
+// otvoren za udarac: zvjezdice oko glave dok se boss oporavlja od napada
+function drawDizzyStars(c, x, y, time) {
+  c.fillStyle = '#ffe9a8';
+  for (let i = 0; i < 3; i++) {
+    const a = time * 5 + i * TAU / 3;
+    const sx = x + Math.cos(a) * 13, sy = y + Math.sin(a) * 4;
+    c.beginPath();
+    for (let k = 0; k < 8; k++) { const rr = k % 2 ? 2 : 5, ka = k * Math.PI / 4; c.lineTo(sx + Math.cos(ka) * rr, sy + Math.sin(ka) * rr); }
+    c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 1; c.stroke();
+  }
+}
+const COMBAT_HINT ='WASD · J napad (teško oružje: drži = nabijeni) · Space roll · E kava · P pauza · M zvuk';
+
+class FreudLevel {
   constructor() {
     this.R = 200;                                         // polumjer arene
     this.ante = { x0: -44, x1: 44, y0: 170, y1: 440 };   // predvorje
@@ -2235,7 +2414,6 @@ class Level2 {
     k.shoutT -= dt;
     if (k.shoutT <= 0) { k.shoutT = rand(13, 19); this.klaraSay('ostalo'); }
   }
-  uiBottom() { return view.h - controlsInset() - (isTouch() ? 8 : 20); }
   get bossMaxHp() { return Math.round(TUNING.bossHP * ngScale(TUNING.ngBossHP)); }
 
   // --- prostor ---
@@ -2359,7 +2537,7 @@ class Level2 {
     this.hazards = []; this.projs = [];
     this.slowT = 1.4; this.shake = 14;
     this.victory = { t: 0, played: false };
-    Save.data.level = 3;
+    Save.data.level = 4;
     Progress.add(TUNING.ectsFreud);
     Toast.push(`+${TUNING.ectsFreud} ECTS`, '#9ff5c6', 3);
     Sound.play('bossdie');
@@ -2461,19 +2639,6 @@ class Level2 {
     }
     if (this.bossAlive()) this.clampPos(b, true);
   }
-  hazardHits(h) {
-    const p = this.player, dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy), pr = p.r * 0.6;
-    switch (h.shape) {
-      case 'circle': return d < h.r + pr;
-      case 'arc': return d < h.r + pr && (d < 14 || Math.abs(angDiff(h.ang, Math.atan2(dy, dx))) < h.half + 0.1);
-      case 'ring': {
-        const rad = h.r0 + (h.t - h.warn) * h.speed;
-        if (Math.abs(d - rad) > h.rw / 2 + pr) return false;
-        return Math.abs(angDiff(h.gap, Math.atan2(dy, dx))) > h.gapHalf;
-      }
-    }
-    return false;
-  }
   updateHazards(dt) {
     for (const h of this.hazards) {
       h.t += dt;
@@ -2482,12 +2647,12 @@ class Level2 {
         // vježbovni zamah lutke: samo javlja bi li pogodio
         h.hit = true;
         const p = this.player;
-        if (this.hazardHits(h)) {
+        if (hazardHits(h, p)) {
           if (p.isIframe()) { this.addFloat(p.x, p.y - 18, 'Savršen roll!', '#9ff5c6', 10); Sound.play('checkpoint'); }
           else { this.addFloat(p.x, p.y - 18, 'Pogodio bi te!', '#ffb4ae', 10); Sound.play('block'); }
         }
       }
-      if (h.t >= h.warn && h.dmg > 0 && !h.hit && this.hazardHits(h) && this.hurtPlayer(h.dmg, h.x, h.y)) h.hit = true;
+      if (h.t >= h.warn && h.dmg > 0 && !h.hit && hazardHits(h, this.player) && this.hurtPlayer(h.dmg, h.x, h.y)) h.hit = true;
     }
     this.hazards = this.hazards.filter(h => h.t <= h.warn + h.life);
     for (const pr of this.projs) {
@@ -2588,7 +2753,7 @@ class Level2 {
     c.save(); c.translate(-cx, -cy);
     c.imageSmoothingEnabled = false;
     this.drawArena(c);
-    for (const h of this.hazards) this.drawHazard(c, h);
+    for (const h of this.hazards) drawHazard(c, h);
     for (const pr of this.projs) {
       c.fillStyle = 'rgba(74,163,255,0.25)'; circle(c, pr.x, pr.y, pr.r + 4);
       c.fillStyle = '#bfe3ff'; circle(c, pr.x, pr.y, pr.r);
@@ -2604,13 +2769,7 @@ class Level2 {
     if (p.state !== 'dead' || this.deadT < 0.4) p.draw(c);
     if (b.state !== 'gone' && !bossBehind) this.drawBoss(c, b);
     this.parts.draw(c);
-    for (const f of this.floats) {
-      c.globalAlpha = clamp(1.1 - f.t, 0, 1);
-      c.font = font(f.size, FONT_UI, '900'); c.textAlign = 'center';
-      c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.strokeText(f.text, f.x, f.y - f.t * 22);
-      c.fillStyle = f.color; c.fillText(f.text, f.x, f.y - f.t * 22);
-      c.globalAlpha = 1;
-    }
+    drawFloats(c, this.floats);
     c.restore();
 
     const vg = c.createRadialGradient(view.w / 2, availH / 2, 80, view.w / 2, availH / 2, Math.max(view.w, view.h) * 0.7);
@@ -2724,45 +2883,6 @@ class Level2 {
       c.fillRect(-44, gy - 2, 88, 5);
     }
   }
-  drawHazard(c, h) {
-    const warn = h.t < h.warn, prog = clamp(h.t / h.warn, 0, 1);
-    const activeA = warn ? 0 : 1 - (h.t - h.warn) / Math.max(h.life, 0.01);
-    c.save();
-    if (h.shape === 'circle' || h.shape === 'arc') {
-      const path = r => {
-        c.beginPath();
-        if (h.shape === 'circle') c.arc(h.x, h.y, r, 0, TAU);
-        else { c.moveTo(h.x, h.y); c.arc(h.x, h.y, r, h.ang - h.half, h.ang + h.half); c.closePath(); }
-      };
-      if (warn) {
-        path(h.r); c.fillStyle = 'rgba(255,60,40,0.10)'; c.fill();
-        c.strokeStyle = 'rgba(255,80,60,0.75)'; c.lineWidth = 1.5; c.stroke();
-        path(h.r * prog); c.fillStyle = 'rgba(255,90,50,0.25)'; c.fill();
-      } else {
-        path(h.r); c.fillStyle = `rgba(255,210,140,${0.6 * activeA})`; c.fill();
-      }
-    } else if (h.shape === 'rect') {
-      c.translate(h.x, h.y); c.rotate(h.ang);
-      c.fillStyle = 'rgba(255,60,40,0.08)'; c.fillRect(0, -h.w / 2, h.len, h.w);
-      c.fillStyle = 'rgba(255,90,50,0.2)'; c.fillRect(0, -h.w / 2, h.len * prog, h.w);
-      c.setLineDash([5, 4]); c.strokeStyle = 'rgba(255,80,60,0.7)'; c.lineWidth = 1; c.strokeRect(0, -h.w / 2, h.len, h.w);
-    } else if (h.shape === 'ring') {
-      if (warn) {
-        c.lineWidth = 3; c.strokeStyle = `rgba(245,197,66,${0.4 + prog * 0.5})`;
-        c.beginPath(); c.arc(h.x, h.y, h.r0, 0, TAU); c.stroke();
-        c.setLineDash([6, 6]); c.lineWidth = 2; c.strokeStyle = 'rgba(255,80,60,0.5)';
-        c.beginPath(); c.arc(h.x, h.y, 120, h.gap + h.gapHalf, h.gap - h.gapHalf + TAU); c.stroke();
-        c.setLineDash([]); c.lineWidth = 5; c.strokeStyle = 'rgba(120,255,170,0.7)';
-        c.beginPath(); c.arc(h.x, h.y, 120, h.gap - h.gapHalf, h.gap + h.gapHalf); c.stroke();
-      } else {
-        const rad = h.r0 + (h.t - h.warn) * h.speed;
-        c.lineWidth = h.rw; c.strokeStyle = 'rgba(255,200,90,0.85)';
-        c.beginPath(); c.arc(h.x, h.y, rad, h.gap + h.gapHalf, h.gap - h.gapHalf + TAU); c.stroke();
-        c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,0.8)'; c.stroke();
-      }
-    }
-    c.restore();
-  }
   // sličica iz Fableova seta prema stanju: zamah je telegraf, udarac je trenutak štete
   bossFrame(b) {
     const A = b.atk;
@@ -2797,66 +2917,18 @@ class Level2 {
       c.beginPath(); c.arc(b.x, bodyY, b.r + 7, b.face - 1.2, b.face + 1.2); c.stroke();
     }
     c.restore();
-    if (recovering) {
-      // otvoren za udarac: zvjezdice oko glave dok se oporavlja od napada
-      c.fillStyle = '#ffe9a8';
-      for (let i = 0; i < 3; i++) {
-        const a = this.time * 5 + i * TAU / 3;
-        const sx = b.x + Math.cos(a) * 13, sy = headY - 12 + Math.sin(a) * 4;
-        c.beginPath();
-        for (let k = 0; k < 8; k++) { const rr = k % 2 ? 2 : 5, ka = k * Math.PI / 4; c.lineTo(sx + Math.cos(ka) * rr, sy + Math.sin(ka) * rr); }
-        c.closePath(); c.fill();
-        c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 1; c.stroke();
-      }
-    }
+    if (recovering) drawDizzyStars(c, b.x, headY - 12, this.time);
   }
   drawHUD(c) {
     const p = this.player, b = this.boss;
-    const x = 12, y = view.safeTop + 12;
-    // HP i stamina rastu s razinama (kao u soulslikeu), ali ne ulaze pod tipke pauze i zvuka
-    const barMax = view.w - x - 100 / view.scale;
-    const hpW = Math.min(barMax, 140 * p.maxHp / 100);
-    c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(x - 1, y - 1, hpW + 2, 9);
-    c.fillStyle = '#b3261e'; c.fillRect(x, y, hpW * p.hp / p.maxHp, 7);
-    // stamina
-    const stW = Math.min(barMax, 120 * p.maxSt / 100);
-    c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(x - 1, y + 11, stW + 2, 7);
-    c.fillStyle = p.st < TUNING.rollStamina ? '#2a6a34' : '#3fa34d'; c.fillRect(x, y + 12, stW * Math.max(0, p.st) / p.maxSt, 5);
-    // kava
-    for (let i = 0; i < TUNING.kavaPunjenja; i++) {
-      const fx = x + i * 14, fy = y + 24, full = i < p.flasks;
-      c.fillStyle = full ? '#f4efe0' : 'rgba(255,255,255,0.15)'; c.fillRect(fx, fy, 8, 10);
-      c.fillStyle = full ? '#6b3e1f' : 'rgba(0,0,0,0)'; c.fillRect(fx, fy, 8, 3);
-      c.strokeStyle = full ? '#f4efe0' : 'rgba(255,255,255,0.15)'; c.lineWidth = 1.2;
-      c.beginPath(); c.arc(fx + 9, fy + 5, 2.4, -Math.PI / 2, Math.PI / 2); c.stroke();
-    }
-    // ECTS i oružje
-    c.textAlign = 'left'; c.font = font(10, FONT_MONO, '700'); c.fillStyle = '#9ff5c6';
-    c.fillText(`${Progress.d.ects} ECTS`, x + TUNING.kavaPunjenja * 14 + 6, y + 33);
-    c.font = font(9, FONT_UI, '700'); c.fillStyle = 'rgba(255,233,168,0.8)';
-    c.fillText(`${p.weapon.ime} +${Progress.weaponLevel(p.weaponKey)}`, x, y + 48);
-    // boss traka (soulslike)
+    drawHeroHUD(c, p);
     if (this.fight && b.state !== 'gone' && b.state !== 'dying') {
-      const sides = controlsSides();
-      const room = view.w - sides.left - sides.right;
-      const w = Math.min(room * 0.92, view.w * 0.84, 520), bx = sides.left + (room - w) / 2, by = this.uiBottom() - 14;
-      c.textAlign = 'left'; fitFont(c, 'Freud, Gospodar Nesvjesnog', w - 70, 13, FONT_SERIF); spaced(c, 0);
-      c.fillStyle = '#e8e0d0';
-      c.fillText('Freud, Gospodar Nesvjesnog', bx, by - 6);
-      c.textAlign = 'right'; c.font = font(10, FONT_SERIF, 'italic'); c.fillStyle = `rgb(${PHASE[b.phase].color})`;
-      const dmgTxt = b.dmgT < 1.5 ? String(b.dmgShown) + '   ' : '';
-      c.fillText(dmgTxt + PHASE[b.phase].name, bx + w, by - 6);
-      c.fillStyle = 'rgba(0,0,0,0.75)'; c.fillRect(bx - 1, by - 1, w + 2, 8);
-      c.fillStyle = '#c9a227'; c.fillRect(bx, by, w * b.trail / b.maxHp, 6);
-      c.fillStyle = '#8f1418'; c.fillRect(bx, by, w * b.hp / b.maxHp, 6);
-      c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(bx, by, w * b.hp / b.maxHp, 2);
-      c.fillStyle = 'rgba(255,255,255,0.35)';
-      c.fillRect(bx + w / 3, by, 1, 6); c.fillRect(bx + w * 2 / 3, by, 1, 6);
+      drawBossBar(c, 'Freud, Gospodar Nesvjesnog', PHASE[b.phase].name, PHASE[b.phase].color, b, [1 / 3, 2 / 3]);
     }
     // poruka na podu / interakcija
     const near = this.msgs.find(m => Math.hypot(m.x - p.x, m.y - p.y) < 14);
     const atMachine = !this.fight && Math.hypot(p.x - this.machine.x, p.y - this.machine.y) < 40;
-    const by2 = this.uiBottom() - (this.fight ? 52 : 20);
+    const by2 = combatUiBottom() - (this.fight ? 52 : 20);
     if (near && this.state === 'play') {
       const W = Math.min(view.w - 30, 420);
       c.font = font(13, FONT_SERIF, 'italic');
@@ -2874,40 +2946,14 @@ class Level2 {
     }
     if (!isTouch()) {
       c.textAlign = 'center'; c.font = font(10, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.35)';
-      c.fillText('WASD · J napad (teško oružje: drži = nabijeni) · Space roll · E kava · P pauza · M zvuk', view.w / 2, view.h - 6);
+      c.fillText(COMBAT_HINT, view.w / 2, view.h - 6);
     }
   }
   drawOverlays(c) {
     // naslovi faza
-    if (this.banner && this.state === 'play' && !this.victory) {
-      const t = this.banner.t, a = Math.min(1, t * 2, (3.2 - t) * 2);
-      c.globalAlpha = clamp(a, 0, 1);
-      c.textAlign = 'center';
-      fitFont(c, this.banner.title, view.w - 24, 22, FONT_SERIF, '', 3);
-      c.fillStyle = '#efe6d2';
-      c.fillText(this.banner.title, view.w / 2, view.h * 0.24);
-      fitFont(c, this.banner.sub, view.w - 24, 12, FONT_SERIF, 'italic'); spaced(c, 0);
-      c.fillStyle = '#c9b89a';
-      c.fillText(this.banner.sub, view.w / 2, view.h * 0.24 + 22);
-      c.globalAlpha = 1;
-    }
+    if (this.banner && this.state === 'play' && !this.victory) drawBanner(c, this.banner);
     // smrt
-    if (this.state === 'dead') {
-      const t = this.deadT, a = clamp((t - 0.4) / 1.0, 0, 1);
-      c.fillStyle = `rgba(0,0,0,${0.65 * a})`; c.fillRect(0, 0, view.w, view.h);
-      const cy = (view.h - controlsInset()) * 0.45;
-      c.fillStyle = `rgba(0,0,0,${0.6 * a})`; c.fillRect(0, cy - 48, view.w, 76);
-      c.save(); c.translate(view.w / 2, cy); const sc = 1 + Math.min(t, 6) * 0.015; c.scale(sc, sc);
-      c.textAlign = 'center';
-      const size = fitFont(c, CONFIG.tekstSmrti, (view.w - 24) / 1.1, Math.min(52, view.w * 0.12), FONT_SERIF, '', 4);
-      c.fillStyle = `rgba(165,22,22,${a})`; c.fillText(CONFIG.tekstSmrti, 0, size * 0.35);
-      spaced(c, 0); c.restore();
-      if (t > 2.2) {
-        c.textAlign = 'center'; c.font = font(11, FONT_UI, '600');
-        c.fillStyle = `rgba(255,255,255,${0.5 + Math.sin(t * 4) * 0.25})`;
-        c.fillText('Pritisni bilo što za novi pokušaj', view.w / 2, cy + 50);
-      }
-    }
+    if (this.state === 'dead') drawDeathOverlay(c, this.deadT);
     // pobjeda
     if (this.victory && this.victory.t > 1.0) {
       const t = this.victory.t - 1.0, a = clamp(t / 0.8, 0, 1);
@@ -2996,4 +3042,5 @@ function boot() {
   setScene(new TitleScene());
   requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 }
-boot();
+// tek kad se učitaju sve skripte, i leveli iz zasebnih fajlova
+window.addEventListener('DOMContentLoaded', boot);
