@@ -637,6 +637,16 @@ function buildSprites() {
     SPR.fac[k] = Array.isArray(v) ? gridToCanvas(v, facPal, false, 20)
       : Object.fromEntries(Object.entries(v).map(([p, rows]) => [p, gridToCanvas(rows, facPal, false, 20)]));
   }
+  // Freudova soba: pločice 20x20 i rekviziti (svaki rekvizit ima svoju paletu i imenovane sličice)
+  const arenaPal = hexPal(ARENA_PALETTE);
+  SPR.arena = Object.fromEntries(Object.entries(ARENA_TILES).map(([k, rows]) => [k, gridToCanvas(rows, arenaPal, false, 20)]));
+  const props = { BOOKCASE, COUCH, ARMCHAIR, LAMP, COFFEE_MACHINE, FOG_GATE, DUMMY, BOX, SCRIPT_PICKUP, CHECKPOINT, ECTS_ORB, FLOOR_MESSAGE };
+  SPR.props = {};
+  for (const [name, P] of Object.entries(props)) {
+    const pal = hexPal(P.palette);
+    SPR.props[name] = {};
+    for (const [f, rows] of Object.entries(P)) if (Array.isArray(rows)) SPR.props[name][f] = gridToCanvas(rows, pal, false, P.w);
+  }
   // roll: 4 sličice po smjeru, desno = zrcalo lijevog
   SPR.roll = {};
   for (const dir of ['down', 'up', 'left']) SPR.roll[dir] = MARIN_ROLL[dir].map(rows => gridToCanvas(rows, marinPal, false, 16));
@@ -684,14 +694,18 @@ function drawHeart(c, x, y, s, color) {
   c.fill();
 }
 
-function drawBox(c, x, y, wob) {
-  shadow(c, x, y, 10, 6);
-  c.save(); c.translate(x, y); c.rotate(wob);
-  c.fillStyle = '#a77b4f'; c.fillRect(-9, -9, 18, 18);
-  c.fillStyle = '#8c643c'; c.fillRect(-9, -1, 18, 2);
-  c.fillStyle = '#d9c49a'; c.fillRect(-2, -9, 4, 18);
-  c.strokeStyle = '#6e4d2c'; c.lineWidth = 1; c.strokeRect(-9, -9, 18, 18);
+// Rekvizit iz Fableova seta, sidro je dolje u sredini (stopala/podnožje)
+function drawProp(c, name, frame, x, y) {
+  const img = SPR.props[name][frame];
+  c.save();
+  c.imageSmoothingEnabled = false;
+  c.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height));
   c.restore();
+}
+// kartonska kutija; dok se miče, izmjenjuju se sličice s očima u prorezu
+function drawBox(c, x, y, walkT = 0, moving = false) {
+  shadow(c, x, y + 2, 10, 4);
+  drawProp(c, 'BOX', moving ? (Math.floor(walkT / 0.15) % 2 ? 'moveB' : 'moveA') : 'still', x, y + 8);
 }
 
 /* =====================================================================
@@ -817,8 +831,10 @@ class TitleScene {
     if (room > 50) {
       const sc = Math.min(2.2, (room - 20) / 22);
       const bx = view.w / 2, by = subY + room / 2;
-      c.save(); c.translate(bx, by); c.scale(sc, sc);
-      drawBox(c, 0, 0, Math.sin(this.t * 3) * 0.05);
+      // cijeli broj skale da pikseli ostanu oštri; kad iskoči "!", kutija pogleda kroz prorez
+      const s = Math.max(1, Math.floor(sc));
+      c.save(); c.translate(Math.round(bx), Math.round(by)); c.scale(s, s);
+      drawBox(c, 0, 0, this.t, this.t % 4 > 3);
       c.restore();
       if (this.t % 4 > 3 && room > 90) {
         c.font = font(30, FONT_UI, '900'); c.fillStyle = '#ff3b30';
@@ -1494,7 +1510,8 @@ class Level1 {
     const mw = this.w * T, mh = this.h * T;
     let cx = p.x - view.w / 2, cy = p.y - availH / 2;
     cx = mw <= view.w ? (mw - view.w) / 2 : clamp(cx, -10, mw - view.w + 10);
-    cy = mh <= availH ? (mh - availH) / 2 : clamp(cy, -40, mh - availH + 10);
+    // gornji rub smije sići ispod HUD-a (s oznakom "U KUTIJI"), inače on prekrije Marina u gornjim sobama
+    cy = mh <= availH ? (mh - availH) / 2 : clamp(cy, -(view.safeTop + 70), mh - availH + 10);
     // kamera na cijelim pikselima i bez zaglađivanja, inače pixel art bježi i pojavljuju se šavovi
     cx = Math.round(cx); cy = Math.round(cy);
 
@@ -1511,29 +1528,22 @@ class Level1 {
 
     // skriveno oružje
     const wp = this.weaponPickup;
+    // sjaj ispod predmeta je efekt (ostaje vektorski), sami predmeti su Fableove sličice
     if (wp && !Progress.d.owned.includes(wp.key)) {
-      c.fillStyle = `rgba(255,90,80,${0.18 + Math.sin(this.t * 4) * 0.08})`; circle(c, wp.x, wp.y, 9);
-      c.save(); c.translate(wp.x, wp.y + Math.sin(this.t * 3) * 1.5); c.rotate(-0.6);
-      c.fillStyle = WEAPON_DEF[wp.key].boja; c.fillRect(-6, -1, 12, 2.4);
-      c.fillStyle = '#f2ecd9'; c.fillRect(4, -1, 2, 2.4);
-      c.restore();
+      c.fillStyle = `rgba(255,90,80,${0.18 + Math.sin(this.t * 4) * 0.08})`; circle(c, wp.x, wp.y, 10);
+      c.drawImage(SPR.weapons[wp.key].icon, Math.round(wp.x - 8), Math.round(wp.y - 8 + Math.sin(this.t * 3) * 1.5));
     }
     // checkpointi
     for (const cp of this.cps) {
-      c.fillStyle = cp.on ? 'rgba(61,220,132,0.35)' : 'rgba(61,220,132,0.12)';
-      circle(c, cp.x, cp.y, 8 + (cp.on ? Math.sin(this.t * 3) : 0));
-      c.strokeStyle = '#3ddc84'; c.lineWidth = 1; c.beginPath(); c.arc(cp.x, cp.y, 8, 0, TAU); c.stroke();
-      c.font = font(7, FONT_MONO, '700'); c.fillStyle = '#9ff5c6'; c.fillText('CP', cp.x, cp.y + 2.5);
+      if (cp.on) { c.fillStyle = `rgba(61,220,132,${0.18 + Math.sin(this.t * 3) * 0.06})`; circle(c, cp.x, cp.y, 11); }
+      drawProp(c, 'CHECKPOINT', cp.on ? 'on' : 'off', cp.x, cp.y + 7);
     }
     // skripte
     for (const s of this.scripts) {
       if (s.got) continue;
-      const bob = Math.sin(this.t * 3 + s.x) * 2;
+      const bob = Math.round(Math.sin(this.t * 3 + s.x) * 2);
       c.fillStyle = 'rgba(255,233,168,0.18)'; circle(c, s.x, s.y, 11 + Math.sin(this.t * 4) * 1.5);
-      c.save(); c.translate(s.x, s.y + bob); c.rotate(-0.15);
-      c.fillStyle = '#f4efe0'; c.fillRect(-5, -7, 10, 13);
-      c.fillStyle = '#9a9384'; for (let i = 0; i < 4; i++) c.fillRect(-3.5, -4 + i * 3, 7, 1);
-      c.restore();
+      drawProp(c, 'SCRIPT_PICKUP', Math.floor(this.t * 2 + s.x) % 2 ? 'b' : 'a', s.x, s.y + 7 + bob);
     }
     // zvuk kucanja
     for (const n of this.noises) {
@@ -1550,7 +1560,7 @@ class Level1 {
     actors.push({
       y: p.y,
       draw: () => {
-        if (p.boxed) drawBox(c, p.x, p.y, p.moving ? Math.sin(p.anim * 14) * 0.08 : 0);
+        if (p.boxed) drawBox(c, p.x, p.y, p.anim, p.moving);
         else drawCharacter(c, SPR.marin, p.x, p.y, p.face, { frame: walkFrame(p.anim, p.moving), roll: p.rollT > 0 ? 1 - p.rollT / 0.28 : null });
       },
     });
@@ -1723,10 +1733,11 @@ function tryPickupDrop(sceneKey, hero) {
 function drawDrop(c, sceneKey, time) {
   const dr = Progress.d.drop;
   if (!dr || dr.scene !== sceneKey) return;
-  const pulse = 0.6 + Math.sin(time * 4) * 0.25;
+  const pulse = 0.4 + Math.sin(time * 4) * 0.2;
   const g = c.createRadialGradient(dr.x, dr.y, 0, dr.x, dr.y, 14);
   g.addColorStop(0, `rgba(120,255,170,${pulse})`); g.addColorStop(1, 'rgba(120,255,170,0)');
   c.fillStyle = g; c.beginPath(); c.arc(dr.x, dr.y, 14, 0, TAU); c.fill();
+  drawProp(c, 'ECTS_ORB', Math.floor(time * 3) % 2 ? 'b' : 'a', dr.x, dr.y + 5);
   c.font = font(7, FONT_MONO, '700'); c.textAlign = 'center'; c.fillStyle = '#d9ffe9';
   c.fillText(`${dr.ects} ECTS`, dr.x, dr.y - 12);
 }
@@ -2571,10 +2582,11 @@ class Level2 {
     } else if (this.klara.freed) {
       fx = (p.x + this.klara.x) / 2; fy = (p.y + this.klara.y) / 2;
     }
-    const cx = fx - view.w / 2 + rand(-1, 1) * this.shake, cy = fy - availH / 2 + rand(-1, 1) * this.shake;
+    const cx = Math.round(fx - view.w / 2 + rand(-1, 1) * this.shake), cy = Math.round(fy - availH / 2 + rand(-1, 1) * this.shake);
 
     c.fillStyle = '#050407'; c.fillRect(0, 0, view.w, view.h);
     c.save(); c.translate(-cx, -cy);
+    c.imageSmoothingEnabled = false;
     this.drawArena(c);
     for (const h of this.hazards) this.drawHazard(c, h);
     for (const pr of this.projs) {
@@ -2611,50 +2623,53 @@ class Level2 {
   }
   drawDummy(c) {
     const dm = this.dummy, p = this.player;
-    shadow(c, dm.x, dm.y, 11, 6);
-    c.fillStyle = '#5a4030'; c.fillRect(dm.x - 2, dm.y - 2, 4, 12);
-    c.fillStyle = dm.flash > 0 ? '#ffffff' : '#c9a97a'; circle(c, dm.x, dm.y, dm.r);
-    c.strokeStyle = '#8a6a44'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(dm.x - dm.r, dm.y); c.lineTo(dm.x + dm.r, dm.y); c.stroke();
-    c.beginPath(); c.moveTo(dm.x, dm.y - dm.r); c.lineTo(dm.x, dm.y + dm.r); c.stroke();
-    c.fillStyle = dm.flash > 0 ? '#ffffff' : '#d9c49a'; circle(c, dm.x, dm.y - 3, 5);
+    shadow(c, dm.x, dm.y + 5, 8, 3);
+    drawProp(c, 'DUMMY', dm.flash > 0 ? 'hit' : 'idle', dm.x, dm.y + 8);
     if (Math.hypot(p.x - dm.x, p.y - dm.y) < 90) {
       c.font = font(7, FONT_UI, '800'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,233,168,0.85)';
-      c.fillText('LUTKA ZA VJEŽBU', dm.x, dm.y - 18);
+      c.fillText('LUTKA ZA VJEŽBU', dm.x, dm.y - 20);
       c.font = font(6, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.6)';
       c.fillText(isTouch() ? 'NAPAD udara · ROLL kroz zamah' : 'J udara · Space roll kroz zamah', dm.x, dm.y + 24);
     }
   }
   drawArena(c) {
-    const R = this.R, a = this.ante, gapA = Math.asin(44 / R);
-    // police s knjigama oko arene
-    for (let i = 0; i < 26; i++) {
-      const ang = i / 26 * TAU;
-      if (Math.abs(angDiff(ang, Math.PI / 2)) < 0.35) continue;
-      c.save(); c.translate(Math.cos(ang) * (R + 16), Math.sin(ang) * (R + 16)); c.rotate(ang + Math.PI / 2);
-      c.fillStyle = '#2a1a12'; c.fillRect(-22, -9, 44, 18);
-      const h = hashStr('s' + i), cols = ['#5a1e1e', '#1e3a5a', '#6a5a2a', '#2a4a2a', '#4a2a5a'];
-      for (let k = 0; k < 8; k++) { c.fillStyle = cols[(h >>> k) % cols.length]; c.fillRect(-20 + k * 5, -7, 4, 9); }
-      c.restore();
+    const R = this.R, a = this.ante, gapA = Math.asin(44 / R), A = SPR.arena;
+    // pločica 20x20; rub tepiha se okreće samo za 90° pa pikseli ostaju oštri
+    const tile = (img, x, y, quarter = 0) => {
+      if (!quarter) { c.drawImage(img, x, y); return; }
+      c.save(); c.translate(x + 10, y + 10); c.rotate(quarter * Math.PI / 2); c.drawImage(img, -10, -10); c.restore();
+    };
+    const ab = (x, y) => ((x + y) / 20) & 1;
+    // police s knjigama iza ruba arene, uspravne (3/4 pogled, ništa se ne rotira)
+    for (let i = 0; i < 24; i++) {
+      const ang = i / 24 * TAU;
+      if (Math.abs(angDiff(ang, Math.PI / 2)) < 0.45) continue;
+      drawProp(c, 'BOOKCASE', 'img', Math.cos(ang) * (R + 22), Math.sin(ang) * (R + 22) + 14);
     }
-    // pod arene
-    const fg = c.createRadialGradient(0, 0, 20, 0, 0, R);
-    fg.addColorStop(0, '#2c2330'); fg.addColorStop(1, '#130f17');
-    c.fillStyle = fg; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
-    // tepih
-    c.strokeStyle = 'rgba(120,40,50,0.45)'; c.lineWidth = 10; c.beginPath(); c.arc(0, 0, 120, 0, TAU); c.stroke();
-    c.strokeStyle = 'rgba(200,160,80,0.18)'; c.lineWidth = 2;
-    for (const r of [60, 104, 136]) { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); }
-    for (let i = 0; i < 12; i++) {
-      const ang = i / 12 * TAU;
-      c.beginPath(); c.moveTo(Math.cos(ang) * 60, Math.sin(ang) * 60); c.lineTo(Math.cos(ang) * 104, Math.sin(ang) * 104); c.stroke();
-    }
-    // kauč (dekor)
-    c.save(); c.translate(0, -R + 22);
-    c.fillStyle = '#5a2424'; rrect(c, -36, -9, 72, 18, 8); c.fill();
-    c.fillStyle = '#6e2e2e'; rrect(c, -36, -9, 18, 18, 8); c.fill();
-    c.fillStyle = '#d9cfae'; rrect(c, -32, -6, 10, 12, 4); c.fill();
+    // predvorje: kameni pod i zidovi (crta se prije arene da pod arene prekrije spoj)
+    c.save(); c.beginPath(); c.rect(a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0); c.clip();
+    for (let y = 160; y < a.y1; y += 20) for (let x = -60; x < 60; x += 20) tile(ab(x, y) ? A.stoneB : A.stoneA, x, y);
     c.restore();
+    for (let y = 180; y <= a.y1; y += 20) { tile(A.wallTop, a.x0 - 20, y); tile(A.wallTop, a.x1, y); }
+    for (let x = a.x0; x < a.x1; x += 20) tile(A.wallTop, x, a.y1);
+    // pod arene i pravokutni tepih u sredini okrugle sobe
+    c.save(); c.beginPath(); c.arc(0, 0, R, 0, TAU); c.clip();
+    for (let y = -R; y < R; y += 20) for (let x = -R; x < R; x += 20) tile(ab(x, y) ? A.floorB : A.floorA, x, y);
+    const rx0 = -120, rx1 = 120, ry0 = -100, ry1 = 100;
+    for (let y = ry0; y < ry1; y += 20) for (let x = rx0; x < rx1; x += 20) {
+      if (y === ry0) tile(A.rugEdge, x, y, 0);
+      else if (y === ry1 - 20) tile(A.rugEdge, x, y, 2);
+      else if (x === rx0) tile(A.rugEdge, x, y, 3);
+      else if (x === rx1 - 20) tile(A.rugEdge, x, y, 1);
+      else tile(ab(x, y) ? A.rugB : A.rugA, x, y);
+    }
+    // sanjivi ljubičasti rub "nesvjesnog"
+    const eg = c.createRadialGradient(0, 0, R * 0.6, 0, 0, R);
+    eg.addColorStop(0, 'rgba(40,18,60,0)'); eg.addColorStop(1, 'rgba(40,18,60,0.5)');
+    c.fillStyle = eg; c.fillRect(-R, -R, R * 2, R * 2);
+    c.restore();
+    // Freudov kauč na kojem sjedi Klara
+    drawProp(c, 'COUCH', 'img', 0, -R + 40);
     // Klara zarobljena u mjehuru nesvjesnog dok se ne pobijedi boss
     const k = this.klara;
     if (!k.freed) {
@@ -2673,50 +2688,37 @@ class Level2 {
       c.fillText(CONFIG.imeDjevojke.toUpperCase(), k.x, by - 25);
     }
     // fotelja (Freud sjedi prije borbe)
-    if (this.boss.state === 'dormant') { c.fillStyle = '#3a2418'; rrect(c, -18, -136, 36, 34, 8); c.fill(); }
+    if (this.boss.state === 'dormant') drawProp(c, 'ARMCHAIR', 'img', 0, -102);
     // rub arene s otvorom prema predvorju
-    c.strokeStyle = '#3b3244'; c.lineWidth = 6;
+    c.strokeStyle = '#2a2234'; c.lineWidth = 6;
     c.beginPath(); c.arc(0, 0, R, Math.PI / 2 + gapA, Math.PI / 2 - gapA + TAU); c.stroke();
-    // lampe
+    // lampe uz rub; sjaj oko sjenila je efekt i ostaje vektorski
     for (const ang of this.lamps) {
-      const lx = Math.cos(ang) * (R - 12), ly = Math.sin(ang) * (R - 12);
+      const lx = Math.round(Math.cos(ang) * (R - 16)), ly = Math.round(Math.sin(ang) * (R - 16));
+      drawProp(c, 'LAMP', 'img', lx, ly + 14);
       const fl = 0.75 + Math.sin(this.time * 9 + ang * 7) * 0.1 + Math.random() * 0.08;
-      const lg = c.createRadialGradient(lx, ly, 1, lx, ly, 34);
-      lg.addColorStop(0, `rgba(255,190,110,${0.35 * fl})`); lg.addColorStop(1, 'rgba(255,190,110,0)');
-      c.fillStyle = lg; c.beginPath(); c.arc(lx, ly, 34, 0, TAU); c.fill();
-      c.fillStyle = '#ffd9a0'; circle(c, lx, ly, 2.2);
+      const lg = c.createRadialGradient(lx, ly - 11, 1, lx, ly - 11, 40);
+      lg.addColorStop(0, `rgba(255,190,110,${0.32 * fl})`); lg.addColorStop(1, 'rgba(255,190,110,0)');
+      c.fillStyle = lg; c.beginPath(); c.arc(lx, ly - 11, 40, 0, TAU); c.fill();
     }
-    // predvorje
-    c.fillStyle = '#17161c'; c.fillRect(a.x0, a.y0 + 10, a.x1 - a.x0, a.y1 - a.y0 - 10);
-    c.strokeStyle = 'rgba(255,255,255,0.04)'; c.lineWidth = 1;
-    for (let y = a.y0 + 20; y < a.y1; y += 22) { c.beginPath(); c.moveTo(a.x0, y); c.lineTo(a.x1, y); c.stroke(); }
-    c.fillStyle = '#0c0b10';
-    c.fillRect(a.x0 - 16, a.y0 + 20, 16, a.y1 - a.y0 - 4); c.fillRect(a.x1, a.y0 + 20, 16, a.y1 - a.y0 - 4);
-    c.fillRect(a.x0 - 16, a.y1, a.x1 - a.x0 + 32, 16);
-    c.fillStyle = '#2a2834'; c.fillRect(a.x0 - 2, a.y0 + 20, 2, a.y1 - a.y0 - 20); c.fillRect(a.x1, a.y0 + 20, 2, a.y1 - a.y0 - 20);
-    // aparat za kavu
+    // aparat za kavu uz donji zid predvorja
     const m = this.machine;
     if (this.restT > 0) { c.fillStyle = `rgba(255,200,120,${this.restT * 0.3})`; circle(c, m.x, m.y - 6, 40); }
-    c.fillStyle = '#2b2f36'; rrect(c, m.x - 16, m.y - 12, 32, 20, 3); c.fill();
-    c.fillStyle = '#1a1c20'; c.fillRect(m.x - 6, m.y - 6, 12, 10);
-    c.fillStyle = '#f4efe0'; c.fillRect(m.x - 3, m.y - 2, 6, 6);
-    c.fillStyle = Math.floor(this.time * 2) % 2 ? '#ff3b30' : '#7a1010'; circle(c, m.x + 11, m.y - 7, 1.6);
-    c.font = font(6, FONT_UI, '800'); c.textAlign = 'center'; c.fillStyle = '#ffd9a0'; c.fillText('KAVA', m.x, m.y - 13.5);
+    drawProp(c, 'COFFEE_MACHINE', 'img', m.x, a.y1);
     // poruke na podu
     for (const msg of this.msgs) {
-      const pulse = 0.6 + Math.sin(this.time * 3 + msg.x) * 0.25;
-      const g = c.createRadialGradient(msg.x, msg.y, 0, msg.x, msg.y, 10);
+      const pulse = 0.35 + Math.sin(this.time * 3 + msg.x) * 0.15;
+      const g = c.createRadialGradient(msg.x, msg.y, 0, msg.x, msg.y, 11);
       g.addColorStop(0, `rgba(255,170,80,${pulse})`); g.addColorStop(1, 'rgba(255,170,80,0)');
-      c.fillStyle = g; c.beginPath(); c.arc(msg.x, msg.y, 10, 0, TAU); c.fill();
-      c.fillStyle = '#ffe0b0'; circle(c, msg.x, msg.y, 1.6);
+      c.fillStyle = g; c.beginPath(); c.arc(msg.x, msg.y, 11, 0, TAU); c.fill();
+      drawProp(c, 'FLOOR_MESSAGE', Math.floor(this.time * 2 + msg.x) % 2 ? 'b' : 'a', msg.x, msg.y + 4);
     }
     // magla na ulazu u arenu
-    const gy = Math.sqrt(R * R - 44 * 44) - 4;
+    const gy = Math.round(Math.sqrt(R * R - 44 * 44) - 4);
     if (!this.fight) {
-      for (let i = 0; i < 5; i++) {
-        c.fillStyle = `rgba(230,230,255,${0.08 + Math.sin(this.time * 2 + i) * 0.03})`;
-        c.fillRect(-44, gy - 4 + Math.sin(this.time * 1.5 + i * 1.7) * 3, 88, 9);
-      }
+      c.save(); c.globalAlpha = 0.85;
+      drawProp(c, 'FOG_GATE', Math.floor(this.time * 4) % 2 ? 'b' : 'a', 0, gy + 6);
+      c.restore();
     } else if (this.bossAlive()) {
       c.fillStyle = `rgba(255,80,60,${0.25 + Math.sin(this.time * 6) * 0.08})`;
       c.fillRect(-44, gy - 2, 88, 5);
