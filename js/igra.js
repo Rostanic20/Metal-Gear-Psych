@@ -2397,8 +2397,6 @@ class FreudLevel {
   reset() {
     this.player = new Hero(this, this.spawn.x, this.spawn.y);
     this.menu = null;
-    // lutka za vježbu u predvorju: prima udarce i povremeno "zamahne" bez štete da se uvježba roll
-    this.dummy = { x: 0, y: 318, r: 10, flash: 0, cd: 1.5 };
     this.boss = {
       x: 0, y: -110, r: 19, hp: this.bossMaxHp, maxHp: this.bossMaxHp, trail: this.bossMaxHp, trailDelay: 0,
       phase: 1, face: Math.PI / 2, state: 'dormant', t: 0, cd: 0.6, atk: null, flash: 0,
@@ -2474,22 +2472,13 @@ class FreudLevel {
     return true;
   }
   lockTarget() {
-    const p = this.player, b = this.boss, dm = this.dummy;
+    const p = this.player, b = this.boss;
     if (this.fight && this.bossAlive() && Math.hypot(b.x - p.x, b.y - p.y) < 170) return b;
-    if (!this.fight && Math.hypot(dm.x - p.x, dm.y - p.y) < 60) return dm;
     return null;
   }
   heroStrike(hero, dmg) {
-    const b = this.boss, dm = this.dummy;
-    if (!this.fight) {
-      if (!hero.inReach(dm.x, dm.y, dm.r)) return false;
-      dm.flash = 0.12; this.hitStop = 0.05;
-      Sound.play('hit');
-      this.parts.burst(dm.x, dm.y, 6, '#d9c49a', 110, 0.3, 3);
-      this.addFloat(dm.x, dm.y - 18, String(dmg), '#ffe9a8');
-      return true;
-    }
-    if (!this.bossAlive() || !hero.inReach(b.x, b.y, b.r)) return false;
+    const b = this.boss;
+    if (!this.fight || !this.bossAlive() || !hero.inReach(b.x, b.y, b.r)) return false;
     this.damageBoss(dmg);
     return true;
   }
@@ -2671,15 +2660,6 @@ class FreudLevel {
     for (const h of this.hazards) {
       h.t += dt;
       if (h.track && h.t < h.warn * h.lockFrac) { h.x = h.track.x; h.y = h.track.y; h.ang = h.track.face + (h.angOff || 0); }
-      if (h.training && h.t >= h.warn && !h.hit) {
-        // vježbovni zamah lutke: samo javlja bi li pogodio
-        h.hit = true;
-        const p = this.player;
-        if (hazardHits(h, p)) {
-          if (p.isIframe()) { this.addFloat(p.x, p.y - 18, 'Savršen roll!', '#9ff5c6', 10); Sound.play('checkpoint'); }
-          else { this.addFloat(p.x, p.y - 18, 'Pogodio bi te!', '#ffb4ae', 10); Sound.play('block'); }
-        }
-      }
       if (h.t >= h.warn && h.dmg > 0 && !h.hit && hazardHits(h, this.player) && this.hurtPlayer(h.dmg, h.x, h.y)) h.hit = true;
     }
     this.hazards = this.hazards.filter(h => h.t <= h.warn + h.life);
@@ -2695,16 +2675,6 @@ class FreudLevel {
     const p = this.player;
     const d = Math.hypot(p.x - o.x, p.y - o.y), m = p.r + o.r;
     if (d < m && d > 0.01) { p.x = o.x + (p.x - o.x) / d * m; p.y = o.y + (p.y - o.y) / d * m; this.clampPos(p); }
-  }
-  updateDummy(dt) {
-    const dm = this.dummy, p = this.player;
-    dm.flash = Math.max(0, dm.flash - dt);
-    dm.cd -= dt;
-    if (dm.cd <= 0 && Math.hypot(p.x - dm.x, p.y - dm.y) < 70) {
-      dm.cd = 3.2;
-      this.addHazard({ shape: 'circle', r: 38, warn: 0.9, x: dm.x, y: dm.y, track: null, training: true });
-      Sound.play('windup');
-    }
   }
   update(dtRaw) {
     this.time += dtRaw;
@@ -2743,13 +2713,11 @@ class FreudLevel {
     this.updateBoss(dt);
     this.boss.moving = Math.hypot(this.boss.x - bx0, this.boss.y - by0) > 0.01;
     if (this.boss.moving) this.boss.walkT += dt;
-    if (!this.fight) this.updateDummy(dt);
     this.updateHazards(dt);
     // tijela se ne preklapaju, osim dok roll ima i-frameove: tako se prolazi bossu iza leđa
     const p = this.player, b = this.boss;
     if (!p.isIframe()) {
       if (this.bossAlive()) this.separate(b);
-      if (!this.fight) this.separate(this.dummy);
     }
     if (this.victory) this.victory.t += dtRaw;
     this.updateKlara(dtRaw);
@@ -2786,7 +2754,6 @@ class FreudLevel {
       c.fillStyle = 'rgba(74,163,255,0.25)'; circle(c, pr.x, pr.y, pr.r + 4);
       c.drawImage(SPR.freudProj[Math.floor(this.time * 8) % 2 ? 'b' : 'a'], Math.round(pr.x - 6), Math.round(pr.y - 6));
     }
-    if (!this.fight) this.drawDummy(c);
     drawDrop(c, 'freud', this.time);
     const k = this.klara;
     if (k.freed) drawCharacter(c, SPR.klara, k.x, k.y, k.face, { frame: walkFrame(k.t, k.walking) });
@@ -2806,17 +2773,6 @@ class FreudLevel {
     this.drawHUD(c);
     this.drawOverlays(c);
     if (this.menu) this.menu.draw(c);
-  }
-  drawDummy(c) {
-    const dm = this.dummy, p = this.player;
-    shadow(c, dm.x, dm.y + 5, 8, 3);
-    drawProp(c, 'DUMMY', dm.flash > 0 ? 'hit' : 'idle', dm.x, dm.y + 8);
-    if (Math.hypot(p.x - dm.x, p.y - dm.y) < 90) {
-      c.font = font(7, FONT_UI, '800'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,233,168,0.85)';
-      c.fillText('LUTKA ZA VJEŽBU', dm.x, dm.y - 20);
-      c.font = font(6, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.6)';
-      c.fillText(isTouch() ? 'NAPAD udara · ROLL kroz zamah' : 'J udara · Space roll kroz zamah', dm.x, dm.y + 24);
-    }
   }
   drawArena(c) {
     const R = this.R, a = this.ante, gapA = Math.asin(44 / R), A = SPR.arena;

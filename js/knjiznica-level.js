@@ -41,10 +41,10 @@ const MAP_LIB = [
   '##.cc..cc...,,...cc..cc.##',
   '##....b.....,,.....b....##',
   '############,,############',
-  '##..........,,..........##',
+  '##...b......,,......b...##',
   '##.tt..tt...,,...tt..tt.##',
   '##.cc..cc...,,...cc..cc.##',
-  '##...b......,,......b...##',
+  '##..........,,..........##',
   '##.SSS......,,......SSS.##',
   '##.SSS......,,......SSS.##',
   '##..........,,..........##',
@@ -128,6 +128,8 @@ class LibraryLevel {
   reset() {
     this.player = new Hero(this, this.spawn.x, this.spawn.y);
     this.menu = null;
+    // lutka za vježbu kraj ulaza: prima udarce i povremeno "zamahne" bez štete da se uvježba roll
+    this.dummy = { x: 190, y: 810, r: 10, flash: 0, cd: 1.5 };
     this.resetEnemies();
     this.lever = { cd: 0, downT: 0, pulls: 0 };
     this.fight = false; this.shrink = 0; this.state = 'play'; this.deadT = 0; this.respawning = false;
@@ -221,10 +223,20 @@ class LibraryLevel {
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       if (d < bd) { bd = d; best = e; }
     }
+    const dm = this.dummy;
+    if (!best && Math.hypot(dm.x - p.x, dm.y - p.y) < 60) return dm;
     return best;
   }
   heroStrike(hero, dmg) {
     let any = false;
+    const dm = this.dummy;
+    if (hero.inReach(dm.x, dm.y, dm.r)) {
+      dm.flash = 0.12; this.hitStop = Math.max(this.hitStop, 0.05);
+      Sound.play('hit');
+      this.parts.burst(dm.x, dm.y, 6, '#d9c49a', 110, 0.3, 3);
+      this.addFloat(dm.x, dm.y - 18, String(dmg), '#ffe9a8');
+      any = true;
+    }
     for (const e of this.enemies) {
       if (e.dead || !hero.inReach(e.x, e.y, e.r)) continue;
       this.damageEnemy(e, dmg, hero);
@@ -541,6 +553,14 @@ class LibraryLevel {
     for (const h of this.hazards) {
       h.t += dt;
       if (h.track && h.t < h.warn * (h.lockFrac || 1)) { h.x = h.track.x; h.y = h.track.y; if (h.track === this.skinner) h.ang = h.track.face; }
+      if (h.training && h.t >= h.warn && !h.hit) {
+        // vježbovni zamah lutke: samo javlja bi li pogodio
+        h.hit = true;
+        if (hazardHits(h, p)) {
+          if (p.isIframe()) { this.addFloat(p.x, p.y - 18, 'Savršen roll!', '#9ff5c6', 10); Sound.play('checkpoint'); }
+          else { this.addFloat(p.x, p.y - 18, 'Pogodio bi te!', '#ffb4ae', 10); Sound.play('block'); }
+        }
+      }
       if (h.t >= h.warn && h.dmg > 0 && !h.hit && hazardHits(h, p) && this.hurtPlayer(h.dmg, h.x, h.y)) {
         h.hit = true;
         if (h.silence && p.state !== 'dead') { p.silenceT = h.silence; this.addFloat(p.x, p.y - 30, 'PSSST!', '#c9b8ff', 12); }
@@ -564,6 +584,27 @@ class LibraryLevel {
       }
     }
     this.pellets = this.pellets.filter(pe => !pe.got);
+  }
+  updateDummy(dt) {
+    const dm = this.dummy, p = this.player;
+    dm.flash = Math.max(0, dm.flash - dt);
+    dm.cd -= dt;
+    if (dm.cd <= 0 && Math.hypot(p.x - dm.x, p.y - dm.y) < 70) {
+      dm.cd = 3.2;
+      this.hazards.push({ shape: 'circle', r: 38, warn: 0.9, life: 0.12, dmg: 0, x: dm.x, y: dm.y, t: 0, training: true });
+      Sound.play('windup');
+    }
+  }
+  drawDummy(c) {
+    const dm = this.dummy, p = this.player;
+    shadow(c, dm.x, dm.y + 5, 8, 3);
+    drawProp(c, 'DUMMY', dm.flash > 0 ? 'hit' : 'idle', dm.x, dm.y + 8);
+    if (Math.hypot(p.x - dm.x, p.y - dm.y) < 90) {
+      c.font = font(7, FONT_UI, '800'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,233,168,0.85)';
+      c.fillText('LUTKA ZA VJEŽBU', dm.x, dm.y - 20);
+      c.font = font(6, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.6)';
+      c.fillText(isTouch() ? 'NAPAD udara · ROLL kroz zamah' : 'J udara · Space roll kroz zamah', dm.x, dm.y + 24);
+    }
   }
   separate(o) {
     const p = this.player;
@@ -614,11 +655,13 @@ class LibraryLevel {
     }
     if (!this.fight && !this.skinnerDead && p.y < 12 * T - 2) this.startFight();
     for (const e of this.enemies) if (!e.dead) this.updateEnemy(e, dt);
+    this.updateDummy(dt);
     this.updateSkinner(dt);
     this.updateHazards(dt);
     // tijela se ne preklapaju, osim kroz roll s i-frameovima
     if (!p.isIframe()) {
       for (const e of this.enemies) if (!e.dead && !e.def.fly) this.separate(e);
+      this.separate(this.dummy);
       if (this.skinnerAlive() && this.fight) this.separate(this.skinner);
     }
     if (this.skinnerDead && !this.leaving && this.tile(Math.floor(p.x / T), Math.floor(p.y / T)) === 'E') {
@@ -768,6 +811,7 @@ class LibraryLevel {
     drawDrop(c, 'knjiznica', this.time);
     // likovi po dubini
     const actors = this.enemies.filter(e => !e.dead).map(e => ({ y: e.y, draw: () => this.drawEnemy(c, e) }));
+    actors.push({ y: this.dummy.y, draw: () => this.drawDummy(c) });
     if (s.state !== 'gone' && (this.fight || s.state === 'dormant')) actors.push({ y: s.y, draw: () => this.drawSkinner(c, s) });
     if (p.state !== 'dead' || this.deadT < 0.4) actors.push({ y: p.y, draw: () => p.draw(c) });
     actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
