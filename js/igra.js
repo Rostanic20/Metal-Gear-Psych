@@ -331,7 +331,7 @@ pauseBtn.addEventListener('click', e => { e.stopPropagation(); setPaused(!Pause.
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 // Logički svijet: kraća strana ekrana = 360 jedinica. Sve se crta u tim jedinicama.
-const view = { w: 360, h: 640, scale: 1, dpr: 1, safeTop: 0, safeBottomCss: 0 };
+const view = { w: 360, h: 640, scale: 1, dpr: 1, safeTop: 0, safeLeft: 0, safeBottomCss: 0 };
 const safeProbe = document.getElementById('safeProbe');
 function resize() {
   const cssW = window.innerWidth, cssH = window.innerHeight;
@@ -344,6 +344,8 @@ function resize() {
   canvas.height = Math.round(cssH * view.dpr);
   const ps = getComputedStyle(safeProbe);
   view.safeTop = (parseFloat(ps.paddingTop) || 0) / view.scale;
+  // iPhone položeno: notch s lijeve strane; HUD se pomiče udesno za toliko
+  view.safeLeft = (parseFloat(ps.paddingLeft) || 0) / view.scale;
   view.safeBottomCss = parseFloat(ps.paddingBottom) || 0;
 }
 window.addEventListener('resize', resize);
@@ -662,6 +664,7 @@ const SPR = { marin: null, klara: null, prof: [], roll: null, freud: {}, weapons
 function buildSprites() {
   const marinPal = makePalette({ hair: '#3b2618', skin: '#e9c19c', cloth: '#3f8a5c', pants: '#4e6496', shoes: '#5a3e30', accent: '#8a4632' });
   SPR.marin = buildDirSet(MARIN, marinPal, 16);
+  SPR.marinAttack = buildDirSet(MARIN_ATTACK, marinPal, 16);
   SPR.klara = buildDirSet(KLARA, makePalette({ hair: '#5e3b22', skin: '#f0c8a8', cloth: '#b04a7a', pants: '#f0c8a8', shoes: '#d9557f', accent: '#ff9fc4' }), 16);
   SPR.prof = GUARD_LOOK.map(l => buildDirSet(ASSISTANT, makePalette({ hair: l.hair, skin: l.skin, cloth: l.color, pants: '#3a3f4a', shoes: '#1f1f24', accent: '#8a2a2a', bald: l.bald }), 16));
   // pločice faksa; vrata su objekt od četiri dijela
@@ -715,6 +718,12 @@ function dirFromAngle(a) {
   return 'up';
 }
 const WALK_FRAMES = ['stand', 'walkA', 'walkB'];
+// Marinova šaka u sličici napada (px od gornjeg lijevog kuta 16x24), očitana iz MARIN_ATTACK; desno = zrcalo lijevog
+const MARIN_HAND = {
+  down: { windup: [9, 16], strike: [8, 16] },
+  up: { windup: [4, 9], strike: [15, 10.5] },
+  left: { windup: [5, 13], strike: [3, 13] },
+};
 const walkFrame = (t, moving) => (moving ? [1, 0, 2, 0][Math.floor(t / 0.12) % 4] : 0);
 // (x, y) je središte tijela za koliziju; stopala su 4 px ispod njega.
 // o.roll (0..1) crta Marinov roll umjesto hoda
@@ -1681,7 +1690,7 @@ class Level1 {
     }
   }
   drawHUD(c, chasing) {
-    const x = 10, y = view.safeTop + 10, p = this.player;
+    const x = 10 + view.safeLeft, y = view.safeTop + 10, p = this.player;
     c.fillStyle = 'rgba(0,0,0,0.55)'; rrect(c, x, y, 150, 42, 6); c.fill();
     for (let i = 0; i < this.scripts.length; i++) {
       const sx = x + 10 + i * 13, got = this.scripts[i].got;
@@ -1950,18 +1959,21 @@ class Hero {
     this.phase = 'active'; this.t = 0;
     Sound.play(this.charge > 0.3 || w.oklop ? 'slam' : 'swing');
   }
+  // kut oružja u odnosu na smjer napada; udarac završava dijagonalno naprijed, uz ispruženu ruku
   weaponAngle() {
     const w = this.weapon;
     if (this.phase === 'windup') return -1.3 * Math.min(1, this.t / Math.max(w.zamah, 0.01));
     if (this.phase === 'charge') return -1.5 + Math.sin(this.t * 40) * 0.05;
-    if (this.phase === 'active') return lerp(-1.3, 1.4, Math.min(1, this.t / w.aktivno));
-    return 1.4;
+    if (this.phase === 'active') return lerp(-1.3, 0.9, Math.min(1, this.t / w.aktivno));
+    return 0.9;
   }
   draw(c) {
     const w = this.weapon;
     const blink = this.invuln > 0 && this.state !== 'hurt' && Math.floor(this.invuln * 20) % 2 === 0;
-    drawCharacter(c, SPR.marin, this.x, this.y, this.face, {
-      frame: walkFrame(this.walkT, this.walking), roll: this.state === 'roll' ? this.t / 0.42 : null,
+    // poza napada: zamah dok se zamahuje ili nabija, udarac kroz udarac i cijeli oporavak (oružje je još u ruci)
+    const pose = this.state !== 'attack' ? null : this.phase === 'windup' || this.phase === 'charge' ? 'windup' : 'strike';
+    drawCharacter(c, pose ? SPR.marinAttack : SPR.marin, this.x, this.y, this.face, {
+      frame: walkFrame(this.walkT, this.walking), roll: this.state === 'roll' ? this.t / 0.42 : null, name: pose,
       flash: (this.state === 'hurt' && this.t < 0.1) || this.armorT > 0, alpha: blink ? 0.4 : 1,
     });
     if (this.state === 'attack' && this.phase === 'charge') {
@@ -1972,8 +1984,11 @@ class Hero {
       c.beginPath(); c.arc(this.x, this.y - 8, 22 - f * 10, 0, TAU); c.stroke();
     }
     if (this.state === 'attack') {
-      const a = this.atkDir + this.weaponAngle();
-      const hx = this.x + Math.cos(this.atkDir) * 4, hy = this.y - 6 + Math.sin(this.atkDir) * 3;
+      // drška kreće iz Marinove šake u trenutnoj pozi; okrenut ulijevo zamah je zrcalo desnog
+      const dir = dirFromAngle(this.face);
+      const a = this.atkDir + (dir === 'left' ? -1 : 1) * this.weaponAngle();
+      const hand = dir === 'right' ? [16 - MARIN_HAND.left[pose][0], MARIN_HAND.left[pose][1]] : MARIN_HAND[dir][pose];
+      const hx = Math.round(this.x - SPR_W / 2) + hand[0], hy = Math.round(this.y + 5 - SPR_H) + hand[1];
       c.save(); c.translate(hx, hy); c.rotate(a);
       const art = SPR.weapons[this.weaponKey];
       if (art) {
@@ -2318,7 +2333,7 @@ function drawHazard(c, h) {
 const combatUiBottom = () => view.h - controlsInset() - (isTouch() ? 8 : 20);
 // HP, stamina, kava, novčići i oružje u gornjem lijevom kutu
 function drawHeroHUD(c, p) {
-  const x = 12, y = view.safeTop + 12;
+  const x = 12 + view.safeLeft, y = view.safeTop + 12;
   // HP i stamina rastu s razinama (kao u soulslikeu), ali ne ulaze pod tipke pauze i zvuka
   const barMax = view.w - x - 100 / view.scale;
   const hpW = Math.min(barMax, 140 * p.maxHp / 100);
