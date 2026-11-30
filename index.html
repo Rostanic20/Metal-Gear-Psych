@@ -1829,6 +1829,562 @@ const MARIN_ROLL = {
   ],
 };
 
+// Faculty tiles, 20x20, one shared palette. Furniture and doors have "." where the floor shows through.
+// a b A B corridor, p P r R parquet, g G v V carpet, l L M lab floor, W w x wall top, f F e E wall face,
+// d D n N desk wood, y Y paper, k K j J h locker, s S 0 shelf, 1-6 book spines, t T u U lab bench, c C i beaker,
+// o O q z exam door, 7 8 9 open door light, Z contact shadow.
+const FAC_PALETTE = {
+  '0': '#17110d',
+  '1': '#8f3a2c',
+  '2': '#2f547a',
+  '3': '#b08f48',
+  '4': '#3b6b45',
+  '5': '#6b4579',
+  '6': '#bdb7ab',
+  '7': '#e6c768',
+  '8': '#fff3c4',
+  '9': '#b98f3a',
+  'a': '#2a2f3b',
+  'b': '#262b36',
+  'A': '#323848',
+  'B': '#20242e',
+  'p': '#3a3027',
+  'P': '#342b23',
+  'r': '#40362b',
+  'R': '#2d251e',
+  'g': '#22302a',
+  'G': '#1f2c26',
+  'v': '#2a3b32',
+  'V': '#19241f',
+  'l': '#30373c',
+  'L': '#2c3237',
+  'M': '#22272c',
+  'W': '#141720',
+  'w': '#1a1e2a',
+  'x': '#0d0f15',
+  'f': '#394057',
+  'F': '#2e3448',
+  'e': '#4c5573',
+  'E': '#1e2231',
+  'd': '#7d5939',
+  'D': '#634429',
+  'n': '#452e1e',
+  'N': '#2a1b12',
+  'y': '#d9cfae',
+  'Y': '#a59c80',
+  'k': '#3f4e63',
+  'K': '#2b3646',
+  'j': '#55657d',
+  'J': '#1b222d',
+  'h': '#9aa7b8',
+  's': '#5a3d29',
+  'S': '#33221a',
+  't': '#9ca6b0',
+  'T': '#737d88',
+  'u': '#bdc6ce',
+  'U': '#474f59',
+  'c': '#6fd3ff',
+  'C': '#2f7fae',
+  'i': '#e6f5ff',
+  'o': '#5a1c1a',
+  'O': '#2a0b0b',
+  'q': '#742a24',
+  'z': '#d0a84e',
+  'Z': '#0e1016',
+};
+
+// examDoorClosed / examDoorOpen are four tiles side by side: left, midLeft, midRight, right.
+const FAC_TILES = {
+  corridorA: [
+    'aaaaaaaaaaaaaAaaaaab',
+    'aaabaaaaaAaAaaabaaab',
+    'aaaaaaaaaaaaaaaaaaab',
+    'Aaaaaaaaaaaaaaaaaaab',
+    'aaaaaaaaaaaaaaaabbab',
+    'aaaaaaaaaaaaaaaaaaab',
+    'aaaaabaaaaaaAaaaaaab',
+    'aaaaaaaaaaaaaaaaaaab',
+    'aaaaaAaaaaaaaaaaaaab',
+    'aaaaaaaaaaaaaaaaaaab',
+    'aaaaaaaaaAaaaaaaaaab',
+    'aaaaaaaaaaaaaaaaaaab',
+    'aaaaaaaaaaaaabaaaaAb',
+    'Aaaaaaaaaaaaaaaaaaab',
+    'aaaaaaaaaaaaaaaaaaab',
+    'aaaAbaaaaaaaaaaaaaab',
+    'aaaaaaaaaaaaaaaaaaab',
+    'aaaaaaaaaaaaaaaaaaab',
+    'aAaaaaaaaaaaaaaaaaab',
+    'bbbbbbbbbbbbbbbbbbbb',
+  ],
+  corridorB: [
+    'bbbbbbabbbbbbbbbbbbB',
+    'bBbbbbbbbbbbbbbbbbbB',
+    'bbbbbbabbbbbbbbbbbbB',
+    'bbbbbbbbbbbbbbbbbbbB',
+    'abbbbbbbbbbbbabbbbbB',
+    'bbbbbbbbbbbbbbbbbbbB',
+    'bbBbbbbbbbbbbbbbbbbB',
+    'bbbbbbbbbbbbbbbbbabB',
+    'bbbBbbbbbbbbbbbbbbbB',
+    'bbbbBbbbbbbbbbbbbbbB',
+    'bBbbbbbbbbbbbbbbbbbB',
+    'bbbBbbbbbbbbbbbbbbaB',
+    'bbbbabbbbbbbbbbbabbB',
+    'bbbbbbbbbbbbbbbabbbB',
+    'bbbbbbbbbabbbbbbbbbB',
+    'bbbbbbbbbbbbbbbbbbbB',
+    'BbbBbbbbbbbbbbbbbbbB',
+    'bbbbbbbbBbbbbbbbbbbB',
+    'bbbbbbbbbBbbbbbbbbbB',
+    'BBBBBBBBBBBBBBBBBBBB',
+  ],
+  parquetA: [
+    'pppRpppppppppppppppp',
+    'pppRPPPppppppppppppp',
+    'pppRpppppppppPPPPppp',
+    'pppRpppppppppppppppp',
+    'RRRRRRRRRRRRRRRRRRRR',
+    'rrrrrrrrrrrrrRrrrrrr',
+    'rrrrrrrrrrrrpRpprrrr',
+    'rrrrrrrrrrrppRprrrrr',
+    'rrrrrrrrrrrrrRrrrrrr',
+    'RRRRRRRRRRRRRRRRRRRR',
+    'PPPPPPPPRPPPPPPPPPPP',
+    'ppppPPPPRPPPPPPPPPPP',
+    'PPPPppppRPPPPPPPPPPP',
+    'PPPPPPPPRPPPPPPPPPPP',
+    'RRRRRRRRRRRRRRRRRRRR',
+    'pppppppppppppppppRpp',
+    'pppppppppppppppppRpp',
+    'ppppppppprrrrppppRpp',
+    'pppppppppppppppppRpp',
+    'RRRRRRRRRRRRRRRRRRRR',
+  ],
+  parquetB: [
+    'pppppppppppRpppppppp',
+    'pppppppppPPRPppppppp',
+    'pppppppppppRPPPPpppp',
+    'pppppppppppRpppppppp',
+    'RRRRRRRRRRRRRRRRRRRR',
+    'rRrrrrrrrrrrrrrrrrrr',
+    'pRpprrrpppprrrrrrrrr',
+    'rRrrrrrrrrrrrrrrrrrr',
+    'rRrrrrrrrrrrrrrrrrrr',
+    'RRRRRRRRRRRRRRRRRRRR',
+    'PPPPPPPPPPPPPPPRPPPP',
+    'PPPPPPPPPPPPPPPRPPPP',
+    'PpppppPPPPPPPPPRPPPP',
+    'PPPPPPPPPPPPPPPRPPPP',
+    'RRRRRRRRRRRRRRRRRRRR',
+    'ppppppRppppppppppppp',
+    'ppppppRprrrrrrpppppp',
+    'ppppppRppppppppppppp',
+    'ppppppRppppppppppppp',
+    'RRRRRRRRRRRRRRRRRRRR',
+  ],
+  carpetA: [
+    'vgggvgggvgggvGggvggg',
+    'gggGgggggGgGgggGgggg',
+    'ggVgggVgggVgggVgggVg',
+    'Gggggggggggggggggggg',
+    'vgggvgggvgggvgggvggg',
+    'gggggggggggggggggggg',
+    'ggVgggVgggVgGgVgggVg',
+    'gggggggggggggggggggg',
+    'vgggvGggvgggvgggvggg',
+    'gggggggggggggggggggg',
+    'ggVgggVggGVgggVgggVg',
+    'gggggggggggggggggggg',
+    'vgggvgggvgggvGggvgGg',
+    'Gggggggggggggggggggg',
+    'ggVgggVgggVgggVgggVg',
+    'gggGgggggggggggggggg',
+    'vgggvgggvgggvgggvggg',
+    'gggggggggggggggggggg',
+    'gGVgggVgggVgggVgggVg',
+    'ggggggggGggggggggggg',
+  ],
+  carpetB: [
+    'vGGGvGgGvGGGvGGGvGGG',
+    'GGGGGGGGGGGGGGGGGGGG',
+    'GGVGGGVGGGVGGGVGGGVG',
+    'GGGGGGGGGGGGGGGGGGGG',
+    'vGGGvGGGvGGGvgGGvGGG',
+    'GGGGGGGGGGGGGGGGGGGG',
+    'GGVGGGVGGGVGGGVGGGVG',
+    'GGGGGGGGGGGGGGGGGgGG',
+    'vGGGvGGGvGGGvGGGvGGG',
+    'GGGGgGGGGGGGGGGGGGGG',
+    'GgVGGGVGGGVGGGVGGGVG',
+    'GGGgGGGGGGGGGGGGGGgG',
+    'vGGGvGGGvGGGvGGGvGGG',
+    'GGGGGGGGGGGGGGGgGGGG',
+    'GGVGGGVGGgVGGGVGGGVG',
+    'GGGGGGGGGGGGGGGGGGGG',
+    'vGGGvGGGvGGGvGGGvGGG',
+    'GGGGGGGGgGGGGGGGGGGG',
+    'GGVGGGVGGGVGGGVGGGVG',
+    'GGGGGGGgGGGGGGGGGGGG',
+  ],
+  labA: [
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'MMMMMMMMMMMMMMMMMMMM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'MMMMMMMMMMMMMMMMMMMM',
+  ],
+  labB: [
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLMLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'lllllllllMLLLLLLLLLM',
+    'MMMMMMMMMMMMMMMMMMMM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLMLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllMlllllM',
+    'LLLLLLLLLMlllllllllM',
+    'LLLLLLLLLMlllllllllM',
+    'MMMMMMMMMMMMMMMMMMMM',
+  ],
+  wallTop: [
+    'WWWWWWWxwWWwWWWWWWWW',
+    'WWWWWwWWWWWWWWWWWWWW',
+    'WwWWWWWWWWWWWWWWxWwW',
+    'WWWWWWWWWWWWxWWWWWWW',
+    'WWWWWWWWwWWWWWxWWWwW',
+    'WWWWWWWWWWWWWWwWWWWW',
+    'WWWWWWWwWWWWWWWWWWWx',
+    'WWwWWWWWWWWWWWWWxWWW',
+    'WWWWWWWWWWWWWwWWWWWW',
+    'wWWWWWWWWWWWWWWWWWWW',
+    'WWWWWWWWWWWWWWWWWWWW',
+    'WWWWWWWWWxWWWWWWWWWW',
+    'xWWWWWWWWWWWWWWWWwWW',
+    'WWWWWWWWWWWWWWWWWWWW',
+    'WWWWWWWWWWWWWWWWWWWW',
+    'WWWWWWWWWWwWWWWWWWWW',
+    'WWWWWWWWWwWWWWWWWWWw',
+    'WWwWWWWWWWWWWWwWWWWW',
+    'WWWWWWWWWWWWWWwWWWxW',
+    'WWWWWWWWWWWWWWWWWWWW',
+  ],
+  wallFace: [
+    'WWWWWWWxwWWwWWWWWWWW',
+    'WWWWWwWWWWWWWWWWWWWW',
+    'WwWWWWWWWWWWWWWWxWwW',
+    'WWWWWWWWWWWWxWWWWWWW',
+    'WWWWWWWWwWWWWWxWWWwW',
+    'WWWWWWWWWWWWWWwWWWWW',
+    'WWWWWWWwWWWWWWWWWWWx',
+    'xxxxxxxxxxxxxxxxxxxx',
+    'eeeeeeeeeeeeeeeeeeee',
+    'ffffffffffffffffffff',
+    'ffffffffffffffffffff',
+    'ffffffffffffffffffff',
+    'ffffffffffffffffffff',
+    'ffffffffffffffffffff',
+    'ffffffffffffffffffff',
+    'FFFFFFFFFFFFFFFFFFFF',
+    'FFFFFFFFFFFFFFFFFFFF',
+    'FFFFFFFFFFFFFFFFFFFF',
+    'EEEEEEEEEEEEEEEEEEEE',
+    'EEEEEEEEEEEEEEEEEEEE',
+  ],
+  desk: [
+    '....................',
+    '....................',
+    'nnnnnnnnnnnnnnnnnnnn',
+    'DddddddddddddddddddD',
+    'DdddddddddddDDDDdddD',
+    'DddddyyyyyyddddddddD',
+    'DddddyYYYYydd1dddddD',
+    'Dddddyyyyyyddd1ddddD',
+    'DddddyYYYyydddd1dddD',
+    'DddddyyyyyyddddddddD',
+    'DddDDDDDdddddddddddD',
+    'DddddddddddddddddddD',
+    'nnnnnnnnnnnnnnnnnnnn',
+    'nDDDDDDDDDDDDDDDDDDn',
+    'nDDDDDDDDDDDDDDDDDDn',
+    'nDDDDDDDDDDDDDDDDDDn',
+    'NNNNNNNNNNNNNNNNNNNN',
+    '.nn..............nn.',
+    '.nn..............nn.',
+    '.ZZZ.............ZZZ',
+  ],
+  locker: [
+    'JJJJJJJJJJJJJJJJJJJJ',
+    'jjjjjjjjjjjjjjjjjjjj',
+    'jjjjjjjjjjjjjjjjjjjj',
+    'jjjjjjjjjjjjjjjjjjjj',
+    'KKKKKKKKKKKKKKKKKKKK',
+    'KjkkkkkkkKKjkkkkkkkK',
+    'KjkkkkkkkKKjkkkkkkkK',
+    'KjkJJJJkkKKjkJJJJkkK',
+    'KjkkkkkkkKKjkkkkkkkK',
+    'KjkJJJJkkKKjkJJJJkkK',
+    'KjkkkkkkkKKjkkkkkkkK',
+    'KjkkkkkkkKKjkkkkkkkK',
+    'KjkkkkkhkKKjkkkkkhkK',
+    'KjkkkkkhkKKjkkkkkhkK',
+    'KjkkkkkhkKKjkkkkkhkK',
+    'KjkkkkkkkKKjkkkkkkkK',
+    'KjkkkkkkkKKjkkkkkkkK',
+    'KjkkkkkkkKKjkkkkkkkK',
+    'JJJJJJJJJJJJJJJJJJJJ',
+    'ZZZZZZZZZZZZZZZZZZZZ',
+  ],
+  shelf: [
+    'SSSSSSSSSSSSSSSSSSSS',
+    'ssssssssssssssssssss',
+    'ssssssssssssssssssss',
+    'SSSSSSSSSSSSSSSSSSSS',
+    's002220044000550000s',
+    's112220044666550011s',
+    's112223344666552211s',
+    's112223344666552211s',
+    's1126233446Y6552211s',
+    's112223344666552211s',
+    's112223344666552211s',
+    'ssssssssssssssssssss',
+    's000661100033004400s',
+    's444661122233004433s',
+    's444661122233554433s',
+    's464661126233554433s',
+    's444661122233554433s',
+    's444661122233554433s',
+    'ssssssssssssssssssss',
+    'SSSSSSSSSSSSSSSSSSSS',
+  ],
+  labTable: [
+    '....................',
+    '....................',
+    'UUUUUUUUUUUUUUUUUUUU',
+    'TuuuuuuuuuuuuuuuuuuT',
+    'TtttCittCttttttttttT',
+    'TtttCtttCttttCCttttT',
+    'TtttCiccCttttCCttttT',
+    'TtttCiccCtttCi4CtttT',
+    'TtttCcccCtttC44CtttT',
+    'TtttCcccCtttC44CtttT',
+    'TtttCCCCCtttCCCCtttT',
+    'TttttttttttttttttttT',
+    'UUUUUUUUUUUUUUUUUUUU',
+    'UTTTTTTTTUUTTTTTTTTU',
+    'UTTTTTTTTUUTTTTTTTTU',
+    'UTTTTTTTTUUTTTTTTTTU',
+    'UUUUUUUUUUUUUUUUUUUU',
+    '.UU..............UU.',
+    '.UU..............UU.',
+    '.ZZZ.............ZZZ',
+  ],
+  examDoorClosed: {
+    left: [
+      'OOOOOOOOOOOOOOOOOOOO',
+      'OOOOOOOOOOOOOOOOOOOO',
+      'OOOOOOOOOOOOOOOOOOOO',
+      'OOoooooooooooooooooo',
+      'OOoooooooooooooooooo',
+      'OOoooqqqqqqqqqqqqqOo',
+      'OOoooqqqqqqqqqqqqqOo',
+      'OOoooqqqqqqqqqqqqqOo',
+      'OOoooqqqqqqqqqqqqqOo',
+      'OOoooOOOOOOOOOOOOOOo',
+      'OOoooooooooooooooooo',
+      'OOoooooooooooooooooo',
+      'OOoooqqqqqqqqqqqqqOo',
+      'OOoooqqqqqqqqqqqqqOo',
+      'OOoooqqqqqqqqqqqqqOo',
+      'OOoooqqqqqqqqqqqqqOo',
+      'OOoooOOOOOOOOOOOOOOo',
+      'OOoooooooooooooooooo',
+      'OOoooooooooooooooooo',
+      'OOOOOOOOOOOOOOOOOOOO',
+    ],
+    midLeft: [
+      'OOOOOOOOOOOOOOyyyyyy',
+      'OOOOOOOOOOOOOOyyNNyN',
+      'OOOOOOOOOOOOOOyyyyyy',
+      'oooooooooooooooooooO',
+      'oooooooooooooooooooO',
+      'ooqqqqqqqqqqqqqOoooO',
+      'ooqqqqqqqqqqqqqOoooO',
+      'ooqqqqqqqqqqqqqOoooO',
+      'ooqqqqqqqqqqqqqOoooO',
+      'ooOOOOOOOOOOOOOOoooO',
+      'oooooooooooooooozzoO',
+      'oooooooooooooooozzoO',
+      'ooqqqqqqqqqqqqqOzzoO',
+      'ooqqqqqqqqqqqqqOoooO',
+      'ooqqqqqqqqqqqqqOoooO',
+      'ooqqqqqqqqqqqqqOoooO',
+      'ooOOOOOOOOOOOOOOoooO',
+      'oooooooooooooooooooO',
+      'oooooooooooooooooooO',
+      'OOOOOOOOOOOOOOOOOOOO',
+    ],
+    midRight: [
+      'yyyyyyOOOOOOOOOOOOOO',
+      'NyNNyyOOOOOOOOOOOOOO',
+      'yyyyyyOOOOOOOOOOOOOO',
+      'Oooooooooooooooooooo',
+      'Oooooooooooooooooooo',
+      'OoooqqqqqqqqqqqqqOoo',
+      'OoooqqqqqqqqqqqqqOoo',
+      'OoooqqqqqqqqqqqqqOoo',
+      'OoooqqqqqqqqqqqqqOoo',
+      'OoooOOOOOOOOOOOOOOoo',
+      'Oozzoooooooooooooooo',
+      'Oozzoooooooooooooooo',
+      'OozzqqqqqqqqqqqqqOoo',
+      'OoooqqqqqqqqqqqqqOoo',
+      'OoooqqqqqqqqqqqqqOoo',
+      'OoooqqqqqqqqqqqqqOoo',
+      'OoooOOOOOOOOOOOOOOoo',
+      'Oooooooooooooooooooo',
+      'Oooooooooooooooooooo',
+      'OOOOOOOOOOOOOOOOOOOO',
+    ],
+    right: [
+      'OOOOOOOOOOOOOOOOOOOO',
+      'OOOOOOOOOOOOOOOOOOOO',
+      'OOOOOOOOOOOOOOOOOOOO',
+      'ooooooooooooooooooOO',
+      'ooooooooooooooooooOO',
+      'oqqqqqqqqqqqqqOoooOO',
+      'oqqqqqqqqqqqqqOoooOO',
+      'oqqqqqqqqqqqqqOoooOO',
+      'oqqqqqqqqqqqqqOoooOO',
+      'oOOOOOOOOOOOOOOoooOO',
+      'ooooooooooooooooooOO',
+      'ooooooooooooooooooOO',
+      'oqqqqqqqqqqqqqOoooOO',
+      'oqqqqqqqqqqqqqOoooOO',
+      'oqqqqqqqqqqqqqOoooOO',
+      'oqqqqqqqqqqqqqOoooOO',
+      'oOOOOOOOOOOOOOOoooOO',
+      'ooooooooooooooooooOO',
+      'ooooooooooooooooooOO',
+      'OOOOOOOOOOOOOOOOOOOO',
+    ],
+  },
+  examDoorOpen: {
+    left: [
+      'OOOOOOOOOOOOOOOOOOOO',
+      'OOOOOOOOOOOOOOOOOOOO',
+      'OOOOOOOOOOOOOOOOOOOO',
+      'OOoooq99999979777777',
+      'OOoooq99999977977777',
+      'OOoooq99999799977777',
+      'OOoooq99999997777777',
+      'OOoooq99999977777777',
+      'OOoooq99999999777777',
+      'OOoooq99999977777777',
+      'OOoooq99999999977777',
+      'OOoooq99999997777777',
+      'OOoooq99999997977777',
+      'OOoooq99999779777777',
+      'OOoooq99999997777777',
+      'OOoooq99999979777777',
+      'OOoooq99999799977777',
+      'OOoooq99999977977777',
+      'OOoooq99999979777777',
+      'OOoooq99999977977777',
+    ],
+    midLeft: [
+      'OOOOOOOOOOOOOOyyyyyy',
+      'OOOOOOOOOOOOOOyyNNyN',
+      'OOOOOOOOOOOOOOyyyyyy',
+      '77777777888888888888',
+      '77777778888888888888',
+      '77777788788888888888',
+      '77777778888888888888',
+      '77777878888888888888',
+      '77777877888888888888',
+      '77777877888888888888',
+      '77777788888888888888',
+      '77777778888888888888',
+      '77777778888888888888',
+      '77777778788888888888',
+      '77777877788888888888',
+      '77777878888888888888',
+      '77777778888888888888',
+      '77777788888888888888',
+      '77777778888888888888',
+      '77777778888888888888',
+    ],
+    midRight: [
+      'yyyyyyOOOOOOOOOOOOOO',
+      'NyNNyyOOOOOOOOOOOOOO',
+      'yyyyyyOOOOOOOOOOOOOO',
+      '88888888888877877777',
+      '88888888888877777777',
+      '88888888888887777777',
+      '88888888888878877777',
+      '88888888888878877777',
+      '88888888888887777777',
+      '88888888888877777777',
+      '88888888888887777777',
+      '88888888888788777777',
+      '88888888888887877777',
+      '88888888888887877777',
+      '88888888888887777777',
+      '88888888888877777777',
+      '88888888888778777777',
+      '88888888888777777777',
+      '88888888888888777777',
+      '88888888888887877777',
+    ],
+    right: [
+      'OOOOOOOOOOOOOOOOOOOO',
+      'OOOOOOOOOOOOOOOOOOOO',
+      'OOOOOOOOOOOOOOOOOOOO',
+      '77777779999999qoooOO',
+      '77777799999999qoooOO',
+      '77777777799999qoooOO',
+      '77777779799999qoooOO',
+      '77777979999999qoooOO',
+      '77777797999999qoooOO',
+      '77777777999999qoooOO',
+      '77777779999999qoooOO',
+      '77777777799999qoooOO',
+      '77777777799999qoooOO',
+      '77777779999999qoooOO',
+      '77777779999999qoooOO',
+      '77777979999999qoooOO',
+      '77777797999999qoooOO',
+      '77777979999999qoooOO',
+      '77777779999999qoooOO',
+      '77777777999999qoooOO',
+    ],
+  },
+};
+
 const hexRgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 // tamniji ton s blagim pomakom prema plavom: sjene u pixel artu nisu samo crnje od boje
 function shade(hex, f) {
@@ -2655,6 +3211,13 @@ function buildSprites() {
   SPR.marin = buildDirSet(MARIN, marinPal, 16);
   SPR.klara = buildDirSet(KLARA, makePalette({ hair: '#5e3b22', skin: '#f0c8a8', cloth: '#b04a7a', pants: '#f0c8a8', shoes: '#d9557f', accent: '#ff9fc4' }), 16);
   SPR.prof = GUARD_LOOK.map(l => buildDirSet(ASSISTANT, makePalette({ hair: l.hair, skin: l.skin, cloth: l.color, pants: '#3a3f4a', shoes: '#1f1f24', accent: '#8a2a2a', bald: l.bald }), 16));
+  // pločice faksa; vrata su objekt od četiri dijela
+  const facPal = hexPal(FAC_PALETTE);
+  SPR.fac = {};
+  for (const [k, v] of Object.entries(FAC_TILES)) {
+    SPR.fac[k] = Array.isArray(v) ? gridToCanvas(v, facPal, false, 20)
+      : Object.fromEntries(Object.entries(v).map(([p, rows]) => [p, gridToCanvas(rows, facPal, false, 20)]));
+  }
   // roll: 4 sličice po smjeru, desno = zrcalo lijevog
   SPR.roll = {};
   for (const dir of ['down', 'up', 'left']) SPR.roll[dir] = MARIN_ROLL[dir].map(rows => gridToCanvas(rows, marinPal, false, 16));
@@ -3465,44 +4028,31 @@ class Level1 {
   }
 
   // --- crtanje ---
-  floorColor(x, y) {
-    const odd = (x + y) & 1;
-    if ((y >= 10 && y <= 13) || y >= 24) return odd ? '#262b36' : '#2a2f3b';       // hodnik
-    if (y >= 15 && y <= 22 && x >= 27) return odd ? '#1f2a24' : '#222e27';          // knjižnica
-    if (y >= 15 && y <= 22 && x >= 13 && x <= 25) return odd ? '#2c3236' : '#30363a'; // lab
-    return odd ? '#332c25' : '#372f27';                                              // parket
+  // vrsta poda po prostoriji; A/B se izmjenjuju šahovski da se uzorak ne ponavlja
+  floorTile(x, y) {
+    const ab = (x + y) & 1 ? 'B' : 'A';
+    if ((y >= 10 && y <= 13) || y >= 24) return 'corridor' + ab;
+    if (y >= 15 && y <= 22 && x >= 27) return 'carpet' + ab;
+    if (y >= 15 && y <= 22 && x >= 13 && x <= 25) return 'lab' + ab;
+    return 'parquet' + ab;
   }
   drawTile(c, x, y, ch) {
-    const px = x * T, py = y * T;
+    const px = x * T, py = y * T, tiles = SPR.fac;
     if (ch === '#') {
-      c.fillStyle = '#141720'; c.fillRect(px, py, T, T);
-      if (this.tile(x, y + 1) !== '#' && this.tile(x, y + 1) !== 'X') { c.fillStyle = '#394057'; c.fillRect(px, py + T - 5, T, 5); }
+      const below = this.tile(x, y + 1);
+      c.drawImage(below !== '#' && below !== 'X' ? tiles.wallFace : tiles.wallTop, px, py);
       return;
     }
     if (ch === 'X') {
-      const open = this.allScripts;
-      c.fillStyle = open ? `rgba(230,199,104,${0.55 + Math.sin(this.t * 4) * 0.2})` : '#4a1616';
-      c.fillRect(px, py, T, T);
-      c.fillStyle = open ? '#fff3c4' : '#2a0b0b'; c.fillRect(px + T / 2 - 0.5, py, 1, T);
+      // vrata dvorane su četiri pločice: lijevo, sredina-lijevo, sredina-desno, desno
+      const i = this.exit.findIndex(e => e.x === x && e.y === y);
+      const part = ['left', 'midLeft', 'midRight', 'right'][clamp(i, 0, 3)];
+      c.drawImage((this.allScripts ? tiles.examDoorOpen : tiles.examDoorClosed)[part], px, py);
       return;
     }
-    c.fillStyle = this.floorColor(x, y); c.fillRect(px, py, T, T);
-    if (ch === 'd') {
-      c.fillStyle = '#6e4c2f'; c.fillRect(px + 1, py + 3, T - 2, T - 6);
-      c.fillStyle = '#86603d'; c.fillRect(px + 1, py + 3, T - 2, 2);
-    } else if (ch === 'L') {
-      c.fillStyle = '#3c4a5e'; c.fillRect(px + 1, py + 1, T - 2, T - 2);
-      c.fillStyle = '#2b3646'; c.fillRect(px + T / 2 - 0.5, py + 1, 1, T - 2);
-      c.fillStyle = '#9aa7b8'; c.fillRect(px + T / 2 - 3, py + 8, 1.5, 3); c.fillRect(px + T / 2 + 1.5, py + 8, 1.5, 3);
-    } else if (ch === 'B') {
-      c.fillStyle = '#4a3222'; c.fillRect(px, py + 1, T, T - 2);
-      const h = hashStr(x + ',' + y);
-      const cols = ['#a33b2a', '#2f5d8a', '#c9a14a', '#3f7a4a', '#7a4a8a', '#d9d2c5'];
-      for (let i = 0; i < 4; i++) { c.fillStyle = cols[(h >>> (i * 3)) % cols.length]; c.fillRect(px + 2 + i * 4, py + 4, 3, T - 8); }
-    } else if (ch === 'T') {
-      c.fillStyle = '#aab3bc'; c.fillRect(px + 1, py + 2, T - 2, T - 4);
-      c.fillStyle = '#6fd3ff'; circle(c, px + T / 2, py + T / 2, 2.5);
-    }
+    c.drawImage(tiles[this.floorTile(x, y)], px, py);
+    const prop = { d: 'desk', L: 'locker', B: 'shelf', T: 'labTable' }[ch];
+    if (prop) c.drawImage(tiles[prop], px, py);
   }
   drawCone(c, g) {
     const alerted = g.state === 'chase' || g.state === 'alert';
@@ -3526,9 +4076,12 @@ class Level1 {
     let cx = p.x - view.w / 2, cy = p.y - availH / 2;
     cx = mw <= view.w ? (mw - view.w) / 2 : clamp(cx, -10, mw - view.w + 10);
     cy = mh <= availH ? (mh - availH) / 2 : clamp(cy, -40, mh - availH + 10);
+    // kamera na cijelim pikselima i bez zaglađivanja, inače pixel art bježi i pojavljuju se šavovi
+    cx = Math.round(cx); cy = Math.round(cy);
 
     c.fillStyle = '#07080c'; c.fillRect(0, 0, view.w, view.h);
     c.save(); c.translate(-cx, -cy);
+    c.imageSmoothingEnabled = false;
 
     const x0 = Math.max(0, Math.floor(cx / T)), x1 = Math.min(this.w - 1, Math.floor((cx + view.w) / T));
     const y0 = Math.max(0, Math.floor(cy / T)), y1 = Math.min(this.h - 1, Math.floor((cy + view.h) / T));
@@ -3536,8 +4089,6 @@ class Level1 {
 
     c.font = font(8, FONT_MONO, '700'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,0.13)';
     for (const [lx, ly, txt] of LABELS1) c.fillText(txt, lx * T, ly * T);
-    c.font = font(7, FONT_UI, '800'); c.fillStyle = this.allScripts ? '#3a2a05' : '#e0a0a0';
-    c.fillText('ISPIT', this.exitCenter.x, this.exitCenter.y + 3);
 
     // skriveno oružje
     const wp = this.weaponPickup;
