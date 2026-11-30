@@ -1,0 +1,137 @@
+/* =====================================================================
+   1) CONFIG: svi osobni tekstovi na jednom mjestu
+   ===================================================================== */
+const CONFIG = {
+  imePrijatelja: 'Marin',
+  imeVokativ: 'Marine',     // za čestitke: "Sretan rođendan, Marine!"
+  imeDjevojke: 'Klara',
+  godine: 22,
+  nazivIgre: 'METAL GEAR PSYCH',
+  podnaslov: 'Taktička špijunaža nesvjesnog',
+
+  // Asistenti i profesori koji patroliraju u Levelu 1 (dijele se redom stražarima)
+  imenaStrazara: [
+    'Asistent Pavlović',
+    'Doc. Skinnerić',
+    'Asistentica Jungić',
+    'Prof. Piagetić',
+    'Demonstrator Milgram',
+    'Asistentica Ainsworth',
+    'Doc. Bandurić',
+    'Prof. Wundt-Horvat',
+    'Dekan osobno',
+  ],
+
+  // Što stražar kaže kad te uhvati (nasumično)
+  frazeStrazara: [
+    '„Indeks na stol, kolega.“',
+    '„Vi niste na popisu prisutnih.“',
+    '„A kamo mi to idemo?“',
+    '„Ovo ide u bilješke.“',
+    '„Konzultacije su utorkom!“',
+  ],
+
+  // Radio pozivi. "kada" određuje trenutak:
+  // start | skripta1..skripta4 | uhvacen (prvi put kad te uhvate) | boss (ulazak u Level 2)
+  // dugaKosa: true crta portret s dugom kosom, kosa: '#rrggbb' zadaje boju kose (inače ovisi o imenu)
+  radioPozivi: [
+    { kada: 'start', ime: 'Robert',
+      tekst: 'Marine, Robert ovdje, čuješ li me? Ispit iz psihoanalize počinje za deset minuta, a tvoje skripte su razbacane po cijelom faksu. Skupi sve četiri, a da te asistenti ne vide. Ako zagusti, pritisni E i uvuci se u kartonsku kutiju. Nitko nikad ne sumnja u kutiju. I čudno, Klara se od jutra ne javlja...' },
+    { kada: 'skripta1', ime: 'Marko',
+      tekst: 'Prva skripta! Usput, sretan rođendan, stari. 22 godine, a još se skrivaš u kutijama. Freud bi o tome napisao tri knjige i dvije fusnote.' },
+    { kada: 'skripta2', ime: 'Robert',
+      tekst: 'Druga! Jesi primijetio da asistenti hodaju uvijek istom rutom? Klasično uvjetovanje. Ako ti treba odvući pažnju, J kucne o zid, pa dođu provjeriti.' },
+    { kada: 'skripta3', ime: 'Mama',
+      tekst: 'Sine, jesi li jeo? Ne zovem zbog skripti, nego da ti čestitam rođendan! I obuci se toplije, na tom faksu je uvijek propuh.' },
+    { kada: 'skripta4', ime: 'Marko',
+      tekst: 'Imaš sve četiri! Dvorana za ispit je gore desno. Kažu da danas ispituje osobno... ne, ne smijem reći tko. Samo ponesi kavu. Puno kave.' },
+    { kada: 'skripta4', ime: 'Klara', dugaKosa: true, kosa: '#5e3b22',
+      tekst: 'Marine?! Konačno! Freud me zaključao u dvoranu za ispit i posjeo na svoj kauč. Kaže da je moja analiza tek počela i da traje sedam godina. Dođi po mene, molim te!' },
+    { kada: 'uhvacen', ime: 'Robert',
+      tekst: 'Uhvatili su te? Sreća da su te samo upisali na popis prisutnih. Vraćaš se na zadnji checkpoint. Ovaj put manje samopouzdanja, više kartona.' },
+    { kada: 'boss', ime: 'Marko',
+      tekst: 'Ispred dvorane je aparat za kavu: stani do njega i pritisni E, to ti je checkpoint. Kava za van (E) liječi i u borbi. Unutra je Freud, Gospodar Nesvjesnog, a Klara je zarobljena na njegovu kauču. Tri faze, kao tvoje raspoloženje u ispitnom roku. Roll ima i-frameove, a s leđa udaraš jače. Idi po nju.' },
+  ],
+
+  // Što Klara viče s kauča tijekom borbe
+  klaraPovici: {
+    start: 'Marine! Analizira me već tri sata! Spasi me!',
+    faza2: 'Sad blokira! Zaobiđi ga s leđa!',
+    faza3: 'Superego! Dva udarca pa bježi, ne budi pohlepan!',
+    niskiHP: 'Marine, popij kavu! Molim te!',
+    pobjeda: 'Moj heroj! Sretan rođendan!',
+    ostalo: [
+      'Možeš ti to!',
+      'Roll, roll, ROLL!',
+      'Kad izađemo odavde, ja častim tortu!',
+      'Ne slušaj ga, tvoja mama je super!',
+      'Pazi, crveno znači bježi!',
+    ],
+  },
+
+  // Poruke na podu u Levelu 2 (prvih 5 je u predvorju, ostale u areni)
+  porukeNaPodu: [
+    'Pokušaj s rollanjem. Ali s osjećajem.',
+    'Ispred: Id. Oprez s nagonima.',
+    'Ovo je samo obrambeni mehanizam. Udari ga s leđa.',
+    'Superego ne voli pohlepu. Dva udarca, pa bježi.',
+    'Iza magle je Klara. Hrabro.',
+    'Sretan 22. rođendan, legendo!',
+    'Hm... kava?',
+  ],
+
+  tekstSmrti: 'PAO SI ROK',
+
+  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
+};
+
+/* =====================================================================
+   2) TEŽINA: sve brojke za balans igre
+   ===================================================================== */
+const TUNING = {
+  // --- Level 1: stealth ---
+  igracBrzina: 88,          // px/s
+  kutijaBrzina: 0.4,        // množitelj brzine u kutiji
+  strazarBrzina: 40,        // patrola, px/s
+  strazarJurnjava: 76,      // jurnjava, px/s (igrač je brži, ali ne puno)
+  vidDomet: 112,            // duljina vidnog konusa, px (1 pločica = 20 px)
+  vidKut: 34,               // pola širine konusa, stupnjevi
+  vrijemeUocavanja: 0.5,    // s; manje = stražari brže primijete
+  odustajanje: 3.0,         // s bez kontakta prije nego jurnjava prestane
+  dometKucanja: 140,        // koliko daleko se čuje kucanje (J)
+
+  // --- Level 2: boss ---
+  bossHP: 420,
+  bossSteta: 1.0,           // množitelj štete koju boss nanosi
+  bossBrzinaNapada: 1.0,    // >1 = kraći wind-up (teže), <1 = duži (lakše)
+  bossBrzinaKretanja: 1.0,
+  bossOkretanje: 1.5,       // rad/s dok ne napada; više = teže mu doći iza leđa
+  bossOkretanjeBlok: 1.2,   // rad/s dok blokira (Ego)
+  bossNisanjenje: 5.0,      // rad/s kojim prati igrača tijekom wind-upa
+  udaracSLedja: 1.5,        // množitelj štete za udarac s leđa
+  igracHP: 100,
+  igracStamina: 100,
+  staminaRegen: 48,         // po sekundi
+  igracBrzinaBorba: 92,     // px/s
+  rollStamina: 22,
+  rollBrzina: 235,          // px/s
+  rollIframe: [0.03, 0.34], // od-do sekunde rolla bez štete
+  kavaPunjenja: 3,
+  kavaLijeci: 45,
+  // šteta, brzina i stamina pojedinog oružja su u WEAPON_DEF
+
+  // --- napredak: ECTS bodovi i nadogradnja kod aparata za kavu ---
+  ectsPoSkripti: 15,
+  razinaCijena: [40, 20],       // prva razina stoji 40 ECTS, svaka iduća 20 više
+  oruzjeCijena: [60, 120, 200], // nadogradnja oružja na +1, +2, +3
+  hpPoRazini: 12,
+  staminaPoRazini: 10,
+  snagaPoRazini: 0.07,          // +7 % štete po razini snage
+  oruzjePoRazini: 0.15,         // +15 % štete po nadogradnji oružja
+  ectsFreud: 300,               // nagrada za pobjedu nad Freudom
+
+  // --- New Game+: svaki novi krug množi ove vrijednosti (NG+1 = 1 + x, NG+2 = 1 + 2x ...) ---
+  ngBossHP: 0.5,                // +50 % HP-a bossa po krugu
+  ngBossSteta: 0.3,             // +30 % štete bossa po krugu
+  ngStraze: 0.2,                // asistenti 20 % brže primjećuju i hodaju po krugu
+};
