@@ -109,15 +109,15 @@ const TUNING = {
   dometKucanja: 140,        // koliko daleko se čuje kucanje (J)
 
   // --- Knjižnica: mini-boss Skinner (neprijatelji su u js/knjiznica-level.js, LIB_ENEMY) ---
-  skinnerHP: 360,
+  skinnerHP: 460,
   skinnerOkretanje: 2.2,    // rad/s; više = teže mu doći iza leđa
   skinnerPauza: [0.6, 1.1], // s između napada (dijeli se njegovom brzinom)
   skinnerUbrzanje: 0.15,    // koliko je Skinner brži nakon svakog povlačenja poluge
   peletLijeci: 30,
 
   // --- Freud ---
-  bossHP: 680,
-  bossSteta: 1.0,           // množitelj štete koju boss nanosi
+  bossHP: 900,
+  bossSteta: 1.3,           // množitelj štete koju nanose bossovi i neprijatelji u knjižnici
   bossBrzinaNapada: 1.0,    // >1 = kraći wind-up (teže), <1 = duži (lakše)
   bossBrzinaKretanja: 1.0,
   bossOkretanje: 1.5,       // rad/s dok ne napada; više = teže mu doći iza leđa
@@ -137,8 +137,8 @@ const TUNING = {
 
   // --- napredak: novčići i nadogradnja kod aparata za kavu ---
   novciciPoSkripti: 15,
-  razinaCijena: [40, 20],       // prva razina stoji 40 novčića, svaka iduća 20 više
-  oruzjeCijena: [60, 120, 200], // nadogradnja oružja na +1, +2, +3
+  razinaCijena: [60, 30],       // prva razina stoji 60 novčića, svaka iduća 30 više
+  oruzjeCijena: [100, 180, 280], // nadogradnja oružja na +1, +2, +3
   hpPoRazini: 12,
   staminaPoRazini: 10,
   snagaPoRazini: 0.07,          // +7 % štete po razini snage

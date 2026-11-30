@@ -222,6 +222,7 @@ const BUILDS_FREUD = [
   ['DSM-5, snaga 2', { weapon: 'dsm5', str: 2 }],
   ['DSM-5, snaga 3', { weapon: 'dsm5', str: 3 }],
   ['DSM-5+1, snaga 3, kondicija 1', { weapon: 'dsm5', wlvl: 1, str: 3, vit: 1 }],
+  ['DSM-5+1, snaga 2, kondicija 1', { weapon: 'dsm5', wlvl: 1, str: 2, vit: 1 }],
   ['kutija, snaga 2', { weapon: 'kutija', str: 2 }],
 ];
 function botRows(boss, builds, n) {
