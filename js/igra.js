@@ -87,7 +87,7 @@ const Sound = {
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.5;
+      this.master.gain.value = this.muted ? 0 : 0.8;
       this.master.connect(this.ctx.destination);
       // iOS otključava zvuk tek kad se nešto zaista pusti unutar korisničke geste
       const silent = this.ctx.createBufferSource();
@@ -98,7 +98,7 @@ const Sound = {
   },
   setMuted(m) {
     this.muted = m;
-    if (this.master) this.master.gain.value = m ? 0 : 0.5;
+    if (this.master) this.master.gain.value = m ? 0 : 0.8;
   },
   tone(freq, dur, o = {}) {
     if (!this.ctx || this.muted) return;
@@ -143,15 +143,16 @@ const Sound = {
       case 'radio': this.noise(0.18, { vol: 0.12, freq: 3000, type: 'bandpass', q: 0.7 }); this.tone(1200, 0.05, { vol: 0.07, delay: 0.18 }); this.tone(1600, 0.07, { vol: 0.07, delay: 0.25 }); break;
       case 'blip': this.tone(1400 + Math.random() * 200, 0.025, { vol: 0.03 }); break;
       case 'box': this.noise(0.15, { vol: 0.25, freq: 500 }); break;
-      case 'knock': this.noise(0.06, { vol: 0.45, freq: 320 }); this.noise(0.06, { vol: 0.45, freq: 320, delay: 0.15 }); break;
-      case 'roll': this.noise(0.22, { vol: 0.18, freq: 900, type: 'bandpass', q: 1.2, sweep: -500 }); break;
-      case 'swing': this.noise(0.12, { vol: 0.15, freq: 2200, type: 'bandpass', q: 1.5, sweep: -1200 }); break;
+      // zvučnik mobitela slabo pušta ispod ~400 Hz: kucanje i udarci o pod imaju i srednje frekvencije
+      case 'knock': for (const d of [0, 0.15]) { this.noise(0.07, { vol: 0.6, freq: 900, type: 'bandpass', q: 1.5, delay: d }); this.tone(240, 0.05, { vol: 0.06, delay: d }); } break;
+      case 'roll': this.noise(0.22, { vol: 0.26, freq: 900, type: 'bandpass', q: 1.2, sweep: -500 }); break;
+      case 'swing': this.noise(0.12, { vol: 0.22, freq: 2200, type: 'bandpass', q: 1.5, sweep: -1200 }); break;
       case 'hit': this.noise(0.1, { vol: 0.35, freq: 1600, type: 'bandpass', q: 0.8 }); this.tone(160, 0.1, { vol: 0.1, slide: -60 }); break;
       case 'block': this.tone(900, 0.06, { vol: 0.12 }); this.tone(1350, 0.09, { vol: 0.1, delay: 0.04 }); break;
       case 'hurt': this.tone(180, 0.22, { type: 'sawtooth', vol: 0.18, slide: -90 }); this.noise(0.12, { vol: 0.25, freq: 800 }); break;
       case 'windup': this.tone(200, 0.18, { type: 'triangle', vol: 0.08, slide: 180 }); break;
-      case 'dash': this.noise(0.3, { vol: 0.22, freq: 600, sweep: 900, type: 'bandpass' }); break;
-      case 'slam': this.noise(0.55, { vol: 0.45, freq: 260 }); this.tone(70, 0.5, { type: 'sine', vol: 0.35, slide: -35 }); break;
+      case 'dash': this.noise(0.3, { vol: 0.3, freq: 600, sweep: 900, type: 'bandpass' }); break;
+      case 'slam': this.noise(0.55, { vol: 0.45, freq: 480 }); this.tone(70, 0.5, { type: 'sine', vol: 0.35, slide: -35 }); break;
       case 'ring': this.tone(440, 0.6, { type: 'sine', vol: 0.12, slide: -300 }); break;
       case 'proj': this.tone(700, 0.15, { type: 'sine', vol: 0.1, slide: 300 }); break;
       case 'drink': [300, 380, 480].forEach((f, i) => this.tone(f, 0.1, { type: 'sine', vol: 0.15, delay: i * 0.1 })); break;
@@ -160,12 +161,14 @@ const Sound = {
       case 'phase': this.tone(110, 1.2, { type: 'sawtooth', vol: 0.15, slide: -50 }); this.noise(0.8, { vol: 0.25, freq: 200 }); break;
       case 'gate': this.noise(0.6, { vol: 0.2, freq: 400, sweep: -300 }); break;
       case 'death': this.tone(98, 1.8, { type: 'sawtooth', vol: 0.12, slide: -40 }); this.tone(147, 1.8, { type: 'sawtooth', vol: 0.08, slide: -60 }); break;
-      case 'bossdie': this.noise(1.5, { vol: 0.35, freq: 300, sweep: -200 }); this.tone(80, 1.5, { type: 'sine', vol: 0.3, slide: -40 }); break;
+      case 'bossdie': this.noise(1.5, { vol: 0.35, freq: 480, sweep: -300 }); this.tone(80, 1.5, { type: 'sine', vol: 0.3, slide: -40 }); break;
       case 'victory': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.6, { type: 'triangle', vol: 0.18, delay: i * 0.12 })); break;
       case 'fanfare': [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, { vol: 0.07, delay: i * 0.13 })); break;
       case 'select': this.tone(660, 0.05, { vol: 0.08 }); break;
       case 'charge': this.tone(220, 0.7, { type: 'sawtooth', vol: 0.07, slide: 500 }); break;
       case 'chargeFull': this.tone(1200, 0.12, { type: 'triangle', vol: 0.15 }); break;
+      case 'coin': this.tone(1318, 0.06, { type: 'triangle', vol: 0.16 }); this.tone(1976, 0.14, { type: 'triangle', vol: 0.16, delay: 0.06 }); break;
+      case 'shush': this.noise(0.75, { vol: 0.22, freq: 5000, type: 'highpass', q: 0.7 }); break;
     }
   },
 };
@@ -2597,6 +2600,7 @@ class FreudLevel {
     const b = this.boss, p = this.player;
     b.state = 'transition'; b.t = 0; b.nextPhase = next; b.atk = null; b.greedFlag = false; b.greed = [];
     Progress.add(TUNING.novciciFazaFreud);
+    Sound.play('coin');
     this.addFloat(p.x, p.y - 30, `+${novcici(TUNING.novciciFazaFreud)}`, COIN_COLOR, 11);
     this.hazards = []; this.projs = [];
     const d = Math.hypot(p.x - b.x, p.y - b.y);

@@ -304,6 +304,7 @@ class LibraryLevel {
     this.hazards = this.hazards.filter(h => h.owner !== e);
     this.parts.burst(e.x, e.y - 6, 18, e.type === 'book' ? '#f2e8cc' : '#efe5c6', 150, 0.6, 3);
     Progress.add(e.def.coins);
+    Sound.play('coin');
     this.addFloat(e.x, e.y - 42, `+${novcici(e.def.coins)}`, COIN_COLOR, 10);
   }
   updateEnemy(e, dt) {
@@ -363,7 +364,7 @@ class LibraryLevel {
       if (d < 62 && e.cd <= 0) {
         e.state = 'shush'; e.t = 0;
         this.hazards.push({ shape: 'circle', x: e.x, y: e.y, r: 56, warn: 0.8, life: 0.15, dmg: bossDmg(e.def.dmg), silence: 2.5, t: 0, owner: e, track: e });
-        Sound.play('windup');
+        Sound.play('shush');
       }
     } else if (e.state === 'shush') {
       if (e.t >= 1.1) { e.state = 'recover'; e.t = 0; }
@@ -416,6 +417,7 @@ class LibraryLevel {
     const s = this.skinner, p = this.player;
     s.state = 'transition'; s.t = 0; s.atk = null;
     Progress.add(TUNING.novciciFazaSkinner);
+    Sound.play('coin');
     this.addFloat(p.x, p.y - 30, `+${novcici(TUNING.novciciFazaSkinner)}`, COIN_COLOR, 11);
     this.hazards = []; this.projs = [];
     const a = Math.atan2(p.y - s.y, p.x - s.x);
