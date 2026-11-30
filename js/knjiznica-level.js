@@ -3,7 +3,7 @@
    KNJIŽNICA: borbeni level između faksa i Freuda, na kraju mini-boss Skinner
    ===================================================================== */
 // # zid, . parket, , tepih, S polica (stupac polica: gornje pločice su vrh, zadnja je dno),
-// t stol, c stolica, p hrpa knjiga, l ljestve, D magla prema Skinneru, E vrata prema Freudu,
+// L polica s naslonjenim ljestvama, t stol, c stolica, p hrpa knjiga, D magla prema Skinneru, E vrata prema Freudu,
 // M aparat za kavu, @ početak, b leteća knjiga, h knjižničarka, x hrpa bilješki, K DSM-5,
 // v poluga, O Skinner
 const MAP_LIB = [
@@ -32,8 +32,8 @@ const MAP_LIB = [
   '############,,############',
   '##..........,,..........##',
   '##SSSSSS....,,....SSSSSS##',
-  '##SSSSSS....,,....SSSSSS##',
-  '##K...lS....,,..h.......##',
+  '##SSSSLS....,,....SSSSSS##',
+  '##K....S....,,..h.......##',
   '##.....S....,,.....b....##',
   '##SSS..S....,,.....h....##',
   '##..........,,..........##',
@@ -165,7 +165,7 @@ class LibraryLevel {
     if (ch === 'E') return !this.skinnerDead || enemy;
     if (ch === 'D') return this.fight || enemy;
     if (fly) return false;
-    return 'StpM'.includes(ch);
+    return 'SLtpM'.includes(ch);
   }
   collide(e, fly, enemy) {
     for (let pass = 0; pass < 2; pass++) {
@@ -690,11 +690,13 @@ class LibraryLevel {
     }
     if (ch === 'E' && !this.skinnerDead) { c.drawImage(L.door, px, py); return; }
     c.drawImage(this.floorImg(x, y, ch), px, py);
-    if (ch === 'S') c.drawImage(this.tile(x, y + 1) === 'S' ? L.shelfTop : L.shelfBottom, px, py);
+    if (ch === 'S' || ch === 'L') {
+      c.drawImage('SL'.includes(this.tile(x, y + 1)) ? L.shelfTop : L.shelfBottom, px, py);
+      if (ch === 'L') c.drawImage(L.ladder, px, py);
+    }
     else if (ch === 't') c.drawImage(L.table, px, py);
     else if (ch === 'c') c.drawImage(L.chair, px, py);
     else if (ch === 'p') c.drawImage(L.bookPile, px, py);
-    else if (ch === 'l') c.drawImage(L.ladder, px, py);
     else if (ch === 'v') {
       const img = LIB_SPR.lever[this.lever.downT > 0 ? 'down' : 'up'];
       c.drawImage(img, px + 4, py + 6);

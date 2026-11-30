@@ -1844,7 +1844,9 @@ class Hero {
     if (Input.pressed.has('attack')) { this.buffer = 'attack'; this.bufferT = 0.3; }
     else if (Input.pressed.has('roll')) { this.buffer = 'roll'; this.bufferT = 0.3; }
     else if (Input.pressed.has('act')) { this.buffer = 'act'; this.bufferT = 0.2; }
-    this.bufferT -= dt; if (this.bufferT <= 0) this.buffer = null;
+    // roll pritisnut za vrijeme udarca ili primanja udarca čeka da se smije izvesti, inače bi se izgubio
+    const rollWaits = this.buffer === 'roll' && (this.state === 'attack' || this.state === 'hurt');
+    if (!rollWaits) { this.bufferT -= dt; if (this.bufferT <= 0) this.buffer = null; }
     this.invuln = Math.max(0, this.invuln - dt);
     this.armorT = Math.max(0, this.armorT - dt);
     this.silenceT = Math.max(0, this.silenceT - dt);
@@ -1856,7 +1858,7 @@ class Hero {
     }
     switch (this.state) {
       case 'idle': this.updateIdle(dt, mv); break;
-      case 'attack': this.updateAttack(dt); break;
+      case 'attack': this.updateAttack(dt, mv); break;
       case 'roll': {
         const v = TUNING.rollBrzina, sp = this.t < 0.3 ? v : v * Math.max(0, 1 - (this.t - 0.3) / 0.12);
         this.x += Math.cos(this.rollDir) * sp * dt; this.y += Math.sin(this.rollDir) * sp * dt;
@@ -1895,15 +1897,7 @@ class Hero {
       if (w.oklop) Sound.play('windup');
       return;
     }
-    if (this.buffer === 'roll' && this.st > 0) {
-      this.buffer = null; this.state = 'roll'; this.t = 0;
-      this.st = Math.max(0, this.st - TUNING.rollStamina); this.stDelay = 0.6;
-      const tg = this.scene.lockTarget();
-      this.rollDir = mv.m > 0.2 ? Math.atan2(mv.y, mv.x) : tg ? Math.atan2(this.y - tg.y, this.x - tg.x) : this.face + Math.PI;
-      this.face = this.rollDir;
-      Sound.play('roll');
-      return;
-    }
+    if (this.buffer === 'roll' && this.st > 0) { this.startRoll(mv); return; }
     if (this.buffer === 'act') {
       this.buffer = null;
       if (this.scene.interact()) return;
@@ -1914,9 +1908,22 @@ class Hero {
     this.x += mv.x * sp * dt; this.y += mv.y * sp * dt;
     if (mv.m > 0.1) { this.face = Math.atan2(mv.y, mv.x); this.walking = true; this.walkT += dt; }
   }
+  startRoll(mv) {
+    this.buffer = null; this.state = 'roll'; this.t = 0; this.phase = null;
+    this.st = Math.max(0, this.st - TUNING.rollStamina); this.stDelay = 0.6;
+    const tg = this.scene.lockTarget();
+    this.rollDir = mv.m > 0.2 ? Math.atan2(mv.y, mv.x) : tg ? Math.atan2(this.y - tg.y, this.x - tg.x) : this.face + Math.PI;
+    this.face = this.rollDir;
+    Sound.play('roll');
+  }
   // zamah -> (nabijanje dok se drži NAPAD) -> udarac -> oporavak
-  updateAttack(dt) {
+  updateAttack(dt, mv) {
     const w = this.weapon;
+    // roll smije prekinuti oporavak: lako i srednje oružje skoro odmah, teško tek na pola (ostaje rizičnije)
+    if (this.phase === 'recover' && this.buffer === 'roll' && this.st > 0 && this.t >= (w.oklop ? w.oporavak * 0.5 : 0.1)) {
+      this.startRoll(mv);
+      return;
+    }
     if (this.phase === 'windup' || this.phase === 'active') {
       this.x += Math.cos(this.atkDir) * w.korak * dt; this.y += Math.sin(this.atkDir) * w.korak * dt;
     }
