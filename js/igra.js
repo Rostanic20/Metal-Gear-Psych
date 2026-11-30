@@ -3058,3 +3058,5 @@ function boot() {
 }
 // tek kad se učitaju sve skripte, i leveli iz zasebnih fajlova
 window.addEventListener('DOMContentLoaded', boot);
+// service worker omogućuje instalaciju na početni zaslon i igranje bez interneta
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
