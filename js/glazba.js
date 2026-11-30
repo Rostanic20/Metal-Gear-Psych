@@ -14,8 +14,8 @@ const TRACKS = {
       const chords = [[57, 60, 64], [53, 57, 60], [55, 60, 64], [55, 59, 62]];
       const ch = chords[Math.floor(i / 16) % 4], k = i % 16;
       if (k === 0) ch.forEach(n => M.note(midi(n), t, s16 * 16, 'triangle', 0.035));
+      // bez činele: u tihoj glazbi njen kratki šum zvuči kao pucketanje dok akord zamire
       if (k % 2 === 0) M.note(midi(ch[[0, 1, 2, 1][(k / 2) % 4]] + 12), t, s16 * 1.6, 'sine', 0.05);
-      if (k % 4 === 2) M.drum('hat', t, 0.012);
     },
   },
   // D frigijski: bas u osminkama, bubanj, mračna melodija svaka dva takta
