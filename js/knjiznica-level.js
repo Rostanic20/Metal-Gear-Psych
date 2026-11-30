@@ -128,6 +128,7 @@ class LibraryLevel {
   reset() {
     this.player = new Hero(this, this.spawn.x, this.spawn.y);
     this.menu = null;
+    Music.set(null);
     // lutka za vježbu kraj ulaza: prima udarce i povremeno "zamahne" bez štete da se uvježba roll
     this.dummy = { x: 190, y: 810, r: 10, flash: 0, cd: 1.5 };
     this.resetEnemies();
@@ -210,6 +211,7 @@ class LibraryLevel {
       Save.data.deaths++;
       // iz Skinnerove sobe se ne može izaći bez nove borbe: novčići ostaju ispred magle
       if (this.fight) dropCoins('knjiznica', 13 * T, 13.75 * T); else dropCoins('knjiznica', p.x, p.y);
+      Music.set(null);
       Sound.play('death');
     }
     return true;
@@ -394,6 +396,7 @@ class LibraryLevel {
   // --- Skinner ---
   startFight() {
     this.fight = true;
+    Music.set('boss');
     const s = this.skinner; s.state = 'intro'; s.t = 0;
     this.banner = { title: 'B. F. SKINNER', sub: '„Ponašanje je funkcija posljedica.“', t: 0 };
     Sound.play('gate'); Sound.play('phase');
@@ -430,6 +433,7 @@ class LibraryLevel {
   killSkinner() {
     const s = this.skinner;
     s.state = 'dying'; s.t = 0; s.atk = null;
+    Music.set(null);
     this.hazards = []; this.projs = [];
     this.slowT = 1.2; this.shake = 14;
     this.skinnerDead = true; this.winT = 0;

@@ -782,6 +782,8 @@ let scene = null;
 const isLevel = s => s instanceof Level1 || s instanceof LibraryLevel || s instanceof FreudLevel;
 function setScene(s) {
   scene = s;
+  // glazba izbornika; borbe s bossom same pale svoju, ostalo je tišina
+  Music.set(s instanceof TitleScene ? 'menu' : null);
   document.body.classList.toggle('playing', isLevel(s));
   document.body.classList.remove('menu');
   document.getElementById('btnAtk').textContent = s instanceof Level1 ? 'KUCNI' : 'NAPAD';
@@ -2456,6 +2458,7 @@ class FreudLevel {
   reset() {
     this.player = new Hero(this, this.spawn.x, this.spawn.y);
     this.menu = null;
+    Music.set(null);
     this.boss = {
       x: 0, y: -110, r: 19, hp: this.bossMaxHp, maxHp: this.bossMaxHp, trail: this.bossMaxHp, trailDelay: 0,
       phase: 1, face: Math.PI / 2, state: 'dormant', t: 0, cd: 0.6, atk: null, flash: 0,
@@ -2528,6 +2531,7 @@ class FreudLevel {
       // iz arene se ne može izaći bez nove borbe: novčići ostaju u predvorju, kraj aparata za kavu
       if (this.fight) dropCoins('freud', 0, 215); else dropCoins('freud', p.x, p.y);
       Sound.play('death');
+      Music.set(null);
     }
     return true;
   }
@@ -2591,6 +2595,7 @@ class FreudLevel {
   // --- boss ---
   startFight() {
     this.fight = true;
+    Music.set('boss');
     const b = this.boss; b.state = 'intro'; b.t = 0;
     this.banner = { title: PHASE_BANNER[1][0], sub: PHASE_BANNER[1][1], t: 0 };
     this.klara.pending = { key: 'start', t: 3.4 };
@@ -2614,6 +2619,7 @@ class FreudLevel {
   killBoss() {
     const b = this.boss;
     b.state = 'dying'; b.t = 0; b.atk = null;
+    Music.set(null);
     this.hazards = []; this.projs = [];
     this.slowT = 1.4; this.shake = 14;
     this.victory = { t: 0, played: false };
@@ -3079,8 +3085,9 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) { last = performance.now(); acc = 0; }
-  else { Save.write(); setPaused(true); }
+  // zvuk i glazba ne sviraju dok je igra u pozadini (zaključan mobitel, druga aplikacija)
+  if (!document.hidden) { last = performance.now(); acc = 0; if (Sound.ctx) Sound.ctx.resume().catch(() => {}); }
+  else { Save.write(); setPaused(true); if (Sound.ctx) Sound.ctx.suspend().catch(() => {}); }
 });
 
 function boot() {
