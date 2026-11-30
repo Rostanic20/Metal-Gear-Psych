@@ -870,22 +870,37 @@ function makePalette(o) {
   };
   return pal;
 }
-function gridToCanvas(rows, pal, white) {
+function gridToCanvas(rows, pal, white, w = SPR_W) {
   const cv = document.createElement('canvas');
-  cv.width = SPR_W; cv.height = rows.length;
-  const g = cv.getContext('2d'), img = g.createImageData(SPR_W, rows.length);
+  cv.width = w; cv.height = rows.length;
+  const g = cv.getContext('2d'), img = g.createImageData(w, rows.length);
   rows.forEach((row, y) => {
-    if (row.length !== SPR_W) console.warn(`sprite: red ${y} ima ${row.length} znakova: "${row}"`);
-    for (let x = 0; x < SPR_W; x++) {
+    if (row.length !== w) console.warn(`sprite: red ${y} ima ${row.length} znakova umjesto ${w}: "${row}"`);
+    for (let x = 0; x < w; x++) {
       const ch = row[x];
       if (!ch || ch === '.') continue;
       const col = white ? [255, 255, 255] : pal[ch];
       if (!col) { console.warn(`sprite: nema boje za "${ch}"`); continue; }
-      img.data.set([col[0], col[1], col[2], 255], (y * SPR_W + x) * 4);
+      img.data.set([col[0], col[1], col[2], 255], (y * w + x) * 4);
     }
   });
   g.putImageData(img, 0, 0);
   return cv;
+}
+const hexPal = p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, hexRgb(v)]));
+// Lik sa smjerovima down/up/left i imenovanim sličicama; desno je zrcalo lijevog
+function buildDirSet(grid, pal, w) {
+  const build = white => {
+    const set = {};
+    for (const dir of ['down', 'up', 'left']) {
+      set[dir] = {};
+      for (const [f, rows] of Object.entries(grid[dir])) set[dir][f] = gridToCanvas(rows, pal, white, w);
+    }
+    set.right = {};
+    for (const f of Object.keys(set.left)) set.right[f] = mirrorCanvas(set.left[f]);
+    return set;
+  };
+  return { normal: build(false), flash: build(true) };
 }
 function mirrorCanvas(src) {
   const cv = document.createElement('canvas');
@@ -906,11 +921,783 @@ function buildSpriteSet(kind, pal) {
   };
   return { normal: build(false), flash: build(true) };
 }
-const SPR = { marin: null, klara: null, prof: [] };
+// --- Freud i oružja: gridovi koje je nacrtao Fable (32x40, iste uloge boja; desno = zrcalo lijevog) ---
+const FREUD_GRID = {
+  down: {
+    stand: [
+      '................................',
+      '.............oooooo.............',
+      '...........oosshhssoo...........',
+      '..........osshhhhsssso..........',
+      '.........IWsshhhsssssWI.........',
+      '........IWWssssssssssWWI........',
+      '........IWVssssssssssVWI........',
+      '........IWVgggssssgggVWI........',
+      '........IVgwssggggwssgVI........',
+      '.........ogsezgssgzesgo.........',
+      '.........osgggsSSsgggso.........',
+      '.........oWWssSssSssWWo.........',
+      '.........IWWWWVVVVWWWWI.........',
+      '.........IWWWWWWWrrWWWI.........',
+      '..........IWWWWWWWrrWI..........',
+      '...........IVWWWWVIrrr..........',
+      '.........kkkIIVVVVIIkrrf........',
+      '.......kkccCwwwxxwwwCcckk.......',
+      '......kcccccCwwxxwwCccccck......',
+      '.....kccCcccCCwxzwCCzzcCcck.....',
+      '.....kccCccccCpxxpCccccCcck.....',
+      '.....kccCccccCpzxpCccccCcck.....',
+      '.....kccCccccCppyyCccccCcck.....',
+      '.....kccCccccCppppCccccCcck.....',
+      '.....kcCCccccCpPPpCccccCCck.....',
+      '.....kcCkcccCCppppCCccckCck.....',
+      '.....kwwkcccCkppppkCccckwwk.....',
+      '.....osskccCCkPPPPkCCccksso.....',
+      '.....ossokCCCkqppqkCCCkosso.....',
+      '......oo..kkkqppppqkkk..oo......',
+      '..........qppppPPppppq..........',
+      '..........qppppqqppppq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '..........BbbbbBBbbbbB..........',
+      '.........BbbbbbBBbbbbbB.........',
+    ],
+    walkA: [
+      '................................',
+      '.............oooooo.............',
+      '...........oosshhssoo...........',
+      '..........osshhhhsssso..........',
+      '.........IWsshhhsssssWI.........',
+      '........IWWssssssssssWWI........',
+      '........IWVssssssssssVWI........',
+      '........IWVgggssssgggVWI........',
+      '........IVgwssggggwssgVI........',
+      '.........ogsezgssgzesgo.........',
+      '.........osgggsSSsgggso.........',
+      '.........oWWssSssSssWWo.........',
+      '.........IWWWWVVVVWWWWI.........',
+      '.........IWWWWWWWrrWWWI.........',
+      '..........IWWWWWWWrrWI..........',
+      '...........IVWWWWVIrrr..........',
+      '.........kkkIIVVVVIIkrrf........',
+      '.......kkccCwwwxxwwwCcckk.......',
+      '......kcccccCwwxxwwCccccck......',
+      '.....kccCcccCCwxzwCCzzcCcck.....',
+      '.....kccCccccCpxxpCccccCcck.....',
+      '.....kccCccccCpzxpCccccCcck.....',
+      '.....kccCccccCppyyCccccCcck.....',
+      '.....kccCccccCppppCccccCCck.....',
+      '.....kccCccccCpPPpCcccckwwk.....',
+      '.....kcCCcccCCppppCCcccksso.....',
+      '.....kcCkcccCkppppkCcccosso.....',
+      '.....kwwkccCCkPPPPkCCcckoo......',
+      '.....ossokCCCkqppqkCCCkk........',
+      '.....osso.kkkqppppqkkk..........',
+      '......oo..qppppPPppppq..........',
+      '..........qppppqqppppq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPPPPqqpppPq..........',
+      '...........BbbbBqpppPq..........',
+      '..........BbbbbBqppPq...........',
+      '..........BBBBBBqppPq...........',
+      '................qppPq...........',
+      '................BbbbbB..........',
+      '................BbbbbbB.........',
+    ],
+    walkB: [
+      '................................',
+      '.............oooooo.............',
+      '...........oosshhssoo...........',
+      '..........osshhhhsssso..........',
+      '.........IWsshhhsssssWI.........',
+      '........IWWssssssssssWWI........',
+      '........IWVssssssssssVWI........',
+      '........IWVgggssssgggVWI........',
+      '........IVgwssggggwssgVI........',
+      '.........ogsezgssgzesgo.........',
+      '.........osgggsSSsgggso.........',
+      '.........oWWssSssSssWWo.........',
+      '.........IWWWWVVVVWWWWI.........',
+      '.........IWWWWWWWrrWWWI.........',
+      '..........IWWWWWWWrrWI..........',
+      '...........IVWWWWVIrrr..........',
+      '.........kkkIIVVVVIIkrrf........',
+      '.......kkccCwwwxxwwwCcckk.......',
+      '......kcccccCwwxxwwCccccck......',
+      '.....kccCcccCCwxzwCCzzcCcck.....',
+      '.....kccCccccCpxxpCccccCcck.....',
+      '.....kccCccccCpzxpCccccCcck.....',
+      '.....kccCccccCppyyCccccCcck.....',
+      '.....kcCCccccCppppCccccCcck.....',
+      '.....kwwkccccCpPPpCccccCcck.....',
+      '.....osskcccCCppppCCcccCCck.....',
+      '.....ossocccCkppppkCccckCck.....',
+      '......ookccCCkPPPPkCCcckwwk.....',
+      '........kkCCCkqppqkCCCkosso.....',
+      '..........kkkqppppqkkk.osso.....',
+      '..........qppppPPppppq..oo......',
+      '..........qppppqqppppq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqPPPPq..........',
+      '..........qPpppqBbbbB...........',
+      '...........qPppqBbbbbB..........',
+      '...........qPppqBBBBBB..........',
+      '...........qPppq................',
+      '..........BbbbbB................',
+      '.........BbbbbbB................',
+    ],
+    windup: [
+      '.............oooooo.............',
+      '...........oosshhssoo...........',
+      '..........osshhhhsssso..........',
+      '...oooo..IWsshhhsssssWI..oooo...',
+      '..ossssoIWWssssssssssWWIosssso..',
+      '..osSssoIWVssssssssssVWIossSso..',
+      '..ossSsoIWVgggssssgggVWIosSsso..',
+      '..kwwwwkIVgwssggggwssgVIkwwwwk..',
+      '..kccCk..ogsezgssgzesgo..kCcck..',
+      '..kcccCk.osgggsSSsgggso.kCccck..',
+      '..kcccCk.oWWssSssSssWWo.kCccck..',
+      '...kccCk.IWWWWVVVVWWWWI.kCcck...',
+      '...kcccCkIWWWWWWWrrWWWIkCccck...',
+      '...kcccCk.IWWWWWWWrrWI.kCccck...',
+      '....kccCC..IVWWWWVIrrr.CCcck....',
+      '....kcccC...IIVVVVII.rrfccck....',
+      '....kkccckkkkkkkkkkkkkkccckk....',
+      '.......kkccCwwwxxwwwCcckk.......',
+      '......kcccccCwwxxwwCccccck......',
+      '.........cccCCwxzwCCzzc.........',
+      '.........ccccCpxxpCcccc.........',
+      '.........ccccCpzxpCcccc.........',
+      '.........ccccCppyyCcccc.........',
+      '.........ccccCppppCcccc.........',
+      '.........ccccCpPPpCcccc.........',
+      '.........cccCCppppCCccc.........',
+      '.........cccCkppppkCccc.........',
+      '.........ccCCkPPPPkCCcc.........',
+      '.........kCCCkqppqkCCCk.........',
+      '..........kkkqppppqkkk..........',
+      '..........qppppPPppppq..........',
+      '..........qppppqqppppq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '..........BbbbbBBbbbbB..........',
+      '.........BbbbbbBBbbbbbB.........',
+    ],
+    strike: [
+      '................................',
+      '................................',
+      '................................',
+      '.............oooooo.............',
+      '...........oosshhssoo...........',
+      '..........osshhhhsssso..........',
+      '.........IWsshhhsssssWI.........',
+      '........IWWssssssssssWWI........',
+      '........IWVssssssssssVWI........',
+      '........IWVgggssssgggVWI........',
+      '........IVgwssggggwssgVI........',
+      '.........ogsezgssgzesgo.........',
+      '.........osgggsSSsgggso.........',
+      '.........oWWssSssSssWWo.........',
+      '.........IWWWWVVVVWWWWI.........',
+      '.........IWWWWWWWrrWWWI.........',
+      '.........kIWWWWWWWrrWIk.........',
+      '.......kkccIVWWWWVIrrrckk.......',
+      '.....kccCcccIIVVVVIIcrrCcck.....',
+      '.....kcccCccCCwxzwCCzzCccck.....',
+      '......kcccCccCpxxpCccCccck......',
+      '......kkcccCcCpzxpCcCccckk......',
+      '.......kkcccCCppyyCCccckk.......',
+      '........kkcccCkppkCccckk........',
+      '.........kkcccCkkCccckk.........',
+      '.........ckwwwwkkwwwwkc.........',
+      '.........cossssoossssoc.........',
+      '.........cosSssoossSsoc.........',
+      '.........kossSsoosSssok.........',
+      '..........ossssoosssso..........',
+      '..........qooooPPooooq..........',
+      '..........qppppqqppppq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '..........BbbbbBBbbbbB..........',
+      '.........BbbbbbBBbbbbbB.........',
+    ],
+  },
+  up: {
+    stand: [
+      '................................',
+      '.............oooooo.............',
+      '...........oosshhssoo...........',
+      '..........osshhhhsssso..........',
+      '.........IWssshhsssssWI.........',
+      '........IWWWssssssssWWWI........',
+      '........IWWWWssssssWWWWI........',
+      '........IWVWWWWssWWWWVWI........',
+      '........IWWVWWWWWWWWVWWI........',
+      '........oIWWWVWWWWVWWWIo........',
+      '........osIWWWWVVWWWWIso........',
+      '.........oIVWWWWWWWWVIo.........',
+      '..........IIVVWWWWVVII..........',
+      '...........oIIVVVVIIo...........',
+      '............oSSSSSSo............',
+      '.............oSSSSo.............',
+      '.........kkkkkkkkkkkkkk.........',
+      '.......kkccccwwwwwwcccckk.......',
+      '......kccccccccccccccccccc......',
+      '.....kccCccccccCCccccccCcck.....',
+      '.....kccCccccccCCccccccCcck.....',
+      '.....kccCcccccccCccccccCcck.....',
+      '.....kccCccccccCCccccccCcck.....',
+      '.....kccCccccccCCccccccCcck.....',
+      '.....kcCCcccccccCccccccCCck.....',
+      '.....kcCkccccccCCcccccckCck.....',
+      '.....kwwkcccccCkkCccccckwwk.....',
+      '.....osskccCCCCkkCCCCccksso.....',
+      '.....ossokCCCCkqqkCCCCkosso.....',
+      '......oo..kkkkqppqkkkk..oo......',
+      '..........qppppPPppppq..........',
+      '..........qppppqqppppq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '..........BbbbbBBbbbbB..........',
+      '.........BbbbbbBBbbbbbB.........',
+    ],
+    walkA: [
+      '................................',
+      '.............oooooo.............',
+      '...........oosshhssoo...........',
+      '..........osshhhhsssso..........',
+      '.........IWssshhsssssWI.........',
+      '........IWWWssssssssWWWI........',
+      '........IWWWWssssssWWWWI........',
+      '........IWVWWWWssWWWWVWI........',
+      '........IWWVWWWWWWWWVWWI........',
+      '........oIWWWVWWWWVWWWIo........',
+      '........osIWWWWVVWWWWIso........',
+      '.........oIVWWWWWWWWVIo.........',
+      '..........IIVVWWWWVVII..........',
+      '...........oIIVVVVIIo...........',
+      '............oSSSSSSo............',
+      '.............oSSSSo.............',
+      '.........kkkkkkkkkkkkkk.........',
+      '.......kkccccwwwwwwcccckk.......',
+      '......kccccccccccccccccccc......',
+      '.....kccCccccccCCccccccCcck.....',
+      '.....kccCccccccCCccccccCcck.....',
+      '.....kccCcccccccCccccccCcck.....',
+      '.....kccCccccccCCccccccCcck.....',
+      '.....kccCccccccCCccccccCCck.....',
+      '.....kccCcccccccCcccccckwwk.....',
+      '.....kcCCccccccCCccccccksso.....',
+      '.....kcCkcccccCkkCcccccosso.....',
+      '.....kwwkccCCCCkkCCCCcckoo......',
+      '.....ossokCCCCkqqkCCCCkk........',
+      '.....osso.kkkkqppqkkkk..........',
+      '......oo..qppppPPppppq..........',
+      '..........qppppqqppppq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPPPPqqpppPq..........',
+      '...........BbbbBqpppPq..........',
+      '..........BbbbbBqppPq...........',
+      '..........BBBBBBqppPq...........',
+      '................qppPq...........',
+      '................BbbbbB..........',
+      '................BbbbbbB.........',
+    ],
+    walkB: [
+      '................................',
+      '.............oooooo.............',
+      '...........oosshhssoo...........',
+      '..........osshhhhsssso..........',
+      '.........IWssshhsssssWI.........',
+      '........IWWWssssssssWWWI........',
+      '........IWWWWssssssWWWWI........',
+      '........IWVWWWWssWWWWVWI........',
+      '........IWWVWWWWWWWWVWWI........',
+      '........oIWWWVWWWWVWWWIo........',
+      '........osIWWWWVVWWWWIso........',
+      '.........oIVWWWWWWWWVIo.........',
+      '..........IIVVWWWWVVII..........',
+      '...........oIIVVVVIIo...........',
+      '............oSSSSSSo............',
+      '.............oSSSSo.............',
+      '.........kkkkkkkkkkkkkk.........',
+      '.......kkccccwwwwwwcccckk.......',
+      '......kccccccccccccccccccc......',
+      '.....kccCccccccCCccccccCcck.....',
+      '.....kccCccccccCCccccccCcck.....',
+      '.....kccCcccccccCccccccCcck.....',
+      '.....kccCccccccCCccccccCcck.....',
+      '.....kcCCccccccCCccccccCcck.....',
+      '.....kwwkcccccccCccccccCcck.....',
+      '.....osskccccccCCccccccCCck.....',
+      '.....ossocccccCkkCccccckCck.....',
+      '......ookccCCCCkkCCCCcckwwk.....',
+      '........kkCCCCkqqkCCCCkosso.....',
+      '..........kkkkqppqkkkk.osso.....',
+      '..........qppppPPppppq..oo......',
+      '..........qppppqqppppq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqPPPPq..........',
+      '..........qPpppqBbbbB...........',
+      '...........qPppqBbbbbB..........',
+      '...........qPppqBBBBBB..........',
+      '...........qPppq................',
+      '..........BbbbbB................',
+      '.........BbbbbbB................',
+    ],
+    windup: [
+      '.............oooooo.............',
+      '...........oosshhssoo...........',
+      '..........osshhhhsssso..........',
+      '...oooo..IWssshhsssssWI..oooo...',
+      '..ossssoIWWWssssssssWWWIosssso..',
+      '..osSssoIWWWWssssssWWWWIossSso..',
+      '..ossSsoIWVWWWWssWWWWVWIosSsso..',
+      '..kwwwwkIWWVWWWWWWWWVWWIkwwwwk..',
+      '..kccCk.oIWWWVWWWWVWWWIo.kCcck..',
+      '..kcccCkosIWWWWVVWWWWIsokCccck..',
+      '..kcccCk.oIVWWWWWWWWVIo.kCccck..',
+      '...kccCk..IIVVWWWWVVII..kCcck...',
+      '...kcccCk..oIIVVVVIIo..kCccck...',
+      '...kcccCk...oSSSSSSo...kCccck...',
+      '....kccCC....oSSSSo....CCcck....',
+      '....kcccC..............Cccck....',
+      '....kkccckkkkkkkkkkkkkkccckk....',
+      '.......kkccccwwwwwwcccckk.......',
+      '......kccccccccccccccccccc......',
+      '.........ccccccCCcccccc.........',
+      '.........ccccccCCcccccc.........',
+      '.........cccccccCcccccc.........',
+      '.........ccccccCCcccccc.........',
+      '.........ccccccCCcccccc.........',
+      '.........cccccccCcccccc.........',
+      '.........ccccccCCcccccc.........',
+      '.........cccccCkkCccccc.........',
+      '.........ccCCCCkkCCCCcc.........',
+      '.........kCCCCkqqkCCCCk.........',
+      '..........kkkkqppqkkkk..........',
+      '..........qppppPPppppq..........',
+      '..........qppppqqppppq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '..........BbbbbBBbbbbB..........',
+      '.........BbbbbbBBbbbbbB.........',
+    ],
+    strike: [
+      '................................',
+      '................................',
+      '................................',
+      '................................',
+      '.............oooooo.............',
+      '...........oosshhssoo...........',
+      '..........osshhhhsssso..........',
+      '.........IWssshhsssssWI.........',
+      '........IWWWssssssssWWWI........',
+      '........IWWWWssssssWWWWI........',
+      '........IWVWWWWssWWWWVWI........',
+      '........IWWVWWWWWWWWVWWI........',
+      '........oIWWWVWWWWVWWWIo........',
+      '........osIWWWWVVWWWWIso........',
+      '.........oIVWWWWWWWWVIo.........',
+      '..........IIVVWWWWVVII..........',
+      '.........kkkkkkkkkkkkkk.........',
+      '.......kkccccwwwwwwcccckk.......',
+      '......kcccccccccccccccccck......',
+      '.....kccCccccccCCccccccCcck.....',
+      '....kcccCccccccCCccccccCccck....',
+      '....kccCCcccccccCccccccCCcck....',
+      '....kcccCccccccCCccccccCccck....',
+      '.....kccCccccccCCccccccCcck.....',
+      '......kcCcccccccCccccccCck......',
+      '.......kkccccccCCcccccckk.......',
+      '.........cccccCkkCccccc.........',
+      '.........ccCCCCkkCCCCcc.........',
+      '.........kCCCCkqqkCCCCk.........',
+      '..........kkkkqppqkkkk..........',
+      '..........qppppPPppppq..........',
+      '..........qppppqqppppq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '..........qPpppqqpppPq..........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '...........qPppqqppPq...........',
+      '..........BbbbbBBbbbbB..........',
+      '.........BbbbbbBBbbbbbB.........',
+    ],
+  },
+  left: {
+    stand: [
+      '................................',
+      '..............oooooo............',
+      '............oosshhhsoo..........',
+      '...........osshhhhssssI.........',
+      '...........osshhssssWWWI........',
+      '..........ossssssssWWWWI........',
+      '..........osssssssWWVWWWI.......',
+      '..........ggssgggsWVWWWWI.......',
+      '.........gsgggwssgssSWVWI.......',
+      '.........gzgsgezsgggsSWWI.......',
+      '........osgsssgggssSSWWWI.......',
+      '........ooSssssssWWWWWVI........',
+      '.........IWWVVWWWWWWWVI.........',
+      '.......rrrWWWWWWWWWWVI..........',
+      '.....frr.IWWWWWWWWVI............',
+      '...........IVWWWWVI.............',
+      '............IIVVIIkkk...........',
+      '............kkccccccckk.........',
+      '...........kwCccccccccCk........',
+      '...........kwxCcCccCccCk........',
+      '...........kxzCcCccCccCk........',
+      '..........kpxCzcCccCccCk........',
+      '..........kppCccCccCccCk........',
+      '..........kpyCccCccCccCk........',
+      '..........kppCccCccCccCk........',
+      '..........kpPCccCwwCcCk.........',
+      '...........kpCccsssscCk.........',
+      '...........kCCccosSoCCk.........',
+      '............kkCCCookkk..........',
+      '.............qpppppq............',
+      '.............qppppPPq...........',
+      '.............qppppPPq...........',
+      '.............qpppPPPq...........',
+      '.............qpppPPPq...........',
+      '.............qpppPPPq...........',
+      '..............qppPPq............',
+      '..............qppPPq............',
+      '..............qppPPq............',
+      '.............BbbbbBBB...........',
+      '............BbbbbbbBB...........',
+    ],
+    walkA: [
+      '................................',
+      '..............oooooo............',
+      '............oosshhhsoo..........',
+      '...........osshhhhssssI.........',
+      '...........osshhssssWWWI........',
+      '..........ossssssssWWWWI........',
+      '..........osssssssWWVWWWI.......',
+      '..........ggssgggsWVWWWWI.......',
+      '.........gsgggwssgssSWVWI.......',
+      '.........gzgsgezsgggsSWWI.......',
+      '........osgsssgggssSSWWWI.......',
+      '........ooSssssssWWWWWVI........',
+      '.........IWWVVWWWWWWWVI.........',
+      '.......rrrWWWWWWWWWWVI..........',
+      '.....frr.IWWWWWWWWVI............',
+      '...........IVWWWWVI.............',
+      '............IIVVIIkkk...........',
+      '............kkccccccckk.........',
+      '...........kwCccccCccCCk........',
+      '...........kwxCcccCccCCk........',
+      '...........kxzCcccCccCCk........',
+      '..........kpxCzcccCccCCk........',
+      '..........kppCccccCccCCk........',
+      '..........kpyCccccCccCCk........',
+      '..........kppCccccCwwCCk........',
+      '..........kpPCccccssssk.........',
+      '...........kpCccccosSok.........',
+      '...........kCCcccccooCk.........',
+      '............kkCCCCCkkk..........',
+      '.............qpppppq............',
+      '.............qppppPPq...........',
+      '............qppppPPPq...........',
+      '...........qpppqqPPPq...........',
+      '..........qpppq..qPPPq..........',
+      '..........qppq....qPPPq.........',
+      '.........qpppq.....qPPq.........',
+      '.........qppq......qPPq.........',
+      '.........qppq.......qPPq........',
+      '........BbbbbB......BBbbB.......',
+      '........BbbbbB......BBbbbB......',
+    ],
+    walkB: [
+      '................................',
+      '..............oooooo............',
+      '............oosshhhsoo..........',
+      '...........osshhhhssssI.........',
+      '...........osshhssssWWWI........',
+      '..........ossssssssWWWWI........',
+      '..........osssssssWWVWWWI.......',
+      '..........ggssgggsWVWWWWI.......',
+      '.........gsgggwssgssSWVWI.......',
+      '.........gzgsgezsgggsSWWI.......',
+      '........osgsssgggssSSWWWI.......',
+      '........ooSssssssWWWWWVI........',
+      '.........IWWVVWWWWWWWVI.........',
+      '.......rrrWWWWWWWWWWVI..........',
+      '.....frr.IWWWWWWWWVI............',
+      '...........IVWWWWVI.............',
+      '............IIVVIIkkk...........',
+      '............kkccccccckk.........',
+      '...........kwCCccCccccCk........',
+      '...........kwxCccCccccCk........',
+      '...........kxzCccCccccCk........',
+      '..........kpxCCccCccccCk........',
+      '..........kppCCccCccccCk........',
+      '..........kpyCCccCccccCk........',
+      '..........kppCCwwCccccCk........',
+      '..........kpPCsssscccCk.........',
+      '...........kpCosSocccCk.........',
+      '...........kCCcoocccCCk.........',
+      '............kkCCCCCkkk..........',
+      '.............qpppppq............',
+      '..............qPPpppq...........',
+      '.............qPPPpppq...........',
+      '.............qPPqqpppq..........',
+      '............qPPq..qppq..........',
+      '............qPPq..qpppq.........',
+      '...........qPPq....qppq.........',
+      '...........qPPq....qppq.........',
+      '...........qPPq....qppq.........',
+      '..........BBbbB....BbbbB........',
+      '.........BBbbbB...BbbbbB........',
+    ],
+    windup: [
+      '................................',
+      '...............oooooo...........',
+      '.............oosshhhsoo....oooo.',
+      '............osshhhhssssI..osssso',
+      '............osshhssssWWWI.osSsso',
+      '...........ossssssssWWWWI.ossSso',
+      '...........osssssssWWVWWWIkwwwwk',
+      '...........ggssgggsWVWWWWIkcccCk',
+      '..........gsgggwssgssSWVWIcccCk.',
+      '..........gzgsgezsgggsSWWIcccCk.',
+      '.........osgsssgggssSSWWWIccCk..',
+      '.........ooSssssssWWWWWVIcccCk..',
+      '..........IWWVVWWWWWWWVIcccCk...',
+      '........rrrWWWWWWWWWWVIkcccCk...',
+      '......frr.IWWWWWWWWVI.kcccCk....',
+      '............IVWWWWVI..kcccCk....',
+      '.............IIVVIIkkkcccCk.....',
+      '.............kkccccccckkCk......',
+      '............kwCccccccccCk.......',
+      '............kwxCcccccccCk.......',
+      '............kxzCcccccccCk.......',
+      '...........kpxCzcccccccCk.......',
+      '...........kppCccccccccCk.......',
+      '...........kpyCccccccccCk.......',
+      '...........kppCccccccccCk.......',
+      '...........kpPCcccccccCk........',
+      '............kpCcccccccCk........',
+      '............kCCccccccCCk........',
+      '.............kkCCCCCkkk.........',
+      '..............qpppppq...........',
+      '...............qPPpppq..........',
+      '..............qPPPpppq..........',
+      '..............qPPqqpppq.........',
+      '.............qPPq..qppq.........',
+      '.............qPPq..qpppq........',
+      '............qPPq....qppq........',
+      '............qPPq....qppq........',
+      '............qPPq....qppq........',
+      '...........BBbbB....BbbbB.......',
+      '..........BBbbbB...BbbbbB.......',
+    ],
+    strike: [
+      '................................',
+      '................................',
+      '................................',
+      '............oooooo..............',
+      '..........oosshhhsoo............',
+      '.........osshhhhssssI...........',
+      '.........osshhssssWWWI..........',
+      '........ossssssssWWWWI..........',
+      '........osssssssWWVWWWI.........',
+      '........ggssgggsWVWWWWI.........',
+      '.......gsgggwssgssSWVWI.........',
+      '.......gzgsgezsgggsSWWI.........',
+      '......osgsssgggssSSWWWI.........',
+      '......ooSssssssWWWWWVI..........',
+      '.......IWWVVWWWWWWWVI...........',
+      '.....rrrWWWWWWWWWWVI............',
+      '...frr.IWWWWWWWWVIkk............',
+      '.........IVWWWWVIccckk..........',
+      '..........IIVVIIcccccCk.........',
+      '..........kkkccccccccCk.........',
+      '.........kkccccccccccCk.........',
+      '..oooo.kkccccCcccccccCk.........',
+      '.osssswwccccCkcccccccCk.........',
+      '.osSsswwcccCkccccccccCk.........',
+      '.ossSswwCCkkCccccccccCk.........',
+      '..oooo.kkkpPCcccccccCk..........',
+      '..........kpCcccccccCk..........',
+      '..........kCCccccccCCk..........',
+      '...........kkCCCCCkkk...........',
+      '............qpppppq.............',
+      '............qppppPPq............',
+      '...........qppppPPPq............',
+      '..........qpppqqPPPq............',
+      '.........qpppq..qPPPq...........',
+      '.........qppq....qPPPq..........',
+      '........qpppq.....qPPq..........',
+      '........qppq......qPPq..........',
+      '........qppq.......qPPq.........',
+      '.......BbbbbB......BBbbB........',
+      '.......BbbbbB......BBbbbB.......',
+    ],
+  },
+};
+
+// I hair edge, W white hair/beard, V hair shadow, h scalp highlight, s skin, S skin shadow, o skin edge, e eyes,
+// g glasses, c jacket, C jacket shadow, k jacket edge, x tie, w shirt, p waistcoat/trousers, P their shadow,
+// q trousers edge, b shoes, B shoes edge, y watch chain, r cigar, f ember, z PHASE ACCENT (recoloured per phase).
+const FREUD_PALETTE = {
+  I: '#767c94',
+  W: '#f3f1ea',
+  V: '#bcc0d2',
+  h: '#f3d2b4',
+  s: '#e2b596',
+  S: '#c28f78',
+  o: '#6e4337',
+  e: '#221818',
+  g: '#1a1a1e',
+  c: '#535773',
+  C: '#3b3e58',
+  k: '#1c1e30',
+  x: '#2b2733',
+  w: '#f0ede4',
+  p: '#6a6470',
+  P: '#4d4856',
+  q: '#27232e',
+  b: '#3a2f2c',
+  B: '#151213',
+  y: '#d9b24a',
+  r: '#8a5a34',
+  f: '#ff7a1e',
+  z: '#e03a3a',
+};
+
+// Weapons: icon 16x16, held 16x6 pointing right with the grip at the left edge. Each has its own palette.
+// skripta: O edge, y paper, Y paper shadow, w highlight, l handwriting, n rubber band
+// dsm5: O edge, u cover, U cover shadow, t title print, y pages, Y page shadow
+// olovka: O edge, R barrel, D barrel shadow, L barrel highlight, m metal tip, M metal shadow, i ink point
+const WEAPON_ART = {
+  skripta: {
+    palette: { O: '#6b5536', y: '#efe4c2', Y: '#cdbb8e', w: '#fffaf0', l: '#6f7fa8', n: '#c8452f' },
+    icon: [
+      '................',
+      '...........OOO..',
+      '.........OOywyO.',
+      '........OyywOyO.',
+      '.......OyyyyOyO.',
+      '......OyylyyyOO.',
+      '.....OyylyyyYO..',
+      '....OnnyyylYO...',
+      '...OyynnyyYO....',
+      '..OyylynnYO.....',
+      '.OyylyyYnO......',
+      '.OyyyyyYO.......',
+      '.OYyyyYO........',
+      '..OYYYO.........',
+      '...OOO..........',
+      '................',
+    ],
+    held: [
+      '.OOOOOOOOOOOOO..',
+      'OyywwyynyywwyyO.',
+      'OyyylyynyllyyOyO',
+      'OYyyyyynyyyyyOyO',
+      'OYYYYYYnYYYYYYO.',
+      '.OOOOOOOOOOOOO..',
+    ],
+  },
+  dsm5: {
+    palette: { O: '#231d47', u: '#5b4bb5', U: '#40348a', t: '#f2e9c8', y: '#efe6cc', Y: '#c2b792' },
+    icon: [
+      '................',
+      '..OOOOOOOOOOO...',
+      '.OuuuuuuuuuuuO..',
+      '.OuttttttttuuOO.',
+      '.OuuuuuuuuuuuOyO',
+      '.OuuttttttuuuOyO',
+      '.OuuuuuuuuuuuOYO',
+      '.OuuuuttuuuuuOyO',
+      '.OuuuutuuuuuuOyO',
+      '.OuuuuttuuuuuOYO',
+      '.OuuuuuutuuuuOyO',
+      '.OuuuuttuuuuuOyO',
+      '.OUUUUUUUUUUUOYO',
+      '.OOOOOOOOOOOOOyO',
+      '..OyYyyYyyYyyyO.',
+      '...OOOOOOOOOOO..',
+    ],
+    held: [
+      'OOOOOOOOOOOOOOOO',
+      'OuuuuuttttuuuuuO',
+      'OuuuuuuuuuuuuuyO',
+      'OuuuuuttttuuuuyO',
+      'OUUUUUUUUUUUUUyO',
+      'OOOOOOOOOOOOOOOO',
+    ],
+  },
+  olovka: {
+    palette: { O: '#4f1216', R: '#d6362f', D: '#9c1f25', L: '#f58a76', m: '#d2d5de', M: '#7c8194', i: '#b01818' },
+    icon: [
+      '................',
+      '............OO..',
+      '...........ORLO.',
+      '..........ORLRO.',
+      '.........ORLRDO.',
+      '........OmmmMO..',
+      '.......ORLRDO...',
+      '......ORLRDO....',
+      '.....ORLRDO.....',
+      '....ORLRDO......',
+      '...OmmRDO.......',
+      '..OmmMOO........',
+      '..OmMO..........',
+      '.OiMO...........',
+      '.OiO............',
+      '..O.............',
+    ],
+    held: [
+      '................',
+      '.OOOOOOOOOOOO...',
+      'ODLmLLLLLLLRmmO.',
+      'ODRMRRRRRRRDmMiO',
+      '.OOOOOOOOOOOOO..',
+      '................',
+    ],
+  },
+};
+
+const SPR = { marin: null, klara: null, prof: [], freud: {}, weapons: {} };
 function buildSprites() {
   SPR.marin = buildSpriteSet('marin', makePalette({ hair: '#3b2618', skin: '#e9c19c', cloth: '#3f8a5c', pants: '#4e6496', shoes: '#5a3e30', accent: '#8a4632' }));
   SPR.klara = buildSpriteSet('klara', makePalette({ hair: '#5e3b22', skin: '#f0c8a8', cloth: '#b04a7a', pants: '#f0c8a8', shoes: '#d9557f', accent: '#ff9fc4' }));
   SPR.prof = GUARD_LOOK.map(l => buildSpriteSet('prof', makePalette({ hair: l.hair, skin: l.skin, cloth: l.color, pants: '#3a3f4a', shoes: '#1f1f24', accent: '#8a2a2a', bald: l.bald })));
+  // Freud: odijelo malo svjetlije nego na Fableovu listu jer je pod arene taman; z = boja faze
+  for (const ph of [1, 2, 3]) {
+    const pal = hexPal({ ...FREUD_PALETTE, c: '#666b8c', C: '#4a4e6c', z: '#' + PHASE[ph].color.split(',').map(n => (+n).toString(16).padStart(2, '0')).join('') });
+    SPR.freud[ph] = buildDirSet(FREUD_GRID, pal, 32);
+  }
+  for (const [k, a] of Object.entries(WEAPON_ART)) {
+    const pal = hexPal(a.palette);
+    SPR.weapons[k] = { icon: gridToCanvas(a.icon, pal, false, 16), held: gridToCanvas(a.held, pal, false, 16) };
+  }
 }
 function dirFromAngle(a) {
   const d = ((a % TAU) + TAU) % TAU;
@@ -2117,8 +2904,14 @@ class Hero {
       const a = this.atkDir + this.weaponAngle();
       const hx = this.x + Math.cos(this.atkDir) * 4, hy = this.y - 6 + Math.sin(this.atkDir) * 3;
       c.save(); c.translate(hx, hy); c.rotate(a);
-      c.fillStyle = w.boja; c.fillRect(0, -w.debljina / 2, w.duljina, w.debljina);
-      c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 1; c.strokeRect(0, -w.debljina / 2, w.duljina, w.debljina);
+      const art = SPR.weapons[this.weaponKey];
+      if (art) {
+        c.imageSmoothingEnabled = false;
+        c.drawImage(art.held, 0, -art.held.height / 2);
+      } else {
+        c.fillStyle = w.boja; c.fillRect(0, -w.debljina / 2, w.duljina, w.debljina);
+        c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 1; c.strokeRect(0, -w.debljina / 2, w.duljina, w.debljina);
+      }
       c.restore();
       if (this.phase === 'active') {
         c.strokeStyle = `rgba(255,255,255,${0.8 - Math.min(1, this.t / w.aktivno) * 0.6})`; c.lineWidth = w.oklop ? 5 : 3;
@@ -2194,11 +2987,18 @@ class RestMenu {
       const sel = i === this.sel;
       c.fillStyle = sel ? 'rgba(255,200,120,0.18)' : 'rgba(255,255,255,0.05)'; rrect(c, rx, ry, rw, rh, 6); c.fill();
       if (sel) { c.strokeStyle = '#ffd9a0'; c.lineWidth = 1; c.stroke(); }
+      let tx = rx + 10;
+      const icon = r.key === 'weapon' && SPR.weapons[this.hero.weaponKey];
+      if (icon) {
+        c.imageSmoothingEnabled = false;
+        c.drawImage(icon.icon, rx + 8, ry + 1, 32, 32);
+        tx = rx + 46;
+      }
       c.textAlign = 'left'; c.font = font(12.5, FONT_UI, '700');
       c.fillStyle = afford || r.key === 'wup' && r.cost == null ? '#f3e6d0' : 'rgba(243,230,208,0.4)';
-      c.fillText(r.label, rx + 10, ry + 15);
+      c.fillText(r.label, tx, ry + 15);
       c.font = font(10, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.55)';
-      c.fillText(r.info, rx + 10, ry + 28);
+      c.fillText(r.info, tx, ry + 28);
       if (r.cost != null) {
         c.textAlign = 'right'; c.font = font(11, FONT_MONO, '700');
         c.fillStyle = afford ? '#9ff5c6' : '#ff8a80';
@@ -2399,7 +3199,7 @@ class Level2 {
       x: 0, y: -110, r: 19, hp: TUNING.bossHP, maxHp: TUNING.bossHP, trail: TUNING.bossHP, trailDelay: 0,
       phase: 1, face: Math.PI / 2, state: 'dormant', t: 0, cd: 0.6, atk: null, flash: 0,
       greed: [], greedFlag: false, recoverT: 0, want: null, wantRange: 0, last: null, counter: false,
-      dmgShown: 0, dmgT: 9, alpha: 1, smokeT: 0,
+      dmgShown: 0, dmgT: 9, alpha: 1, smokeT: 0, moving: false, walkT: 0,
     };
     this.fight = false; this.state = 'play'; this.deadT = 0; this.respawning = false;
     this.hazards = []; this.projs = []; this.parts = new Particles(); this.floats = [];
@@ -2608,7 +3408,8 @@ class Level2 {
     b.smokeT -= dt;
     if (b.smokeT <= 0 && this.bossAlive()) {
       b.smokeT = 0.18;
-      const tx = b.x + Math.cos(b.face) * (b.r + 6) - Math.sin(b.face) * 4, ty = b.y + Math.sin(b.face) * (b.r + 6) + Math.cos(b.face) * 4;
+      const side = Math.cos(b.face) >= 0 ? 1 : -1, back = dirFromAngle(b.face) === 'up';
+      const tx = b.x + (back ? 0 : 7 * side), ty = b.y - (back ? 26 : 18);
       this.parts.add(tx, ty, rand(-8, 8), rand(-25, -12), 1.2, 'rgba(200,200,210,0.35)', 3, 0.5);
     }
     if (!this.fight) return;
@@ -2745,7 +3546,10 @@ class Level2 {
     this.player.update(dt);
     tryPickupDrop('freud', this.player);
     if (!this.fight && !this.victory && this.player.y < 182) this.startFight();
+    const bx0 = this.boss.x, by0 = this.boss.y;
     this.updateBoss(dt);
+    this.boss.moving = Math.hypot(this.boss.x - bx0, this.boss.y - by0) > 0.01;
+    if (this.boss.moving) this.boss.walkT += dt;
     if (!this.fight) this.updateDummy(dt);
     this.updateHazards(dt);
     // tijela se ne preklapaju, osim dok roll ima i-frameove: tako se prolazi bossu iza leđa
@@ -2968,54 +3772,46 @@ class Level2 {
     }
     c.restore();
   }
+  // sličica iz Fableova seta prema stanju: zamah je telegraf, udarac je trenutak štete
+  bossFrame(b) {
+    const A = b.atk;
+    if (b.state === 'attack' && A) return A.name === 'pillars' || A.stage === 'wind' ? 'windup' : 'strike';
+    if (b.state === 'block' || b.state === 'transition') return 'windup';
+    if (b.state === 'dying') return 'strike';
+    if (b.moving) return ['walkA', 'stand', 'walkB', 'stand'][Math.floor(b.walkT / 0.14) % 4];
+    return 'stand';
+  }
   drawBoss(c, b) {
     const col = PHASE[b.phase].color;
     const winding = b.state === 'attack' && b.atk && b.atk.stage === 'wind';
     const recovering = b.state === 'recover';
-    const jx = winding ? rand(-1, 1) : 0, jy = winding ? rand(-1, 1) : 0;
+    const jx = winding ? Math.round(rand(-1, 1)) : 0;
+    // stopala su 10 px ispod središta kolizije, glava oko 22 px iznad
+    const feetY = b.y + 10, headY = b.y - 22, bodyY = b.y - 8;
     c.save();
     c.globalAlpha = b.alpha;
-    c.translate(b.x + jx, b.y + jy);
-    // aura
+    // aura (efekt, ostaje vektorski)
     const auraA = b.state === 'dormant' ? 0.15 : winding ? 0.55 + Math.sin(this.time * 30) * 0.15 : 0.3;
     const auraCol = recovering ? '170,170,180' : col;
-    const ag = c.createRadialGradient(0, 0, b.r * 0.5, 0, 0, b.r * 2.3);
+    const ag = c.createRadialGradient(b.x, bodyY, b.r * 0.5, b.x, bodyY, b.r * 2.3);
     ag.addColorStop(0, `rgba(${auraCol},${auraA})`); ag.addColorStop(1, `rgba(${auraCol},0)`);
-    c.fillStyle = ag; c.beginPath(); c.arc(0, 0, b.r * 2.3, 0, TAU); c.fill();
-    shadow(c, 0, 0, b.r + 2, b.r * 0.6);
-    c.rotate(b.face);
-    const s = b.r / 19;
-    c.fillStyle = '#24222b'; circle(c, 0, 0, b.r);                               // odijelo
-    c.fillStyle = '#f0ede4';
-    c.beginPath(); c.moveTo(b.r, 0); c.lineTo(b.r * 0.3, -5 * s); c.lineTo(b.r * 0.3, 5 * s); c.closePath(); c.fill(); // košulja
-    c.fillStyle = '#6b1d1d'; c.fillRect(b.r * 0.45, -1.2 * s, b.r * 0.4, 2.4 * s);  // kravata
-    const armF = winding ? 6 * s : b.state === 'block' ? 9 * s : 2 * s;
-    c.fillStyle = '#2d2a35'; circle(c, armF, -b.r * 0.85, 5 * s); circle(c, armF, b.r * 0.85, 5 * s); // ruke
-    c.fillStyle = '#e6c2a2'; circle(c, armF + 4 * s, -b.r * 0.85, 2.6 * s); circle(c, armF + 4 * s, b.r * 0.85, 2.6 * s);
-    c.fillStyle = '#e6c2a2'; circle(c, 2 * s, 0, 9 * s);                          // glava
-    c.fillStyle = '#e8e6e0';
-    c.beginPath(); c.arc(2 * s, 0, 9.6 * s, Math.PI * 0.6, Math.PI * 1.4); c.fill(); // sijeda kosa
-    c.fillStyle = '#d7d4cc';
-    c.beginPath(); c.arc(4 * s, 0, 8.5 * s, -Math.PI * 0.42, Math.PI * 0.42); c.lineTo(4 * s, 0); c.closePath(); c.fill(); // brada
-    c.strokeStyle = '#111'; c.lineWidth = 1.1;                                      // naočale
-    c.beginPath(); c.arc(7 * s, -3 * s, 2.2 * s, 0, TAU); c.stroke();
-    c.beginPath(); c.arc(7 * s, 3 * s, 2.2 * s, 0, TAU); c.stroke();
-    if (b.phase === 1 && b.state !== 'dormant') { c.fillStyle = '#ff3b30'; circle(c, 7 * s, -3 * s, 1); circle(c, 7 * s, 3 * s, 1); }
-    c.fillStyle = '#6b3e1f'; c.fillRect(b.r - 2, 3 * s, 9 * s, 2.2 * s);           // cigara
-    c.fillStyle = '#ff8c42'; circle(c, b.r - 2 + 9 * s, 4.1 * s, 1.3 * s);
-    if (b.phase === 3) { c.strokeStyle = `rgba(245,197,66,${0.6 + Math.sin(this.time * 4) * 0.2})`; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, b.r + 5, 0, TAU); c.stroke(); }
+    c.fillStyle = ag; c.beginPath(); c.arc(b.x, bodyY, b.r * 2.3, 0, TAU); c.fill();
+    shadow(c, b.x, feetY - 3, 13, 4);
+    const img = (b.flash > 0 ? SPR.freud[b.phase].flash : SPR.freud[b.phase].normal)[dirFromAngle(b.face)][this.bossFrame(b)];
+    c.imageSmoothingEnabled = false;
+    c.drawImage(img, Math.round(b.x - img.width / 2) + jx, Math.round(feetY - img.height));
+    if (b.phase === 3) { c.strokeStyle = `rgba(245,197,66,${0.6 + Math.sin(this.time * 4) * 0.2})`; c.lineWidth = 2; c.beginPath(); c.ellipse(b.x, headY - 14, 10, 3, 0, 0, TAU); c.stroke(); }
     if (b.state === 'block') {
       c.strokeStyle = 'rgba(156,208,255,0.9)'; c.lineWidth = 4;
-      c.beginPath(); c.arc(0, 0, b.r + 7, -1.2, 1.2); c.stroke();
+      c.beginPath(); c.arc(b.x, bodyY, b.r + 7, b.face - 1.2, b.face + 1.2); c.stroke();
     }
     c.restore();
-    if (b.flash > 0) { c.fillStyle = `rgba(255,255,255,${b.flash * 5})`; circle(c, b.x, b.y, b.r); }
     if (recovering) {
       // otvoren za udarac: zvjezdice oko glave dok se oporavlja od napada
       c.fillStyle = '#ffe9a8';
       for (let i = 0; i < 3; i++) {
         const a = this.time * 5 + i * TAU / 3;
-        const sx = b.x + Math.cos(a) * (b.r * 0.95), sy = b.y - b.r * 0.6 + Math.sin(a) * (b.r * 0.4);
+        const sx = b.x + Math.cos(a) * 13, sy = headY - 12 + Math.sin(a) * 4;
         c.beginPath();
         for (let k = 0; k < 8; k++) { const rr = k % 2 ? 2 : 5, ka = k * Math.PI / 4; c.lineTo(sx + Math.cos(ka) * rr, sy + Math.sin(ka) * rr); }
         c.closePath(); c.fill();
