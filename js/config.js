@@ -115,7 +115,7 @@ const TUNING = {
   peletLijeci: 30,
 
   // --- Freud ---
-  bossHP: 540,
+  bossHP: 680,
   bossSteta: 1.0,           // množitelj štete koju boss nanosi
   bossBrzinaNapada: 1.0,    // >1 = kraći wind-up (teže), <1 = duži (lakše)
   bossBrzinaKretanja: 1.0,
