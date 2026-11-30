@@ -9,7 +9,6 @@ const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.random() * (b - a);
-const chance = p => Math.random() < p;
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 function angDiff(a, b) {
   let d = (b - a) % TAU;
@@ -2081,7 +2080,7 @@ class RestMenu {
 }
 
 const PHASE = {
-  1: { name: 'Id', color: '255,59,48', speed: 78, cd: [0.25, 0.55] },
+  1: { name: 'Id', color: '255,59,48', speed: 78, cd: [0.5, 0.9] },
   2: { name: 'Ego', color: '74,163,255', speed: 56, cd: [0.45, 0.85] },
   3: { name: 'Superego', color: '245,197,66', speed: 38, cd: [0.7, 1.1] },
 };
@@ -2146,22 +2145,22 @@ function circleAttack({ range, w, r, damage, recoverT, shake, color, onStart }) 
 }
 function jabWindup(L, b, A) {
   A.stage = 'wind'; A.t = 0;
-  // 0.34 s je bilo kraće od ljudske reakcije: prosječan igrač ih nije mogao izbjeći
-  A.w = bossWind(b.phase === 1 ? 0.45 : 0.5);
+  // izmjereno botom: s 0.45 s igrač s reakcijom ~0.45 s (mobitel) gubi 0/12 puta, s 0.52 s prolazi
+  A.w = bossWind(b.phase === 1 ? 0.52 : 0.55);
   L.addHazard({ shape: 'arc', r: 54, half: 0.95, warn: A.w, dmg: bossDmg(12), track: b, lockFrac: 0.55 });
   Sound.play('windup');
 }
 const BOSS_ATTACKS = {
-  // Id: brzi niz od 2-3 kratka udarca
+  // Id: dva kratka udarca; razmak od 0.25 s ostavlja vremena da se roll završi prije drugog
   jabs: {
     range: 62,
-    start(L, b, A) { A.n = b.phase === 1 ? (chance(0.5) ? 3 : 2) : 2; jabWindup(L, b, A); },
+    start(L, b, A) { A.n = 2; jabWindup(L, b, A); },
     update(L, b, A, dt) {
       if (A.stage === 'wind') { L.trackPlayer(A, 0.55, dt); if (A.t >= A.w) { A.stage = 'strike'; A.t = 0; Sound.play('swing'); } }
       else if (A.stage === 'strike') {
         L.stepBoss(80, dt);
         if (A.t >= 0.12) { A.n--; if (A.n > 0) { A.stage = 'gap'; A.t = 0; } else L.recover(b.phase === 1 ? 0.65 : 0.75); }
-      } else if (A.t >= 0.08) jabWindup(L, b, A);
+      } else if (A.t >= 0.25) jabWindup(L, b, A);
     },
   },
   // Id: juriš u ravnoj crti; šteta je dodir tijela, traka telegrafa je točno te širine
