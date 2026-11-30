@@ -499,13 +499,13 @@ class LibraryLevel {
         if (s.t > 1.3) { s.state = 'idle'; s.t = 0; s.cd = 0.5; }
         break;
       case 'idle':
-        s.face = turnToward(s.face, toP, TUNING.bossOkretanje * dt);
+        s.face = turnToward(s.face, toP, TUNING.skinnerOkretanje * dt);
         if (d > 70) step(spd * 0.6);
         s.cd -= dt * s.speedMul;
         if (s.cd <= 0) this.decideSkinner(d);
         break;
       case 'approach':
-        s.face = turnToward(s.face, toP, TUNING.bossOkretanje * 1.5 * dt);
+        s.face = turnToward(s.face, toP, TUNING.skinnerOkretanje * 1.5 * dt);
         step(spd * 1.3);
         if (d <= 60) this.skinnerAttack('swipe');
         else if (s.t > 1.8) this.skinnerAttack('dash');
@@ -514,7 +514,7 @@ class LibraryLevel {
         this.updateSkinnerAttack(dt);
         break;
       case 'recover':
-        if (s.t >= s.recoverT) { s.state = 'idle'; s.t = 0; s.cd = rand(0.9, 1.5); }
+        if (s.t >= s.recoverT) { s.state = 'idle'; s.t = 0; s.cd = rand(...TUNING.skinnerPauza); }
         break;
       case 'transition':
         if (s.t >= 0.9) s.phase = 2;

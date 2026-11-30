@@ -51,7 +51,7 @@ const CONFIG = {
     { kada: 'uhvacen', ime: 'Robert',
       tekst: 'Uhvatili su te? Sreća da su te samo upisali na popis prisutnih. Vraćaš se na zadnji checkpoint. Ovaj put manje samopouzdanja, više kartona.' },
     { kada: 'knjiznica', ime: 'Robert',
-      tekst: 'Marine, ovo je knjižnica, pa tiho. Knjige ovdje lete same, a hrpe nepročitanih bilješki napadaju svakoga tko prođe. Sve što srušiš daje ECTS, a aparat za kavu na ulazu ti je checkpoint. Ako ti knjižničarka kaže "pssst", par sekundi ne možeš udarati, pa se samo makni. Negdje iza polica je i DSM-5, teži nego što izgleda. Skinner čeka iza magle.' },
+      tekst: 'Marine, do dvorane za ispit, gdje Freud drži Klaru, ide se samo kroz knjižnicu, pa tiho. Knjige ovdje lete same, a hrpe nepročitanih bilješki napadaju svakoga tko prođe. Sve što srušiš daje ECTS, a aparat za kavu na ulazu ti je checkpoint. Ako ti knjižničarka kaže "pssst", par sekundi ne možeš udarati, pa se samo makni. Negdje iza polica je i DSM-5, teži nego što izgleda. Skinner čeka iza magle.' },
     { kada: 'skinner', ime: 'Marko',
       tekst: 'Skinner! Vidiš onu polugu? Povuci je (E) i dobiješ pelet koji liječi. Ali svaki put kad je povučeš, on postaje brži. Operantno uvjetovanje, samo što si ovaj put ti štakor.' },
     { kada: 'boss', ime: 'Marko',
@@ -106,12 +106,14 @@ const TUNING = {
   dometKucanja: 140,        // koliko daleko se čuje kucanje (J)
 
   // --- Knjižnica: mini-boss Skinner (neprijatelji su u js/knjiznica-level.js, LIB_ENEMY) ---
-  skinnerHP: 260,
+  skinnerHP: 360,
+  skinnerOkretanje: 2.2,    // rad/s; više = teže mu doći iza leđa
+  skinnerPauza: [0.6, 1.1], // s između napada (dijeli se njegovom brzinom)
   skinnerUbrzanje: 0.15,    // koliko je Skinner brži nakon svakog povlačenja poluge
   peletLijeci: 30,
 
   // --- Freud ---
-  bossHP: 420,
+  bossHP: 540,
   bossSteta: 1.0,           // množitelj štete koju boss nanosi
   bossBrzinaNapada: 1.0,    // >1 = kraći wind-up (teže), <1 = duži (lakše)
   bossBrzinaKretanja: 1.0,

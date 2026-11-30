@@ -2094,7 +2094,8 @@ function circleAttack({ range, w, r, damage, recoverT, shake, color, onStart }) 
 }
 function jabWindup(L, b, A) {
   A.stage = 'wind'; A.t = 0;
-  A.w = bossWind(b.phase === 1 ? 0.34 : 0.44);
+  // 0.34 s je bilo kraće od ljudske reakcije: prosječan igrač ih nije mogao izbjeći
+  A.w = bossWind(b.phase === 1 ? 0.45 : 0.5);
   L.addHazard({ shape: 'arc', r: 54, half: 0.95, warn: A.w, dmg: bossDmg(12), track: b, lockFrac: 0.55 });
   Sound.play('windup');
 }
