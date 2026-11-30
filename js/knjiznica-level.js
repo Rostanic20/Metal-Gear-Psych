@@ -793,8 +793,7 @@ class LibraryLevel {
     const Z = cameraZoom(this, p, this.fight && this.skinnerAlive() ? s : null, availH);
     const vw = view.w / Z, vh = availH / Z;
     const mw = this.w * T, mh = this.h * T;
-    let cx = fx - vw / 2, cy = fy - vh / 2;
-    cx = mw <= vw ? (mw - vw) / 2 : clamp(cx, -10, mw - vw + 10);
+    let cx = cameraX(fx, mw, Z), cy = fy - vh / 2;
     // dno smije otići iznad uputa pri dnu ekrana, inače natpis aparata stoji preko Marina
     cy = mh <= vh ? (mh - vh) / 2 : clamp(cy, -(view.safeTop + 70) / Z, mh - vh + 50 / Z);
     cx = Math.round(cx + rand(-1, 1) * this.shake); cy = Math.round(cy + rand(-1, 1) * this.shake);

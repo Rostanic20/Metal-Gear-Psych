@@ -378,6 +378,14 @@ const controlsInset = () => (touchUI() && isPortrait() ? (200 + view.safeBottomC
 // HUD, dijalozi i tipke ostaju u istoj mjeri; u borbi cameraZoom odmiče prema 1x po potrebi.
 const WORLD_CSS_PER_UNIT = 1.5;
 const worldZoom = () => (isTouch() ? Math.max(1, WORLD_CSS_PER_UNIT / view.scale) : 1);
+// Kamera po x (u jedinicama svijeta): položeno su joystick i tipke sa strana, pa se Marin drži u slobodnom
+// pojasu između njih, a rub mape smije doći samo do ruba tog pojasa (inače je Marin pod palcem)
+function cameraX(fx, mw, Z) {
+  const s = controlsSides(), left = s.left / Z, free = (view.w - s.left - s.right) / Z;
+  const cx = fx - left - free / 2;
+  if (mw == null) return cx;
+  return mw <= free ? (mw - free) / 2 - left : clamp(cx, -10 - left, mw - free + 10 - left);
+}
 // U borbi (b = boss) kamera se odmakne do 1x koliko treba da boss i Marin stanu; promjene su glatke
 function cameraZoom(L, p, b, availH) {
   let target = worldZoom();
@@ -1572,8 +1580,7 @@ class Level1 {
     // kamera radi u jedinicama svijeta: vidljivi dio je ekran podijeljen uvećanjem
     const Z = worldZoom(), vw = view.w / Z, vh = availH / Z;
     const mw = this.w * T, mh = this.h * T;
-    let cx = p.x - vw / 2, cy = p.y - vh / 2;
-    cx = mw <= vw ? (mw - vw) / 2 : clamp(cx, -10, mw - vw + 10);
+    let cx = cameraX(p.x, mw, Z), cy = p.y - vh / 2;
     // gornji rub smije sići ispod HUD-a (s oznakom "U KUTIJI"), inače on prekrije Marina u gornjim sobama
     cy = mh <= vh ? (mh - vh) / 2 : clamp(cy, -(view.safeTop + 70) / Z, mh - vh + 10);
     // kamera na cijelim pikselima i bez zaglađivanja, inače pixel art bježi i pojavljuju se šavovi
@@ -2799,7 +2806,7 @@ class FreudLevel {
       fx = (p.x + this.klara.x) / 2; fy = (p.y + this.klara.y) / 2;
     }
     const Z = cameraZoom(this, p, this.fight && this.bossAlive() ? b : null, availH);
-    const cx = Math.round(fx - view.w / Z / 2 + rand(-1, 1) * this.shake), cy = Math.round(fy - availH / Z / 2 + rand(-1, 1) * this.shake);
+    const cx = Math.round(cameraX(fx, null, Z) + rand(-1, 1) * this.shake), cy = Math.round(fy - availH / Z / 2 + rand(-1, 1) * this.shake);
 
     c.fillStyle = '#050407'; c.fillRect(0, 0, view.w, view.h);
     c.save(); c.scale(Z, Z); c.translate(-cx, -cy);
