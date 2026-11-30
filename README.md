@@ -1,0 +1,64 @@
+# Metal Gear Psych
+
+Mala rođendanska igra u pregledniku: stealth na faksu u stilu Metal Gear Solida, pa soulslike borbe s
+B. F. Skinnerom u knjižnici i Freudom na usmenom ispitu. Sva grafika je pixel art nacrtan u kodu kao
+tekstualne mreže, bez slika i bez vanjskih biblioteka.
+
+**Igraj:** https://rostanic20.github.io/Metal-Gear-Psych/
+
+## Instalacija na mobitel
+
+Igra radi u pregledniku, a može se dodati i na početni zaslon pa se otvara kao aplikacija, na cijelom
+zaslonu i bez interneta nakon prvog pokretanja.
+
+- **Android** (Chrome, Brave, Samsung Internet): izbornik → *Instaliraj aplikaciju* ili *Dodaj na početni zaslon*
+- **iPhone** (Safari): *Dijeli* → *Dodaj na početni zaslon*
+
+## Kontrole
+
+| | Tipkovnica | Dodir |
+|---|---|---|
+| Kretanje | WASD / strelice | joystick lijevo |
+| Napad (teško oružje: drži za nabijeni udarac) | J | NAPAD |
+| Roll (kratko nepobjediv) | Space | ROLL |
+| Kutija na faksu / kava i aparat u borbi | E | KUTIJA / KAVA |
+| Kucanje (odvlači asistente) | J na faksu | KUCNI |
+| Pauza / zvuk | P / M | tipke gore desno |
+
+## Tijek igre
+
+1. **Fakultet:** skupi 4 skripte, a da te asistenti ne vide.
+2. **Knjižnica:** leteće knjige, knjižničarke koje ušutkaju i hrpe bilježaka, a na kraju Skinner sa svojom polugom.
+3. **Dvorana za ispit:** Freud u tri faze (Id, Ego, Superego).
+
+Neprijatelji i bossevi daju novčiće koji se kod aparata za kavu troše na HP, staminu, snagu i jača oružja.
+Nakon pobjede postoji New Game+.
+
+## Struktura
+
+```
+index.html               ljuska: canvas, kontrole na dodir, učitavanje skripti
+js/config.js             CONFIG (svi tekstovi) i TUNING (sva težina)
+js/igra.js               motor, faks, Freud, junak, izbornik, scene
+js/knjiznica-level.js    knjižnica i Skinner
+js/art/*.js              pixel art kao tekstualne mreže (slovo = boja iz palete)
+sw.js, manifest.webmanifest, icons/   instalacija na početni zaslon
+```
+
+## Prilagodba
+
+Sve što se mijenja bez diranja koda je u `js/config.js`:
+
+- `CONFIG`: ime slavljenika, radio pozivi, povici, poruke na podu, čestitka
+- `TUNING`: HP bossova (`skinnerHP`, `bossHP`), šteta i brzina, roll, kava, cijene nadogradnji i nagrade u novčićima
+
+## Lokalno pokretanje
+
+Igra nema build korak i radi i kad se `index.html` otvori izravno. Instalacija i rad bez interneta trebaju
+server:
+
+```
+python -m http.server 8000
+```
+
+pa otvori http://localhost:8000/
