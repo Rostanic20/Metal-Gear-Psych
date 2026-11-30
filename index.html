@@ -205,6 +205,12 @@ const TUNING = {
   staminaPoRazini: 10,
   snagaPoRazini: 0.07,          // +7 % štete po razini snage
   oruzjePoRazini: 0.15,         // +15 % štete po nadogradnji oružja
+  ectsFreud: 300,               // nagrada za pobjedu nad Freudom
+
+  // --- New Game+: svaki novi krug množi ove vrijednosti (NG+1 = 1 + x, NG+2 = 1 + 2x ...) ---
+  ngBossHP: 0.5,                // +50 % HP-a bossa po krugu
+  ngBossSteta: 0.3,             // +30 % štete bossa po krugu
+  ngStraze: 0.2,                // asistenti 20 % brže primjećuju i hodaju po krugu
 };
 
 /* =====================================================================
@@ -370,6 +376,8 @@ const Sound = {
       case 'victory': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.6, { type: 'triangle', vol: 0.18, delay: i * 0.12 })); break;
       case 'fanfare': [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, { vol: 0.07, delay: i * 0.13 })); break;
       case 'select': this.tone(660, 0.05, { vol: 0.08 }); break;
+      case 'charge': this.tone(220, 0.7, { type: 'sawtooth', vol: 0.07, slide: 500 }); break;
+      case 'chargeFull': this.tone(1200, 0.12, { type: 'triangle', vol: 0.15 }); break;
     }
   },
 };
@@ -1758,7 +1766,7 @@ function setScene(s) {
   Input.pressed.clear();
   resetStick();
 }
-const level1Card = resume => new CardScene('MISIJA 1', 'FAKULTET, 7:50', 'Pronađi 4 izgubljene skripte prije ispita. Ne daj se uočiti.', () => setScene(new Level1(resume)));
+const level1Card = resume => new CardScene(Progress.d.ng ? `MISIJA 1 · NG+${Progress.d.ng}` : 'MISIJA 1', 'FAKULTET, 7:50', 'Pronađi 4 izgubljene skripte prije ispita. Ne daj se uočiti.', () => setScene(new Level1(resume)));
 const level2Card = () => new CardScene('MISIJA 2', 'DVORANA ZA ISPIT', 'Usmeni iz psihoanalize. Ispituje: Freud osobno.', () => setScene(new Level2()));
 
 function drawMenuButton(c, b, selected) {
@@ -1927,9 +1935,29 @@ class EndingScene {
       w: rand(4, 8), h: rand(6, 12), c: pick(cols), sway: rand(0, TAU),
     });
   }
-  button() {
-    const w = Math.min(240, view.w - 60);
-    return { x: view.w / 2 - w / 2, y: view.h - 64 - controlsInset(), w, h: 40, label: 'IGRAJ PONOVNO' };
+  // NEW GAME+ zadržava razine, oružja i ECTS; ISPOČETKA briše sve (uz potvrdu)
+  buttons() {
+    const gap = 10, w = Math.min(190, (view.w - 40 - gap) / 2), y = view.h - 64 - controlsInset();
+    const x0 = view.w / 2 - w - gap / 2;
+    return [
+      { x: x0, y, w, h: 40, label: `NEW GAME+${Progress.d.ng + 1}`, act: 'ng' },
+      { x: x0 + w + gap, y, w, h: 40, label: this.confirmReset ? 'SIGURNO? BRIŠE SVE' : 'ISPOČETKA', act: 'reset', danger: this.confirmReset },
+    ];
+  }
+  choose(act) {
+    if (act === 'reset' && !this.confirmReset) { this.confirmReset = true; this.sel = 1; Sound.play('select'); return; }
+    Sound.play('checkpoint');
+    shownRadio.clear();
+    if (act === 'ng') {
+      const prog = Progress.d;
+      prog.ng += 1; prog.drop = null;
+      Save.data = { level: 1, caught: 0, deaths: 0, time: 0, muted: Save.data.muted, prog };
+      Save.write();
+      Fade.start(() => setScene(level1Card(false)));
+    } else {
+      Save.reset();
+      Fade.start(() => setScene(new TitleScene()));
+    }
   }
   update(dt) {
     this.t += dt;
@@ -1939,11 +1967,12 @@ class EndingScene {
     }
     this.conf = this.conf.filter(p => p.y < view.h + 20);
     if (this.t > 2 && !Fade.dir) {
-      const b = this.button();
-      if (Input.taps.some(tp => hit(b, tp)) || Input.pressed.has('confirm')) {
-        Save.reset(); shownRadio.clear();
-        Fade.start(() => setScene(new TitleScene()));
-      }
+      const btns = this.buttons();
+      if (Input.pressed.has('up') || Input.pressed.has('down')) { this.sel = this.sel ? 0 : 1; this.confirmReset = false; Sound.play('select'); }
+      let chosen = null;
+      for (const tp of Input.taps) for (const b of btns) if (hit(b, tp)) chosen = b;
+      if (!chosen && Input.pressed.has('confirm')) chosen = btns[this.sel || 0];
+      if (chosen) this.choose(chosen.act);
     }
   }
   draw(c) {
@@ -1957,7 +1986,7 @@ class EndingScene {
     }
     const W = Math.min(view.w - 24, 520), x = (view.w - W) / 2;
     const top = view.safeTop + 30;
-    const bottom = this.button().y - 14;
+    const bottom = this.buttons()[0].y - 14;
     c.fillStyle = 'rgba(10,6,20,0.78)'; rrect(c, x, top, W, bottom - top, 12); c.fill();
     c.strokeStyle = 'rgba(230,199,104,0.6)'; c.lineWidth = 1.5; c.stroke();
 
@@ -2019,7 +2048,7 @@ class EndingScene {
       c.fillText(ln, view.w / 2, y + 20 + i * statLH);
     });
 
-    if (this.t > 2) drawMenuButton(c, this.button(), true);
+    if (this.t > 2) this.buttons().forEach((b, i) => drawMenuButton(c, b, i === (this.sel || 0)));
   }
 }
 
@@ -2220,7 +2249,7 @@ class Level1 {
       const lookIdx = i % GUARD_LOOK.length;
       return {
         name: names[i % names.length], lookIdx, moving: false, anim: 0,
-        x: (tx + 0.5) * T, y: (ty + 0.5) * T, route: def.route, look: def.look, speedMul: def.speed || 1,
+        x: (tx + 0.5) * T, y: (ty + 0.5) * T, route: def.route, look: def.look, speedMul: (def.speed || 1) * ngScale(TUNING.ngStraze),
         wi: 0, path: null, waiting: true, waitT: wait != null ? wait : 0.4, lookT: 0,
         face: def.look ? def.look[0] : Math.atan2(next[1] - ty, next[0] - tx) || 0,
         baseFace: 0, state: 'patrol', meter: 0, alertT: 0, lostT: 0, repathT: 0,
@@ -2317,7 +2346,7 @@ class Level1 {
     }
     // patrola ili pretraga: puni se mjerač uočavanja
     const s = this.sight(g, false);
-    if (s > 0) { g.meter += s / TUNING.vrijemeUocavanja * dt; g.lastSeen = { x: p.x, y: p.y }; }
+    if (s > 0) { g.meter += s / TUNING.vrijemeUocavanja * ngScale(TUNING.ngStraze) * dt; g.lastSeen = { x: p.x, y: p.y }; }
     else g.meter = Math.max(0, g.meter - dt * 0.5);
     if (g.meter >= 1) { this.alertGuard(g); return; }
     if (g.meter > 0.15) {
@@ -2700,13 +2729,17 @@ const WEAPON_DEF = {
   dsm5: { ime: 'DSM-5', klasa: 'teška', steta: 26, zamah: 0.34, aktivno: 0.12, oporavak: 0.4, stamina: 30, domet: 32, luk: 1.45, korak: 30, oklop: true, boja: '#6b4a8a', duljina: 15, debljina: 7 },
   kutija: { ime: 'Skinnerova kutija', klasa: 'ogromna', steta: 42, zamah: 0.55, aktivno: 0.14, oporavak: 0.55, stamina: 42, domet: 38, luk: 1.7, korak: 20, oklop: true, boja: '#a77b4f', duljina: 18, debljina: 11 },
 };
+// Nabija se samo oružje čiji zamah traje bar CHARGE_START: kod kraćeg zamaha običan dodir
+// (100-200 ms na mobitelu) ne bi se razlikovao od držanja pa bi udarci kasnili
+const CHARGE_START = 0.25;
 const CHARGE_MAX = 0.7;    // s držanja tipke NAPAD za puni nabijeni udarac
 const CHARGE_BONUS = 0.8;  // puni nabijeni udarac radi +80 % štete
 
-// ECTS, razine i oružja; sprema se u Save.data.prog, "Nova igra" sve briše
+// ECTS, razine, oružja i krug New Game+; sprema se u Save.data.prog, "Nova igra" sve briše
 const Progress = {
+  // provjerava se svaki put kad se objekt promijeni (učitavanje, nova igra), inače samo vraća
   get d() {
-    if (!Save.data.prog) Save.data.prog = { ects: 0, vit: 0, end: 0, str: 0, weapon: 'skripta', owned: ['skripta'], wlvl: {}, drop: null };
+    if (!Save.data.prog || Save.data.prog !== this.okRef) { Save.data.prog = sanitizeProg(Save.data.prog); this.okRef = Save.data.prog; }
     return Save.data.prog;
   },
   levels() { const d = this.d; return d.vit + d.end + d.str; },
@@ -2720,6 +2753,25 @@ const Progress = {
   spend(n) { if (this.d.ects < n) return false; this.d.ects -= n; Save.write(); return true; },
   own(k) { if (!this.d.owned.includes(k)) { this.d.owned.push(k); Save.write(); } },
 };
+
+// Spremljeni napredak može biti star ili pokvaren (ručno diran localStorage): sve što ne valja
+// vraća se na početnu vrijednost umjesto da sruši izbornik
+function sanitizeProg(p) {
+  const d = p && typeof p === 'object' ? p : {};
+  const num = v => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  const owned = Array.isArray(d.owned) ? d.owned.filter(k => WEAPON_DEF[k]) : [];
+  if (!owned.includes('skripta')) owned.unshift('skripta');
+  const wlvl = {};
+  if (d.wlvl && typeof d.wlvl === 'object') for (const k of owned) wlvl[k] = Math.min(TUNING.oruzjeCijena.length, num(d.wlvl[k]));
+  const dr = d.drop;
+  const drop = dr && typeof dr === 'object' && Number.isFinite(dr.x) && Number.isFinite(dr.y) && num(dr.ects) > 0 ? { scene: String(dr.scene), x: dr.x, y: dr.y, ects: num(dr.ects) } : null;
+  return {
+    ects: num(d.ects), vit: num(d.vit), end: num(d.end), str: num(d.str), ng: num(d.ng),
+    weapon: owned.includes(d.weapon) ? d.weapon : 'skripta', owned, wlvl, drop,
+  };
+}
+// New Game+ množitelj: 1 u prvom prolazu, 1 + x u NG+1, 1 + 2x u NG+2 ...
+const ngScale = per => 1 + per * Progress.d.ng;
 
 // Smrt ostavlja ECTS na mjestu pogibije; tko pogine opet prije nego ih pokupi, gubi ih zauvijek
 function dropEcts(sceneKey, x, y) {
@@ -2861,11 +2913,12 @@ class Hero {
     }
     if (this.phase === 'windup') {
       if (this.t >= w.zamah) {
-        if (this.attackHeld() && this.st > 0) { this.phase = 'charge'; this.t = 0; }
+        if (w.zamah >= CHARGE_START && this.attackHeld() && this.st > 0) { this.phase = 'charge'; this.t = 0; Sound.play('charge'); }
         else this.release();
       }
     } else if (this.phase === 'charge') {
       this.charge = this.t;
+      if (this.t >= CHARGE_MAX) Sound.play('chargeFull');
       if (!this.attackHeld() || this.t >= CHARGE_MAX) this.release();
     } else if (this.phase === 'active') {
       if (!this.atkHit && this.scene.heroStrike(this, this.strikeDamage())) this.atkHit = true;
@@ -2891,15 +2944,17 @@ class Hero {
   draw(c) {
     const w = this.weapon;
     const blink = this.invuln > 0 && this.state !== 'hurt' && Math.floor(this.invuln * 20) % 2 === 0;
-    if (this.state === 'attack' && this.phase === 'charge') {
-      const f = Math.min(1, this.charge / CHARGE_MAX);
-      c.strokeStyle = `rgba(255,${Math.round(200 - f * 120)},80,${0.35 + f * 0.5})`; c.lineWidth = 2;
-      c.beginPath(); c.arc(this.x, this.y - 6, 12 + f * 6, 0, TAU); c.stroke();
-    }
     drawCharacter(c, SPR.marin, this.x, this.y, this.face, {
       frame: walkFrame(this.walkT, this.walking), squash: this.state === 'roll',
       flash: (this.state === 'hurt' && this.t < 0.1) || this.armorT > 0, alpha: blink ? 0.4 : 1,
     });
+    if (this.state === 'attack' && this.phase === 'charge') {
+      // prsten se steže prema Marinu kako se nabija; pun = bijel
+      const f = Math.min(1, this.charge / CHARGE_MAX);
+      c.strokeStyle = f >= 1 ? '#ffffff' : `rgba(255,${Math.round(210 - f * 130)},70,${0.55 + f * 0.4})`;
+      c.lineWidth = 2 + f * 2;
+      c.beginPath(); c.arc(this.x, this.y - 8, 22 - f * 10, 0, TAU); c.stroke();
+    }
     if (this.state === 'attack') {
       const a = this.atkDir + this.weaponAngle();
       const hx = this.x + Math.cos(this.atkDir) * 4, hy = this.y - 6 + Math.sin(this.atkDir) * 3;
@@ -3037,7 +3092,7 @@ function weightedPick(weights) {
 // start postavlja wind-up (A.w) i telegrafe, update vodi napad dok ne pozove L.recover().
 // Novi napad = jedan unos ovdje + težina u BOSS_PATTERNS.
 const bossWind = s => s / TUNING.bossBrzinaNapada;
-const bossDmg = x => x * TUNING.bossSteta;
+const bossDmg = x => x * TUNING.bossSteta * ngScale(TUNING.ngBossSteta);
 function arcAttack({ range, w, r, half, damage, lock, recoverT, onStart }) {
   return {
     range,
@@ -3196,7 +3251,7 @@ class Level2 {
     // lutka za vježbu u predvorju: prima udarce i povremeno "zamahne" bez štete da se uvježba roll
     this.dummy = { x: 0, y: 318, r: 10, flash: 0, cd: 1.5 };
     this.boss = {
-      x: 0, y: -110, r: 19, hp: TUNING.bossHP, maxHp: TUNING.bossHP, trail: TUNING.bossHP, trailDelay: 0,
+      x: 0, y: -110, r: 19, hp: this.bossMaxHp, maxHp: this.bossMaxHp, trail: this.bossMaxHp, trailDelay: 0,
       phase: 1, face: Math.PI / 2, state: 'dormant', t: 0, cd: 0.6, atk: null, flash: 0,
       greed: [], greedFlag: false, recoverT: 0, want: null, wantRange: 0, last: null, counter: false,
       dmgShown: 0, dmgT: 9, alpha: 1, smokeT: 0, moving: false, walkT: 0,
@@ -3239,6 +3294,7 @@ class Level2 {
     if (k.shoutT <= 0) { k.shoutT = rand(13, 19); this.klaraSay('ostalo'); }
   }
   uiBottom() { return view.h - controlsInset() - (isTouch() ? 8 : 20); }
+  get bossMaxHp() { return Math.round(TUNING.bossHP * ngScale(TUNING.ngBossHP)); }
 
   // --- prostor ---
   clampPos(e, arenaOnly) {
@@ -3361,7 +3417,9 @@ class Level2 {
     this.hazards = []; this.projs = [];
     this.slowT = 1.4; this.shake = 14;
     this.victory = { t: 0, played: false };
-    Save.data.level = 3; Save.write();
+    Save.data.level = 3;
+    Progress.add(TUNING.ectsFreud);
+    Toast.push(`+${TUNING.ectsFreud} ECTS`, '#9ff5c6', 3);
     Sound.play('bossdie');
   }
   recover(t) { const b = this.boss; b.state = 'recover'; b.t = 0; b.recoverT = t; b.atk = null; }
@@ -3883,7 +3941,7 @@ class Level2 {
     }
     if (!isTouch()) {
       c.textAlign = 'center'; c.font = font(10, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.35)';
-      c.fillText('WASD · J napad (drži = nabijeni) · Space roll · E kava · P pauza · M zvuk', view.w / 2, view.h - 6);
+      c.fillText('WASD · J napad (teško oružje: drži = nabijeni) · Space roll · E kava · P pauza · M zvuk', view.w / 2, view.h - 6);
     }
   }
   drawOverlays(c) {
