@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Metal Gear Psych: mjerenje borbe</title>
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+  body { background: #111318; color: #dde; font: 13px/1.45 system-ui, sans-serif; margin: 20px; }
+  h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 28px; color: #ffd76a; }
+  p.note { color: #9aa; max-width: 900px; }
+  table { border-collapse: collapse; margin: 6px 0 14px; }
+  th, td { border: 1px solid #2c3040; padding: 3px 8px; text-align: right; white-space: nowrap; }
+  th { background: #1c2030; color: #cfd; } td:first-child, th:first-child { text-align: left; }
+  .bad { color: #ff8a80; } .good { color: #9ff5c6; }
+  button { font: inherit; padding: 6px 14px; }
+  iframe { width: 320px; height: 200px; border: 1px solid #333; opacity: 0.4; }
+</style>
+</head>
+<body>
+<h1>Mjerenje borbe</h1>
+<p class="note">Učitava pravu igru (dolje) i mjeri je: tablice oružja i napada izmjerene su pokretanjem u igri, a borbe vodi bot s
+vremenom reakcije i pogreškama. Bot je bolji od čovjeka u razmaku i ne paničari, pa su pobjede optimistične; usporedbe između buildova su pouzdanije od apsolutnih brojki.
+Brojke dolaze iz <code>js/config.js</code>, pa nakon izmjene samo ponovno pokreni.</p>
+<button id="run" disabled>Pokreni (oko 1-2 min)</button> <span id="status">učitavam igru...</span>
+<div id="out"></div>
+<iframe id="game" src="../index.html"></iframe>
+<script src="balans.js"></script>
+</body>
+</html>

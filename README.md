@@ -52,6 +52,9 @@ Sve što se mijenja bez diranja koda je u `js/config.js`:
 - `CONFIG`: ime slavljenika, radio pozivi, povici, poruke na podu, čestitka
 - `TUNING`: HP bossova (`skinnerHP`, `bossHP`), šteta i brzina, roll, kava, cijene nadogradnji i nagrade u novčićima
 
+Nakon izmjene težine otvori `tools/balans.html` (preko servera, vidi dolje) i pritisni *Pokreni*: izmjeri oružja,
+napade bossova, ekonomiju novčića i pusti bota na Skinnera i Freuda s raznim buildovima. Spremljeni napredak ne dira.
+
 ## Lokalno pokretanje
 
 Igra nema build korak i radi i kad se `index.html` otvori izravno. Instalacija i rad bez interneta trebaju
