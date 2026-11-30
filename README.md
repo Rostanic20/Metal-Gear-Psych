@@ -28,7 +28,7 @@ zaslonu i bez interneta nakon prvog pokretanja.
 ## Tijek igre
 
 1. **Fakultet:** skupi 4 skripte, a da te asistenti ne vide.
-2. **Knjižnica:** leteće knjige, knjižničarke koje ušutkaju i hrpe bilježaka, a na kraju Skinner sa svojom polugom.
+2. **Knjižnica:** leteće knjige, knjižničarke koje ušutkaju i hrpe bilježaka, a na kraju Skinner sa svojom polugom. Prolaz u iduću prostoriju otvori se tek kad je ova očišćena.
 3. **Dvorana za ispit:** Freud u tri faze (Id, Ego, Superego).
 
 Neprijatelji i bossevi daju novčiće koji se kod aparata za kavu troše na HP, staminu, snagu i jača oružja.
@@ -41,6 +41,7 @@ index.html               ljuska: canvas, kontrole na dodir, učitavanje skripti
 js/config.js             CONFIG (svi tekstovi) i TUNING (sva težina)
 js/igra.js               motor, faks, Freud, junak, izbornik, scene
 js/knjiznica-level.js    knjižnica i Skinner
+js/glazba.js             glazba izbornika i borbe s bossom (Web Audio, bez datoteka)
 js/art/*.js              pixel art kao tekstualne mreže (slovo = boja iz palete)
 sw.js, manifest.webmanifest, icons/   instalacija na početni zaslon
 ```

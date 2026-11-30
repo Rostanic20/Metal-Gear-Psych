@@ -982,6 +982,8 @@ class EndingScene {
     for (let i = 0; i < 120; i++) this.spawn(true);
     Sound.play('fanfare');
   }
+  // NEW GAME+ je ispod palca s joystickom: zalutali dodir ne smije preskočiti čestitku prije čitanja
+  get buttonsReady() { return this.t > 5; }
   spawn(initial) {
     const cols = ['#ff4d6d', '#ffd23f', '#3ddc84', '#4aa3ff', '#c77dff', '#ff8c42', '#ffffff'];
     this.conf.push({
@@ -1021,7 +1023,7 @@ class EndingScene {
       p.x += (p.vx + Math.sin(this.t * 2 + p.sway) * 25) * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
     }
     this.conf = this.conf.filter(p => p.y < view.h + 20);
-    if (this.t > 2 && !Fade.dir) {
+    if (this.buttonsReady && !Fade.dir) {
       const btns = this.buttons();
       if (Input.pressed.has('up') || Input.pressed.has('down')) { this.sel = this.sel ? 0 : 1; this.confirmReset = false; Sound.play('select'); }
       let chosen = null;
@@ -1103,7 +1105,7 @@ class EndingScene {
       c.fillText(ln, view.w / 2, y + 20 + i * statLH);
     });
 
-    if (this.t > 2) this.buttons().forEach((b, i) => drawMenuButton(c, b, i === (this.sel || 0)));
+    if (this.buttonsReady) this.buttons().forEach((b, i) => drawMenuButton(c, b, i === (this.sel || 0)));
   }
 }
 
