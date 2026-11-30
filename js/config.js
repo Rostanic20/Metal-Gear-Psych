@@ -53,7 +53,7 @@ const CONFIG = {
     { kada: 'knjiznica', ime: 'Robert',
       tekst: 'Marine, do dvorane za ispit, gdje Freud drži Klaru, ide se samo kroz knjižnicu. Ovdje se više ne skrivaš, ovdje se tučeš. NAPAD (J) udara, a s leđa udaraš jače. ROLL (Space) te provede kroz napad bez štete. KAVA (E) liječi, imaš tri šalice. Crveno na podu znači da nešto upravo udara.' },
     { kada: 'knjiznica', ime: 'Robert',
-      tekst: 'Sve što srušiš ispusti novčiće. Trošiš ih kod aparata za kavu na ulazu: više HP-a, stamine, snage i jače oružje. Aparat ti je i checkpoint. Ako padneš, novčići ostaju gdje si pao, pa se vrati po njih prije nego opet padneš. Kad knjižničarka kaže "pssst", par sekundi ne možeš udarati. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
+      tekst: 'Sve što srušiš ispusti novčiće. Trošiš ih kod aparata za kavu na ulazu: više HP-a, stamine, snage i jače oružje. Aparat ti je i checkpoint. Ako padneš, novčići ostaju gdje si pao (u borbi s bossom ispred magle), pa se vrati po njih prije nego opet padneš. Kad knjižničarka kaže "pssst", par sekundi ne možeš udarati. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
     { kada: 'skinner', ime: 'Marko',
       tekst: 'Skinner! Vidiš onu polugu? Povuci je tipkom KAVA (E) i dobiješ pelet koji liječi. Ali svaki put kad je povučeš, on postaje brži. Operantno uvjetovanje, samo što si ovaj put ti štakor.' },
     { kada: 'boss', ime: 'Marko',
@@ -144,6 +144,9 @@ const TUNING = {
   oruzjePoRazini: 0.15,         // +15 % štete po nadogradnji oružja
   novciciSkinner: 150,          // nagrada za pobjedu nad Skinnerom
   novciciFreud: 300,            // nagrada za pobjedu nad Freudom
+  // za svaku fazu bossa koju srušiš: i neuspjeli pokušaj ostavi nešto za nadogradnju kod aparata
+  novciciFazaSkinner: 30,
+  novciciFazaFreud: 40,
 
   // --- New Game+: svaki novi krug množi ove vrijednosti (NG+1 = 1 + x, NG+2 = 1 + 2x ...) ---
   ngBossHP: 0.5,                // +50 % HP-a bossa po krugu

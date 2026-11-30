@@ -208,7 +208,8 @@ class LibraryLevel {
     if (p.state === 'dead') {
       this.state = 'dead'; this.deadT = 0;
       Save.data.deaths++;
-      dropCoins('knjiznica', p.x, p.y);
+      // iz Skinnerove sobe se ne može izaći bez nove borbe: novčići ostaju ispred magle
+      if (this.fight) dropCoins('knjiznica', 13 * T, 13.75 * T); else dropCoins('knjiznica', p.x, p.y);
       Sound.play('death');
     }
     return true;
@@ -414,6 +415,8 @@ class LibraryLevel {
   startPunishment() {
     const s = this.skinner, p = this.player;
     s.state = 'transition'; s.t = 0; s.atk = null;
+    Progress.add(TUNING.novciciFazaSkinner);
+    this.addFloat(p.x, p.y - 30, `+${novcici(TUNING.novciciFazaSkinner)}`, COIN_COLOR, 11);
     this.hazards = []; this.projs = [];
     const a = Math.atan2(p.y - s.y, p.x - s.x);
     if (Math.hypot(p.x - s.x, p.y - s.y) < 100) { p.kvx = Math.cos(a) * 300; p.kvy = Math.sin(a) * 300; }

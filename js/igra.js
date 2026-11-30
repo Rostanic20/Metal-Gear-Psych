@@ -2500,7 +2500,8 @@ class FreudLevel {
     if (p.state === 'dead') {
       this.state = 'dead'; this.deadT = 0;
       Save.data.deaths++;
-      dropCoins('freud', p.x, p.y);
+      // iz arene se ne može izaći bez nove borbe: novčići ostaju u predvorju, kraj aparata za kavu
+      if (this.fight) dropCoins('freud', 0, 215); else dropCoins('freud', p.x, p.y);
       Sound.play('death');
     }
     return true;
@@ -2573,6 +2574,8 @@ class FreudLevel {
   startTransition(next) {
     const b = this.boss, p = this.player;
     b.state = 'transition'; b.t = 0; b.nextPhase = next; b.atk = null; b.greedFlag = false; b.greed = [];
+    Progress.add(TUNING.novciciFazaFreud);
+    this.addFloat(p.x, p.y - 30, `+${novcici(TUNING.novciciFazaFreud)}`, COIN_COLOR, 11);
     this.hazards = []; this.projs = [];
     const d = Math.hypot(p.x - b.x, p.y - b.y);
     if (d < 130) { const a = Math.atan2(p.y - b.y, p.x - b.x); p.kvx = Math.cos(a) * 320; p.kvy = Math.sin(a) * 320; }
