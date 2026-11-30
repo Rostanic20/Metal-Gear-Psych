@@ -451,6 +451,17 @@ function drawPortrait(c, x, y, s, name, talking, t, look = {}) {
   c.save();
   rrect(c, x, y, s, s, 4); c.clip();
   c.fillStyle = '#0b1f17'; c.fillRect(x, y, s, s);
+  const px = SPR.portraits && SPR.portraits[name.toLowerCase()];
+  if (px) {
+    const frame = (t % 3.2) < 0.12 ? px.blink : talking && Math.floor(t * 9) % 2 === 0 ? px.talk : px.idle;
+    c.imageSmoothingEnabled = false;
+    c.drawImage(frame, Math.round(x), Math.round(y), s, s);
+    c.fillStyle = 'rgba(40,255,140,0.12)'; c.fillRect(x, y, s, s);
+    c.fillStyle = 'rgba(0,0,0,0.25)';
+    for (let i = 0; i < s; i += 3) c.fillRect(x, y + i, s, 1);
+    c.restore();
+    return;
+  }
   const cx = x + s / 2, cy = y + s * 0.47;
   // kosa iza glave (duga)
   c.fillStyle = hair;
@@ -664,10 +675,16 @@ function buildSprites() {
     const pal = hexPal(a.palette);
     SPR.weapons[k] = { icon: gridToCanvas(a.icon, pal, false, 16), held: gridToCanvas(a.held, pal, false, 16) };
   }
-  // Skinnerova kutija nema svoj crtež: kartonska kutija prebojana u sivi laboratorijski metal
-  const steel = hexPal({ ...BOX.palette, D: '#9aa3b6', T: '#7a8296', U: '#565c6e', '0': '#b9c1d2' });
-  const steelBox = gridToCanvas(BOX.still, steel, false, BOX.w);
-  SPR.weapons.kutija = { icon: steelBox, held: steelBox };
+  const kutijaPal = hexPal(KUTIJA_ART.palette);
+  SPR.weapons.kutija = { icon: gridToCanvas(KUTIJA_ART.icon, kutijaPal, false, 16), held: gridToCanvas(KUTIJA_ART.held, kutijaPal, false, 16) };
+  const projPal = hexPal(FREUD_PROJ.palette);
+  SPR.freudProj = { a: gridToCanvas(FREUD_PROJ.a, projPal, false, 12), b: gridToCanvas(FREUD_PROJ.b, projPal, false, 12) };
+  // radio portreti 28x28 po imenu ("Robert" -> robert); tko nema portret, crta se vektorski
+  SPR.portraits = {};
+  for (const [k, P] of Object.entries(PORTRAITS)) {
+    const pal = hexPal(P.palette);
+    SPR.portraits[k] = { idle: gridToCanvas(P.idle, pal, false, 28), talk: gridToCanvas(P.talk, pal, false, 28), blink: gridToCanvas(P.blink, pal, false, 28) };
+  }
 }
 function dirFromAngle(a) {
   const d = ((a % TAU) + TAU) % TAU;
@@ -2767,8 +2784,7 @@ class FreudLevel {
     for (const h of this.hazards) drawHazard(c, h);
     for (const pr of this.projs) {
       c.fillStyle = 'rgba(74,163,255,0.25)'; circle(c, pr.x, pr.y, pr.r + 4);
-      c.fillStyle = '#bfe3ff'; circle(c, pr.x, pr.y, pr.r);
-      c.fillStyle = '#1d3d66'; c.font = font(9, FONT_UI, '900'); c.textAlign = 'center'; c.fillText('?', pr.x, pr.y + 3);
+      c.drawImage(SPR.freudProj[Math.floor(this.time * 8) % 2 ? 'b' : 'a'], Math.round(pr.x - 6), Math.round(pr.y - 6));
     }
     if (!this.fight) this.drawDummy(c);
     drawDrop(c, 'freud', this.time);
