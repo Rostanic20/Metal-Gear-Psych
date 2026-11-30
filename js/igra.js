@@ -394,6 +394,8 @@ const Toast = {
     for (const m of this.list) {
       const a = Math.min(1, m.t * 6, (m.dur - m.t) * 3);
       c.globalAlpha = a;
+      // tekstovi iz CONFIG-a mogu biti dugi: smanji slova dok ne stane u širinu mobitela
+      fitFont(c, m.text, view.w - 36, 12, FONT_UI, '700');
       const w = c.measureText(m.text).width + 20;
       c.fillStyle = 'rgba(0,0,0,0.65)'; rrect(c, view.w / 2 - w / 2, y - 11, w, 22, 11); c.fill();
       c.fillStyle = m.color; c.fillText(m.text, view.w / 2, y + 0.5);
@@ -1417,7 +1419,7 @@ class Level1 {
         s.got = true; Sound.play('pickup');
         const n = this.gotCount;
         Toast.push(`Skripta ${n}/${this.scripts.length}`, '#ffe9a8');
-        if (this.allScripts) Toast.push('Dvorana za ispit je otvorena!', '#e6c768', 3);
+        if (this.allScripts) Toast.push('Vrata su otvorena! Put do dvorane vodi kroz knjižnicu.', '#e6c768', 3);
         Progress.add(TUNING.ectsPoSkripti);
         Toast.push(`+${TUNING.ectsPoSkripti} ECTS`, '#9ff5c6');
         this.saveProgress();

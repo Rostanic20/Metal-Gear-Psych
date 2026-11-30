@@ -268,7 +268,7 @@ class LibraryLevel {
     // ispada prema sredini sobe, dovoljno daleko da se ne pokupi samim stajanjem kod poluge
     this.pellets.push({ x: lp.x - 70, y: lp.y - 40, t: 0 });
     Sound.play('knock');
-    this.addFloat(s.x, s.y - 40, `Pojačanje! +${Math.round(TUNING.skinnerUbrzanje * 100)} % brzine`, '#ff9a8a', 10);
+    this.addFloat(s.x, s.y - 40, `Potkrepljenje! Skinner +${Math.round(TUNING.skinnerUbrzanje * 100)} % brži`, '#ff9a8a', 10);
   }
 
   // --- neprijatelji ---
@@ -408,7 +408,7 @@ class LibraryLevel {
     this.shake = 12;
     this.parts.burst(s.x, s.y, 40, `rgb(${SKINNER_PHASE[2].color})`, 260, 0.9, 4);
     Sound.play('phase');
-    this.banner = { title: 'KAZNA', sub: '„Pozitivna kazna. Peleta više nema.“', t: 0 };
+    this.banner = { title: 'KAZNA', sub: '„Struja je pozitivna kazna. Bez peleta, negativna.“', t: 0 };
   }
   killSkinner() {
     const s = this.skinner;
@@ -609,7 +609,8 @@ class LibraryLevel {
     if (this.dsm && !Progress.d.owned.includes('dsm5') && Math.hypot(p.x - this.dsm.x, p.y - this.dsm.y) < 14) {
       Progress.own('dsm5');
       Sound.play('pickup');
-      Toast.push('Pronašao si DSM-5! Teško oružje, uzmi ga kod aparata za kavu.', '#ffd9a0', 4);
+      Toast.push('Pronađeno: DSM-5 (teška)', '#ffb4ae', 3);
+      Toast.push('Opremi ga kod aparata za kavu', '#ffd9a0', 3);
     }
     if (!this.fight && !this.skinnerDead && p.y < 12 * T - 2) this.startFight();
     for (const e of this.enemies) if (!e.dead) this.updateEnemy(e, dt);

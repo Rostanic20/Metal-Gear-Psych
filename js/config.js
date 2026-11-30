@@ -45,17 +45,19 @@ const CONFIG = {
     { kada: 'skripta3', ime: 'Mama',
       tekst: 'Sine, jesi li jeo? Ne zovem zbog skripti, nego da ti čestitam rođendan! I obuci se toplije, na tom faksu je uvijek propuh.' },
     { kada: 'skripta4', ime: 'Marko',
-      tekst: 'Imaš sve četiri! Dvorana za ispit je gore desno. Kažu da danas ispituje osobno... ne, ne smijem reći tko. Samo ponesi kavu. Puno kave.' },
+      tekst: 'Imaš sve četiri! Vrata gore desno su otvorena, a do dvorane za ispit ide se kroz knjižnicu. Kažu da danas ispituje osobno... ne, ne smijem reći tko. Samo ponesi kavu. Puno kave.' },
     { kada: 'skripta4', ime: 'Klara', dugaKosa: true, kosa: '#5e3b22',
       tekst: 'Marine?! Konačno! Freud me zaključao u dvoranu za ispit i posjeo na svoj kauč. Kaže da je moja analiza tek počela i da traje sedam godina. Dođi po mene, molim te!' },
     { kada: 'uhvacen', ime: 'Robert',
       tekst: 'Uhvatili su te? Sreća da su te samo upisali na popis prisutnih. Vraćaš se na zadnji checkpoint. Ovaj put manje samopouzdanja, više kartona.' },
     { kada: 'knjiznica', ime: 'Robert',
-      tekst: 'Marine, do dvorane za ispit, gdje Freud drži Klaru, ide se samo kroz knjižnicu, pa tiho. Knjige ovdje lete same, a hrpe nepročitanih bilješki napadaju svakoga tko prođe. Sve što srušiš daje ECTS, a aparat za kavu na ulazu ti je checkpoint. Ako ti knjižničarka kaže "pssst", par sekundi ne možeš udarati, pa se samo makni. Negdje iza polica je i DSM-5, teži nego što izgleda. Skinner čeka iza magle.' },
+      tekst: 'Marine, do dvorane za ispit, gdje Freud drži Klaru, ide se samo kroz knjižnicu. Ovdje se više ne skrivaš, ovdje se tučeš. J (NAPAD) udara, a s leđa udaraš jače. Space (ROLL) te provede kroz napad bez štete. Kava (E) liječi, imaš tri šalice. Crveno na podu znači da nešto upravo udara.' },
+    { kada: 'knjiznica', ime: 'Robert',
+      tekst: 'Sve što srušiš daje ECTS bodove. Trošiš ih kod aparata za kavu na ulazu: više HP-a, stamine, snage i jače oružje. Aparat ti je i checkpoint. Ako padneš, ECTS ostaju gdje si pao, pa se vrati po njih prije nego opet padneš. Kad knjižničarka kaže "pssst", par sekundi ne možeš udarati. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
     { kada: 'skinner', ime: 'Marko',
       tekst: 'Skinner! Vidiš onu polugu? Povuci je (E) i dobiješ pelet koji liječi. Ali svaki put kad je povučeš, on postaje brži. Operantno uvjetovanje, samo što si ovaj put ti štakor.' },
     { kada: 'boss', ime: 'Marko',
-      tekst: 'Ispred dvorane je aparat za kavu: stani do njega i pritisni E, to ti je checkpoint. Kava za van (E) liječi i u borbi. Unutra je Freud, Gospodar Nesvjesnog, a Klara je zarobljena na njegovu kauču. Tri faze, kao tvoje raspoloženje u ispitnom roku. Roll ima i-frameove, a s leđa udaraš jače. Idi po nju.' },
+      tekst: 'Ispred dvorane je još jedan aparat za kavu, potroši ECTS dok možeš. Unutra je Freud, Gospodar Nesvjesnog, a Klara je zarobljena na njegovu kauču. Tri faze, kao tvoje raspoloženje u ispitnom roku. Kad mu se zavrte zvjezdice oko glave, otvoren je: udri. Idi po nju.' },
   ],
 
   // Što Klara viče s kauča tijekom borbe
@@ -87,7 +89,7 @@ const CONFIG = {
 
   tekstSmrti: 'PAO SI ROK',
 
-  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
+  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), u knjižnici nadmudrio Skinnera, na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
 };
 
 /* =====================================================================
