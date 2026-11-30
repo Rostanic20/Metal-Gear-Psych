@@ -7,6 +7,7 @@ const CONFIG = {
   imeDjevojke: 'Klara',
   godine: 22,
   nazivIgre: 'METAL GEAR PSYCH',
+  podnaslovIgre: 'KONTRATRANSFER', // kao "Sons of Liberty" kod MGS-a: Freud je Klaru zadržao na kauču
   podnaslov: 'Taktička špijunaža nesvjesnog',
 
   // Asistenti i profesori koji patroliraju u Levelu 1 (dijele se redom stražarima)

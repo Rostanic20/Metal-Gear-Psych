@@ -896,7 +896,13 @@ class TitleScene {
       c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillText(ln, view.w / 2 + 2, y + 3);
       c.fillStyle = tg; c.fillText(ln, view.w / 2, y);
     });
-    const subY = ty + (lines.length - 1) * size * 1.05 + 24;
+    // podnaslov u crvenom kao kod MGS-a, slogan ispod njega
+    const kickY = ty + (lines.length - 1) * size * 1.05 + Math.max(22, size * 0.62);
+    fitFont(c, CONFIG.podnaslovIgre, view.w - 30, Math.max(13, size * 0.4), FONT_UI, '900', 4);
+    c.fillStyle = '#e8453c';
+    c.fillText(CONFIG.podnaslovIgre, view.w / 2, kickY);
+    spaced(c, 0);
+    const subY = kickY + 22;
     fitFont(c, CONFIG.podnaslov, view.w - 30, 13, FONT_SERIF, 'italic'); spaced(c, 0);
     c.fillStyle = '#9fd8b8';
     c.fillText(CONFIG.podnaslov, view.w / 2, subY);

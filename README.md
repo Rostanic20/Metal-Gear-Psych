@@ -1,4 +1,4 @@
-# Metal Gear Psych
+# Metal Gear Psych: Kontratransfer
 
 Mala rođendanska igra u pregledniku: stealth na faksu u stilu Metal Gear Solida, pa soulslike borbe s
 B. F. Skinnerom u knjižnici i Freudom na usmenom ispitu. Sva grafika je pixel art nacrtan u kodu kao
