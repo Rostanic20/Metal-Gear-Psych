@@ -102,6 +102,9 @@ class LibraryLevel {
     this.time = 0; this.saveT = 0;
     this.radioPending = 'knjiznica';
     this.skinnerDead = !!(Save.data.lib && Save.data.lib.skinner);
+    // sobe kojima je izlaz otvoren; ostaju otvorene i nakon smrti i odmora, kao prečaci u soulsu
+    this.open = new Set((Save.data.lib && Save.data.lib.open) || []);
+    this.gateHintT = 0;
     this.reset();
   }
   parse() {
@@ -157,12 +160,36 @@ class LibraryLevel {
     });
   }
   roomOf(y) { const ty = Math.floor(y / T); return LIB_ROOM_WALLS.filter(w => ty > w).length; }
+  // izlaz iz sobe je prolaz u zidu iznad nje; zaključan dok je u sobi itko živ
+  gateLocked(ty) {
+    const i = LIB_ROOM_WALLS.indexOf(ty);
+    return i >= 0 && !this.skinnerDead && !this.open.has(i + 1);
+  }
+  openGate(room) {
+    this.open.add(room);
+    Save.data.lib = { ...Save.data.lib, open: [...this.open] };
+    Save.write();
+    const gx = 13 * T, gy = LIB_ROOM_WALLS[room - 1] * T + T / 2;
+    this.parts.burst(gx, gy, 20, '#ff8a70', 120, 0.6, 3);
+    this.addFloat(gx, gy - 10, 'Prolaz otvoren', '#9dffc8', 11);
+    Sound.play('checkpoint');
+  }
+  gateHint(p) {
+    this.gateHintT = Math.max(0, this.gateHintT - STEP);
+    const ty = Math.floor((p.y - p.r - 3) / T);
+    if (this.gateHintT > 0 || !this.gateLocked(ty) || Math.abs(p.x - 13 * T) > T * 1.5) return;
+    const n = this.roomLeft(this.roomOf(p.y));
+    this.addFloat(p.x, p.y - 30, `Zaključano: još ${n} ${n === 1 ? 'neprijatelj' : 'neprijatelja'}`, '#ffb4ae', 10);
+    this.gateHintT = 2.5;
+  }
+  roomLeft(room) { return this.enemies.filter(e => !e.dead && e.room === room).length; }
 
   // --- prostor ---
   tile(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? '#' : this.grid[y][x]; }
   // fly: leteće knjige prelaze preko namještaja; enemy: neprijatelji ne ulaze u Skinnerovu sobu
-  solidFor(ch, fly, enemy) {
+  solidFor(ch, fly, enemy, ty) {
     if (ch === '#') return true;
+    if (this.gateLocked(ty)) return true;
     if (ch === 'E') return !this.skinnerDead || enemy;
     if (ch === 'D') return this.fight || enemy;
     if (fly) return false;
@@ -173,7 +200,7 @@ class LibraryLevel {
       const x0 = Math.floor((e.x - e.r) / T), x1 = Math.floor((e.x + e.r) / T);
       const y0 = Math.floor((e.y - e.r) / T), y1 = Math.floor((e.y + e.r) / T);
       for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-        if (!this.solidFor(this.tile(tx, ty), fly, enemy)) continue;
+        if (!this.solidFor(this.tile(tx, ty), fly, enemy, ty)) continue;
         const cx = clamp(e.x, tx * T, tx * T + T), cy = clamp(e.y, ty * T, ty * T + T);
         const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy);
         if (d >= e.r) continue;
@@ -304,6 +331,7 @@ class LibraryLevel {
   killEnemy(e) {
     e.dead = true;
     this.hazards = this.hazards.filter(h => h.owner !== e);
+    if (!this.open.has(e.room) && !this.roomLeft(e.room)) this.openGate(e.room);
     this.parts.burst(e.x, e.y - 6, 18, e.type === 'book' ? '#f2e8cc' : '#efe5c6', 150, 0.6, 3);
     Progress.add(e.def.coins);
     Sound.play('coin');
@@ -437,7 +465,7 @@ class LibraryLevel {
     this.hazards = []; this.projs = [];
     this.slowT = 1.2; this.shake = 14;
     this.skinnerDead = true; this.winT = 0;
-    Save.data.lib = { skinner: true };
+    Save.data.lib = { ...Save.data.lib, skinner: true };
     Progress.own('kutija');
     Progress.add(TUNING.novciciSkinner);
     Toast.push(`+${novcici(TUNING.novciciSkinner)}`, COIN_COLOR, 3);
@@ -583,7 +611,8 @@ class LibraryLevel {
     for (const pr of this.projs) {
       pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
       if (Math.hypot(pr.x - p.x, pr.y - p.y) < pr.r + p.r * 0.7 && this.hurtPlayer(pr.dmg, pr.x, pr.y)) pr.life = 0;
-      if (this.solidFor(this.tile(Math.floor(pr.x / T), Math.floor(pr.y / T)), false, false)) pr.life = 0;
+      const pty = Math.floor(pr.y / T);
+      if (this.solidFor(this.tile(Math.floor(pr.x / T), pty), false, false, pty)) pr.life = 0;
     }
     this.projs = this.projs.filter(pr => pr.life > 0);
     for (const pe of this.pellets) {
@@ -659,6 +688,7 @@ class LibraryLevel {
     }
     const p = this.player;
     p.update(dt);
+    this.gateHint(p);
     tryPickupDrop('knjiznica', p);
     if (this.dsm && !Progress.d.owned.includes('dsm5') && Math.hypot(p.x - this.dsm.x, p.y - this.dsm.y) < 14) {
       Progress.own('dsm5');
@@ -766,13 +796,25 @@ class LibraryLevel {
   }
   drawFog(c) {
     const fx = 12 * T, fy = 12 * T + 14;
+    const lockA = `rgba(255,80,60,${0.3 + Math.sin(this.time * 6) * 0.08})`;
+    for (const w of LIB_ROOM_WALLS) {
+      if (!this.gateLocked(w)) continue;
+      const gy = w * T, pulse = 0.75 + Math.sin(this.time * 8) * 0.2;
+      c.fillStyle = `rgba(255,60,40,${0.16 * pulse})`; c.fillRect(fx, gy, 40, T);
+      for (const ly of [4, 10, 16]) {
+        c.fillStyle = `rgba(255,70,50,${0.45 * pulse})`; c.fillRect(fx, gy + ly - 1, 40, 3);
+        c.fillStyle = `rgba(255,225,215,${pulse})`; c.fillRect(fx, gy + ly, 40, 1);
+      }
+      c.fillStyle = '#3a1512'; c.fillRect(fx - 2, gy + 2, 3, T - 4); c.fillRect(fx + 39, gy + 2, 3, T - 4);
+    }
+    if (this.gateLocked(12)) return;
     if (!this.fight && !this.skinnerDead) {
       c.save(); c.globalAlpha = 0.85;
       // magla je 88 px, prolaz 40 px: crta se srednji dio
       c.drawImage(SPR.props.FOG_GATE[Math.floor(this.time * 4) % 2 ? 'b' : 'a'], 24, 0, 40, 12, fx, fy - 12, 40, 12);
       c.restore();
     } else if (this.fight && this.skinnerAlive()) {
-      c.fillStyle = `rgba(255,80,60,${0.3 + Math.sin(this.time * 6) * 0.08})`;
+      c.fillStyle = lockA;
       c.fillRect(fx, fy - 8, 40, 5);
     }
   }

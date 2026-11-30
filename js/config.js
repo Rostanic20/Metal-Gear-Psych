@@ -52,7 +52,7 @@ const CONFIG = {
     { kada: 'uhvacen', ime: 'Robert',
       tekst: 'Uhvatili su te? Sreća da su te samo upisali na popis prisutnih. Vraćaš se na zadnji checkpoint. Ovaj put manje samopouzdanja, više kartona.' },
     { kada: 'knjiznica', ime: 'Robert',
-      tekst: 'Marine, do dvorane za ispit, gdje Freud drži Klaru, ide se samo kroz knjižnicu. Ovdje se više ne skrivaš, ovdje se tučeš. NAPAD (J) udara, a s leđa udaraš jače. ROLL (Space) te provede kroz napad bez štete. KAVA (E) liječi, imaš tri šalice. Crveno na podu znači da nešto upravo udara. Kraj aparata je lutka za vježbu, isprobaj roll na njoj.' },
+      tekst: 'Marine, do dvorane za ispit, gdje Freud drži Klaru, ide se samo kroz knjižnicu. Ovdje se više ne skrivaš, ovdje se tučeš. NAPAD (J) udara, a s leđa udaraš jače. ROLL (Space) te provede kroz napad bez štete. KAVA (E) liječi, imaš tri šalice. Crveno na podu znači da nešto upravo udara. Kraj aparata je lutka za vježbu, isprobaj roll na njoj. I nema protrčavanja: prolaz u iduću prostoriju otvori se tek kad srušiš sve u ovoj.' },
     { kada: 'knjiznica', ime: 'Robert',
       tekst: 'Sve što srušiš ispusti novčiće. Trošiš ih kod aparata za kavu na ulazu: više HP-a, stamine, snage i jače oružje. Aparat ti je i checkpoint. Ako padneš, novčići ostaju gdje si pao (u borbi s bossom ispred magle), pa se vrati po njih prije nego opet padneš. Kad knjižničarka kaže "pssst", par sekundi ne možeš udarati. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
     { kada: 'skinner', ime: 'Marko',
