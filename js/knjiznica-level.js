@@ -561,9 +561,13 @@ class LibraryLevel {
           else { this.addFloat(p.x, p.y - 18, 'Pogodio bi te!', '#ffb4ae', 10); Sound.play('block'); }
         }
       }
-      if (h.t >= h.warn && h.dmg > 0 && !h.hit && hazardHits(h, p) && this.hurtPlayer(h.dmg, h.x, h.y)) {
-        h.hit = true;
-        if (h.silence && p.state !== 'dead') { p.silenceT = h.silence; this.addFloat(p.x, p.y - 30, 'PSSST!', '#c9b8ff', 12); }
+      if (h.t >= h.warn && h.dmg > 0 && !h.hit && hazardHits(h, p)) {
+        // roll kroz udarac ga potroši: i-frameovi koji isteknu dok bljesak još traje ne smiju dati štetu
+        if (p.isIframe()) h.hit = true;
+        else if (this.hurtPlayer(h.dmg, h.x, h.y)) {
+          h.hit = true;
+          if (h.silence && p.state !== 'dead') { p.silenceT = h.silence; this.addFloat(p.x, p.y - 30, 'PSSST!', '#c9b8ff', 12); }
+        }
       }
     }
     this.hazards = this.hazards.filter(h => h.t <= h.warn + h.life);

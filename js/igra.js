@@ -2686,7 +2686,10 @@ class FreudLevel {
     for (const h of this.hazards) {
       h.t += dt;
       if (h.track && h.t < h.warn * h.lockFrac) { h.x = h.track.x; h.y = h.track.y; h.ang = h.track.face + (h.angOff || 0); }
-      if (h.t >= h.warn && h.dmg > 0 && !h.hit && hazardHits(h, this.player) && this.hurtPlayer(h.dmg, h.x, h.y)) h.hit = true;
+      if (h.t >= h.warn && h.dmg > 0 && !h.hit && hazardHits(h, this.player)) {
+        // roll kroz udarac ga potroši: i-frameovi koji isteknu dok bljesak još traje ne smiju dati štetu
+        if (this.player.isIframe() || this.hurtPlayer(h.dmg, h.x, h.y)) h.hit = true;
+      }
     }
     this.hazards = this.hazards.filter(h => h.t <= h.warn + h.life);
     for (const pr of this.projs) {
