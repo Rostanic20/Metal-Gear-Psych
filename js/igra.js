@@ -815,7 +815,9 @@ function hasLevel1Progress() {
 }
 
 class TitleScene {
-  constructor() { this.t = 0; this.sel = 0; this.confirmNew = false; }
+  // Preglednik pušta zvuk tek nakon prvog dodira, pa prvi dodir samo "uključi" igru i glazbu, kao PRESS START.
+  // Otključava ga sam dodir, ne uspjeh zvuka, da igra ne zapne u pregledniku bez Web Audija.
+  constructor() { this.t = 0; this.sel = 0; this.confirmNew = false; this.started = !!(Sound.ctx && Sound.ctx.state === 'running'); }
   hasProgress() { return Save.data.level >= 2 || hasLevel1Progress(); }
   layout() {
     const bw = Math.min(250, view.w - 60), bh = 42, gap = 12;
@@ -836,6 +838,10 @@ class TitleScene {
   }
   update(dt) {
     this.t += dt;
+    if (!this.started) {
+      if (Input.taps.length || Input.pressed.size) { this.started = true; Sound.play('select'); }
+      return;
+    }
     const btns = this.layout().list;
     this.sel = clamp(this.sel, 0, btns.length - 1);
     if (Input.pressed.has('up')) { this.sel = (this.sel + btns.length - 1) % btns.length; this.confirmNew = false; Sound.play('select'); }
@@ -923,7 +929,16 @@ class TitleScene {
       }
     }
 
-    L.list.forEach((b, i) => drawMenuButton(c, b, i === this.sel));
+    if (this.started) L.list.forEach((b, i) => drawMenuButton(c, b, i === this.sel));
+    else {
+      const last = L.list[L.list.length - 1], cy = (L.top + last.y + last.h) / 2;
+      c.globalAlpha = 0.55 + Math.sin(this.t * 4) * 0.35;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      const msg = isTouch() ? 'DODIRNI EKRAN' : 'PRITISNI BILO ŠTO';
+      fitFont(c, msg, view.w - 40, 16, FONT_UI, '900', 4);
+      c.fillStyle = '#d9ffe9'; c.fillText(msg, view.w / 2, cy);
+      spaced(c, 0); c.textBaseline = 'alphabetic'; c.globalAlpha = 1;
+    }
 
     c.textAlign = 'center';
     const hint = isTouch()
