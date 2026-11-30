@@ -29,6 +29,7 @@
   /* Kontrole na dodir: vidljive samo na touch uređaju i samo tijekom levela */
   #touch { position: absolute; inset: 0; pointer-events: none; display: none; }
   body.touch.playing #touch { display: block; }
+  body.touch.playing.menu #touch { display: none; }
   #stickZone { position: absolute; left: 0; bottom: 0; width: 55%; height: 42%; pointer-events: auto; touch-action: none; }
   #stickBase {
     position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%;
@@ -189,14 +190,21 @@ const TUNING = {
   igracStamina: 100,
   staminaRegen: 48,         // po sekundi
   igracBrzinaBorba: 92,     // px/s
-  napadSteta: 12,
-  napadDomet: 28,           // px od igrača do ruba bossa
-  napadStamina: 16,
   rollStamina: 22,
   rollBrzina: 235,          // px/s
   rollIframe: [0.03, 0.34], // od-do sekunde rolla bez štete
   kavaPunjenja: 3,
   kavaLijeci: 45,
+  // šteta, brzina i stamina pojedinog oružja su u WEAPON_DEF
+
+  // --- napredak: ECTS bodovi i nadogradnja kod aparata za kavu ---
+  ectsPoSkripti: 15,
+  razinaCijena: [40, 20],       // prva razina stoji 40 ECTS, svaka iduća 20 više
+  oruzjeCijena: [60, 120, 200], // nadogradnja oružja na +1, +2, +3
+  hpPoRazini: 12,
+  staminaPoRazini: 10,
+  snagaPoRazini: 0.07,          // +7 % štete po razini snage
+  oruzjePoRazini: 0.15,         // +15 % štete po nadogradnji oružja
 };
 
 /* =====================================================================
@@ -393,6 +401,7 @@ const Save = {
 const Input = {
   keys: new Set(),      // trenutno držane tipke (kretanje)
   pressed: new Set(),   // akcije pritisnute od zadnjeg logičkog koraka
+  held: new Set(),      // tipke na dodir koje se trenutno drže (za nabijeni udarac)
   taps: [],             // dodiri/klikovi na canvas u logičkim koordinatama
   stick: { x: 0, y: 0, active: false },
 };
@@ -419,7 +428,7 @@ window.addEventListener('blur', () => setPaused(true));
 // --- pauza (P / Esc / tipka gore desno; automatski kad prozor izgubi fokus) ---
 const Pause = { on: false };
 function setPaused(on) {
-  Input.keys.clear(); Input.pressed.clear(); Input.taps.length = 0; resetStick();
+  Input.keys.clear(); Input.pressed.clear(); Input.held.clear(); Input.taps.length = 0; resetStick();
   if (on && !(scene instanceof Level1 || scene instanceof Level2)) on = false;
   if (Pause.on === on) return;
   Pause.on = on;
@@ -486,9 +495,10 @@ document.querySelectorAll('.btn').forEach(btn => {
   btn.addEventListener('pointerdown', e => {
     e.preventDefault(); Sound.init();
     Input.pressed.add(btn.dataset.a); Input.pressed.add('tap'); Input.pressed.add('any');
+    Input.held.add(btn.dataset.a);
     btn.classList.add('on');
   });
-  const off = () => btn.classList.remove('on');
+  const off = () => { btn.classList.remove('on'); Input.held.delete(btn.dataset.a); };
   btn.addEventListener('pointerup', off);
   btn.addEventListener('pointercancel', off);
   btn.addEventListener('pointerleave', off);
@@ -954,6 +964,7 @@ function setScene(s) {
   scene = s;
   const playing = s instanceof Level1 || s instanceof Level2;
   document.body.classList.toggle('playing', playing);
+  document.body.classList.remove('menu');
   document.getElementById('btnAtk').textContent = s instanceof Level1 ? 'KUCNI' : 'NAPAD';
   document.getElementById('btnAct').textContent = s instanceof Level1 ? 'KUTIJA' : 'KAVA';
   Pause.on = false;
@@ -1230,7 +1241,7 @@ class EndingScene {
    ===================================================================== */
 const T = 20; // veličina pločice
 // Legenda: # zid · . pod · d klupa · L ormarić · B polica s knjigama · T laboratorijski stol
-//          P početak · s skripta · c checkpoint · X vrata dvorane za ispit
+//          P početak · s skripta · c checkpoint · X vrata dvorane za ispit · w skriveno oružje (crvena kemijska)
 const MAP1 = [
   '########################################',
   '#s..........#......s......#....XXXX....#',
@@ -1253,7 +1264,7 @@ const MAP1 = [
   '#..dd...dd..#.............#.BBBB..BBBB.#',
   '#..dd...dd..#.TT.TT.TT.TT.#............#',
   '#...........#.............#.BBBB..BBBB.#',
-  '#.LLL...LLL.#.............#............#',
+  '#.LLL...LLL.#...........w.#............#',
   '#s..........#.............#..........s.#',
   '#########..############..###..##########',
   '#......................................#',
@@ -1340,6 +1351,7 @@ class Level1 {
         if (ch === 'P') { this.start = { x: cx, y: cy }; this.grid[y][x] = '.'; }
         else if (ch === 's') { this.scripts.push({ x: cx, y: cy, got: false }); this.grid[y][x] = '.'; }
         else if (ch === 'c') { this.cps.push({ x: cx, y: cy, on: false }); this.grid[y][x] = '.'; }
+        else if (ch === 'w') { this.weaponPickup = { x: cx, y: cy, key: 'olovka' }; this.grid[y][x] = '.'; }
         else if (ch === 'X') this.exit.push({ x, y });
       }
     }
@@ -1622,9 +1634,19 @@ class Level1 {
         const n = this.gotCount;
         Toast.push(`Skripta ${n}/${this.scripts.length}`, '#ffe9a8');
         if (this.allScripts) Toast.push('Dvorana za ispit je otvorena!', '#e6c768', 3);
+        Progress.add(TUNING.ectsPoSkripti);
+        Toast.push(`+${TUNING.ectsPoSkripti} ECTS`, '#9ff5c6');
         this.saveProgress();
         radio('skripta' + n);
       }
+    }
+    // skriveno oružje
+    const wp = this.weaponPickup;
+    if (wp && !Progress.d.owned.includes(wp.key) && Math.hypot(wp.x - p.x, wp.y - p.y) < 13) {
+      Progress.own(wp.key);
+      Sound.play('pickup');
+      Toast.push(`Pronađeno: ${WEAPON_DEF[wp.key].ime} (${WEAPON_DEF[wp.key].klasa})`, '#ffb4ae', 3);
+      Toast.push('Opremi je kod aparata za kavu', '#ffd9a0', 3);
     }
     // checkpointi
     for (const cp of this.cps) {
@@ -1740,6 +1762,15 @@ class Level1 {
     c.font = font(7, FONT_UI, '800'); c.fillStyle = this.allScripts ? '#3a2a05' : '#e0a0a0';
     c.fillText('ISPIT', this.exitCenter.x, this.exitCenter.y + 3);
 
+    // skriveno oružje
+    const wp = this.weaponPickup;
+    if (wp && !Progress.d.owned.includes(wp.key)) {
+      c.fillStyle = `rgba(255,90,80,${0.18 + Math.sin(this.t * 4) * 0.08})`; circle(c, wp.x, wp.y, 9);
+      c.save(); c.translate(wp.x, wp.y + Math.sin(this.t * 3) * 1.5); c.rotate(-0.6);
+      c.fillStyle = WEAPON_DEF[wp.key].boja; c.fillRect(-6, -1, 12, 2.4);
+      c.fillStyle = '#f2ecd9'; c.fillRect(4, -1, 2, 2.4);
+      c.restore();
+    }
     // checkpointi
     for (const cp of this.cps) {
       c.fillStyle = cp.on ? 'rgba(61,220,132,0.35)' : 'rgba(61,220,132,0.12)';
@@ -1870,6 +1901,313 @@ class Level1 {
 /* =====================================================================
    12) LEVEL 2: Freud, Gospodar Nesvjesnog (soulslike boss)
    ===================================================================== */
+/* =====================================================================
+   11b) BORBA IGRAČA: oružja, ECTS napredak, junak i izbornik odmora
+   ===================================================================== */
+// Klase kao u Elden Ringu: teža oružja su sporija i troše više stamine, ali udaraju jače i imaju
+// "oklop" (udarac ih ne prekida usred zamaha). Vremena u sekundama, domet u px do ruba mete,
+// luk = pola širine zamaha u radijanima, korak = pomak naprijed tijekom udarca (px/s).
+const WEAPON_DEF = {
+  olovka: { ime: 'Crvena kemijska', klasa: 'laka', steta: 8, zamah: 0.06, aktivno: 0.08, oporavak: 0.14, stamina: 10, domet: 24, luk: 1.0, korak: 50, oklop: false, boja: '#d9382f', duljina: 10, debljina: 2 },
+  skripta: { ime: 'Smotana skripta', klasa: 'srednja', steta: 12, zamah: 0.1, aktivno: 0.1, oporavak: 0.22, stamina: 16, domet: 28, luk: 1.25, korak: 45, oklop: false, boja: '#f2ecd9', duljina: 13, debljina: 3 },
+  dsm5: { ime: 'DSM-5', klasa: 'teška', steta: 26, zamah: 0.34, aktivno: 0.12, oporavak: 0.4, stamina: 30, domet: 32, luk: 1.45, korak: 30, oklop: true, boja: '#6b4a8a', duljina: 15, debljina: 7 },
+  kutija: { ime: 'Skinnerova kutija', klasa: 'ogromna', steta: 42, zamah: 0.55, aktivno: 0.14, oporavak: 0.55, stamina: 42, domet: 38, luk: 1.7, korak: 20, oklop: true, boja: '#a77b4f', duljina: 18, debljina: 11 },
+};
+const CHARGE_MAX = 0.7;    // s držanja tipke NAPAD za puni nabijeni udarac
+const CHARGE_BONUS = 0.8;  // puni nabijeni udarac radi +80 % štete
+
+// ECTS, razine i oružja; sprema se u Save.data.prog, "Nova igra" sve briše
+const Progress = {
+  get d() {
+    if (!Save.data.prog) Save.data.prog = { ects: 0, vit: 0, end: 0, str: 0, weapon: 'skripta', owned: ['skripta'], wlvl: {}, drop: null };
+    return Save.data.prog;
+  },
+  levels() { const d = this.d; return d.vit + d.end + d.str; },
+  levelCost() { return TUNING.razinaCijena[0] + TUNING.razinaCijena[1] * this.levels(); },
+  weaponLevel(k = this.d.weapon) { return this.d.wlvl[k] || 0; },
+  weaponCost(k = this.d.weapon) { const c = TUNING.oruzjeCijena[this.weaponLevel(k)]; return c == null ? null : c; },
+  maxHp() { return TUNING.igracHP + TUNING.hpPoRazini * this.d.vit; },
+  maxSt() { return TUNING.igracStamina + TUNING.staminaPoRazini * this.d.end; },
+  damage(k) { return WEAPON_DEF[k].steta * (1 + TUNING.snagaPoRazini * this.d.str) * (1 + TUNING.oruzjePoRazini * this.weaponLevel(k)); },
+  add(n) { this.d.ects += n; Save.write(); },
+  spend(n) { if (this.d.ects < n) return false; this.d.ects -= n; Save.write(); return true; },
+  own(k) { if (!this.d.owned.includes(k)) { this.d.owned.push(k); Save.write(); } },
+};
+
+// Smrt ostavlja ECTS na mjestu pogibije; tko pogine opet prije nego ih pokupi, gubi ih zauvijek
+function dropEcts(sceneKey, x, y) {
+  const d = Progress.d;
+  d.drop = d.ects > 0 ? { scene: sceneKey, x, y, ects: d.ects } : null;
+  d.ects = 0;
+  Save.write();
+}
+function tryPickupDrop(sceneKey, hero) {
+  const dr = Progress.d.drop;
+  if (!dr || dr.scene !== sceneKey || Math.hypot(dr.x - hero.x, dr.y - hero.y) > 16) return false;
+  Progress.d.drop = null;
+  Progress.add(dr.ects);
+  Toast.push(`Vraćeno ${dr.ects} ECTS`, '#9ff5c6');
+  Sound.play('pickup');
+  return true;
+}
+function drawDrop(c, sceneKey, time) {
+  const dr = Progress.d.drop;
+  if (!dr || dr.scene !== sceneKey) return;
+  const pulse = 0.6 + Math.sin(time * 4) * 0.25;
+  const g = c.createRadialGradient(dr.x, dr.y, 0, dr.x, dr.y, 14);
+  g.addColorStop(0, `rgba(120,255,170,${pulse})`); g.addColorStop(1, 'rgba(120,255,170,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(dr.x, dr.y, 14, 0, TAU); c.fill();
+  c.font = font(7, FONT_MONO, '700'); c.textAlign = 'center'; c.fillStyle = '#d9ffe9';
+  c.fillText(`${dr.ects} ECTS`, dr.x, dr.y - 12);
+}
+
+// Igračev lik u borbenim levelima. Scena mu daje: clampPos(e), lockTarget(), heroStrike(hero, dmg),
+// interact() (true ako je scena obradila E, npr. aparat), parts i addFloat za efekte.
+class Hero {
+  constructor(scene, x, y) {
+    this.scene = scene; this.x = x; this.y = y; this.r = 8; this.face = -Math.PI / 2;
+    this.kvx = 0; this.kvy = 0; this.stDelay = 0; this.state = 'idle'; this.t = 0; this.invuln = 0;
+    this.atkDir = 0; this.atkHit = false; this.phase = null; this.charge = 0; this.rollDir = 0; this.armorT = 0;
+    this.buffer = null; this.bufferT = 0; this.healed = false; this.walking = false; this.walkT = 0;
+    this.restore();
+  }
+  get weaponKey() { return WEAPON_DEF[Progress.d.weapon] ? Progress.d.weapon : 'skripta'; }
+  get weapon() { return WEAPON_DEF[this.weaponKey]; }
+  restore() {
+    this.maxHp = Progress.maxHp(); this.maxSt = Progress.maxSt();
+    this.hp = this.maxHp; this.st = this.maxSt; this.flasks = TUNING.kavaPunjenja;
+  }
+  isIframe() { return this.state === 'roll' && this.t > TUNING.rollIframe[0] && this.t < TUNING.rollIframe[1]; }
+  hasArmor() { return this.state === 'attack' && this.weapon.oklop && this.phase !== 'recover'; }
+  // vraća true ako je udarac sjeo; scena radi zvuk i efekte
+  hurt(dmg, sx, sy) {
+    if (this.state === 'dead' || this.invuln > 0 || this.isIframe()) return false;
+    this.hp -= Math.round(dmg); this.invuln = 0.6;
+    if (this.hp <= 0) { this.hp = 0; this.state = 'dead'; this.t = 0; return true; }
+    if (this.hasArmor()) { this.armorT = 0.15; return true; }
+    const a = Math.atan2(this.y - sy, this.x - sx);
+    this.kvx = Math.cos(a) * 230; this.kvy = Math.sin(a) * 230;
+    this.state = 'hurt'; this.t = 0; this.phase = null;
+    return true;
+  }
+  attackHeld() { return Input.keys.has('KeyJ') || Input.keys.has('KeyK') || Input.held.has('attack'); }
+  lockAngle() { const tg = this.scene.lockTarget(); return tg ? Math.atan2(tg.y - this.y, tg.x - this.x) : this.face; }
+  inReach(tx, ty, tr) {
+    const w = this.weapon, d = Math.hypot(tx - this.x, ty - this.y), a = Math.atan2(ty - this.y, tx - this.x);
+    return d - tr < w.domet && Math.abs(angDiff(this.atkDir, a)) < w.luk;
+  }
+  strikeDamage() { return Math.round(Progress.damage(this.weaponKey) * (1 + CHARGE_BONUS * Math.min(1, this.charge / CHARGE_MAX))); }
+  update(dt) {
+    const S = this.scene, mv = moveVector();
+    if (Input.pressed.has('attack')) { this.buffer = 'attack'; this.bufferT = 0.3; }
+    else if (Input.pressed.has('roll')) { this.buffer = 'roll'; this.bufferT = 0.3; }
+    else if (Input.pressed.has('act')) { this.buffer = 'act'; this.bufferT = 0.2; }
+    this.bufferT -= dt; if (this.bufferT <= 0) this.buffer = null;
+    this.invuln = Math.max(0, this.invuln - dt);
+    this.armorT = Math.max(0, this.armorT - dt);
+    this.t += dt;
+    this.walking = false;
+    if (this.state === 'idle' || this.state === 'drink') {
+      if (this.stDelay > 0) this.stDelay -= dt;
+      else this.st = Math.min(this.maxSt, this.st + TUNING.staminaRegen * dt * (this.state === 'drink' ? 0.5 : 1));
+    }
+    switch (this.state) {
+      case 'idle': this.updateIdle(dt, mv); break;
+      case 'attack': this.updateAttack(dt); break;
+      case 'roll': {
+        const v = TUNING.rollBrzina, sp = this.t < 0.3 ? v : v * Math.max(0, 1 - (this.t - 0.3) / 0.12);
+        this.x += Math.cos(this.rollDir) * sp * dt; this.y += Math.sin(this.rollDir) * sp * dt;
+        if (Math.random() < 30 * dt) S.parts.add(this.x, this.y + 4, rand(-20, 20), rand(-20, 0), 0.4, 'rgba(180,170,160,0.6)', 3);
+        if (this.t >= 0.42) { this.state = 'idle'; this.t = 0; }
+        break;
+      }
+      case 'drink':
+        this.x += mv.x * 28 * dt; this.y += mv.y * 28 * dt;
+        if (this.t >= 0.55 && !this.healed) {
+          this.healed = true; this.hp = Math.min(this.maxHp, this.hp + TUNING.kavaLijeci);
+          S.parts.burst(this.x, this.y, 14, '#ffd9a0', 60, 0.6, 3);
+          S.addFloat(this.x, this.y - 22, '+' + TUNING.kavaLijeci, '#9ff5c6');
+        }
+        if (this.t >= 1.0) { this.state = 'idle'; this.t = 0; }
+        break;
+      case 'hurt':
+        if (this.t >= 0.32) { this.state = 'idle'; this.t = 0; }
+        break;
+    }
+    this.x += this.kvx * dt; this.y += this.kvy * dt;
+    const k = Math.exp(-9 * dt); this.kvx *= k; this.kvy *= k;
+    S.clampPos(this);
+  }
+  updateIdle(dt, mv) {
+    const w = this.weapon;
+    if (this.buffer === 'attack' && this.st > 0) {
+      this.buffer = null; this.state = 'attack'; this.phase = 'windup'; this.t = 0; this.atkHit = false; this.charge = 0;
+      this.st = Math.max(0, this.st - w.stamina); this.stDelay = 0.6;
+      this.atkDir = this.lockAngle(); this.face = this.atkDir;
+      if (w.oklop) Sound.play('windup');
+      return;
+    }
+    if (this.buffer === 'roll' && this.st > 0) {
+      this.buffer = null; this.state = 'roll'; this.t = 0;
+      this.st = Math.max(0, this.st - TUNING.rollStamina); this.stDelay = 0.6;
+      const tg = this.scene.lockTarget();
+      this.rollDir = mv.m > 0.2 ? Math.atan2(mv.y, mv.x) : tg ? Math.atan2(this.y - tg.y, this.x - tg.x) : this.face + Math.PI;
+      this.face = this.rollDir;
+      Sound.play('roll');
+      return;
+    }
+    if (this.buffer === 'act') {
+      this.buffer = null;
+      if (this.scene.interact()) return;
+      if (this.flasks > 0) { this.flasks--; this.state = 'drink'; this.t = 0; this.healed = false; Sound.play('drink'); return; }
+      Sound.play('empty'); this.scene.addFloat(this.x, this.y - 22, 'Nema kave!', '#ffb4ae', 10);
+    }
+    const sp = TUNING.igracBrzinaBorba;
+    this.x += mv.x * sp * dt; this.y += mv.y * sp * dt;
+    if (mv.m > 0.1) { this.face = Math.atan2(mv.y, mv.x); this.walking = true; this.walkT += dt; }
+  }
+  // zamah -> (nabijanje dok se drži NAPAD) -> udarac -> oporavak
+  updateAttack(dt) {
+    const w = this.weapon;
+    if (this.phase === 'windup' || this.phase === 'active') {
+      this.x += Math.cos(this.atkDir) * w.korak * dt; this.y += Math.sin(this.atkDir) * w.korak * dt;
+    }
+    if (this.phase === 'windup') {
+      if (this.t >= w.zamah) {
+        if (this.attackHeld() && this.st > 0) { this.phase = 'charge'; this.t = 0; }
+        else this.release();
+      }
+    } else if (this.phase === 'charge') {
+      this.charge = this.t;
+      if (!this.attackHeld() || this.t >= CHARGE_MAX) this.release();
+    } else if (this.phase === 'active') {
+      if (!this.atkHit && this.scene.heroStrike(this, this.strikeDamage())) this.atkHit = true;
+      if (this.t >= w.aktivno) { this.phase = 'recover'; this.t = 0; }
+    } else if (this.t >= w.oporavak) {
+      this.state = 'idle'; this.t = 0; this.phase = null;
+    }
+  }
+  release() {
+    const w = this.weapon;
+    if (this.charge > 0.05) { this.st = Math.max(0, this.st - w.stamina * 0.5); this.stDelay = 0.6; }
+    this.atkDir = this.lockAngle(); this.face = this.atkDir;
+    this.phase = 'active'; this.t = 0;
+    Sound.play(this.charge > 0.3 || w.oklop ? 'slam' : 'swing');
+  }
+  weaponAngle() {
+    const w = this.weapon;
+    if (this.phase === 'windup') return -1.3 * Math.min(1, this.t / Math.max(w.zamah, 0.01));
+    if (this.phase === 'charge') return -1.5 + Math.sin(this.t * 40) * 0.05;
+    if (this.phase === 'active') return lerp(-1.3, 1.4, Math.min(1, this.t / w.aktivno));
+    return 1.4;
+  }
+  draw(c) {
+    const w = this.weapon;
+    const blink = this.invuln > 0 && this.state !== 'hurt' && Math.floor(this.invuln * 20) % 2 === 0;
+    if (this.state === 'attack' && this.phase === 'charge') {
+      const f = Math.min(1, this.charge / CHARGE_MAX);
+      c.strokeStyle = `rgba(255,${Math.round(200 - f * 120)},80,${0.35 + f * 0.5})`; c.lineWidth = 2;
+      c.beginPath(); c.arc(this.x, this.y - 6, 12 + f * 6, 0, TAU); c.stroke();
+    }
+    drawCharacter(c, SPR.marin, this.x, this.y, this.face, {
+      frame: walkFrame(this.walkT, this.walking), squash: this.state === 'roll',
+      flash: (this.state === 'hurt' && this.t < 0.1) || this.armorT > 0, alpha: blink ? 0.4 : 1,
+    });
+    if (this.state === 'attack') {
+      const a = this.atkDir + this.weaponAngle();
+      const hx = this.x + Math.cos(this.atkDir) * 4, hy = this.y - 6 + Math.sin(this.atkDir) * 3;
+      c.save(); c.translate(hx, hy); c.rotate(a);
+      c.fillStyle = w.boja; c.fillRect(0, -w.debljina / 2, w.duljina, w.debljina);
+      c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 1; c.strokeRect(0, -w.debljina / 2, w.duljina, w.debljina);
+      c.restore();
+      if (this.phase === 'active') {
+        c.strokeStyle = `rgba(255,255,255,${0.8 - Math.min(1, this.t / w.aktivno) * 0.6})`; c.lineWidth = w.oklop ? 5 : 3;
+        c.beginPath(); c.arc(this.x, this.y, w.domet, this.atkDir - w.luk * 0.9, this.atkDir + w.luk * 0.9); c.stroke();
+      }
+    }
+    if (this.state === 'drink') {
+      c.fillStyle = '#f4efe0'; c.fillRect(this.x + 3, this.y - 10, 5, 6);
+      c.fillStyle = '#6b3e1f'; c.fillRect(this.x + 3, this.y - 10, 5, 2);
+    }
+  }
+}
+
+// Izbornik kod aparata za kavu: razine (HP, stamina, snaga), izbor i nadogradnja oružja.
+class RestMenu {
+  constructor(hero) { this.hero = hero; this.sel = 0; this.t = 0; this.closed = false; this.layoutRows = []; }
+  rows() {
+    const d = Progress.d, wk = this.hero.weaponKey, w = WEAPON_DEF[wk], wl = Progress.weaponLevel(wk), lc = Progress.levelCost();
+    const wc = Progress.weaponCost(wk);
+    return [
+      { key: 'vit', label: `Kondicija  ${d.vit}`, info: `HP ${Progress.maxHp()}`, cost: lc },
+      { key: 'end', label: `Izdržljivost  ${d.end}`, info: `stamina ${Progress.maxSt()}`, cost: lc },
+      { key: 'str', label: `Snaga  ${d.str}`, info: `šteta +${Math.round(d.str * TUNING.snagaPoRazini * 100)} %`, cost: lc },
+      { key: 'weapon', label: `${w.ime} +${wl}`, info: d.owned.length > 1 ? `${w.klasa} · promijeni` : w.klasa },
+      { key: 'wup', label: wc == null ? 'Oružje je na maksimumu' : `Nadogradi na +${wl + 1}`, info: '', cost: wc },
+      { key: 'close', label: 'Nastavi', info: '' },
+    ];
+  }
+  act(row) {
+    const d = Progress.d, h = this.hero;
+    if (row.key === 'close') { this.closed = true; Sound.play('select'); return; }
+    if (row.key === 'weapon') {
+      if (d.owned.length < 2) return;
+      d.weapon = d.owned[(d.owned.indexOf(h.weaponKey) + 1) % d.owned.length];
+      Save.write(); Sound.play('select');
+      return;
+    }
+    if (row.cost == null || !Progress.spend(row.cost)) { Sound.play('empty'); return; }
+    if (row.key === 'wup') d.wlvl[h.weaponKey] = Progress.weaponLevel(h.weaponKey) + 1;
+    else d[row.key]++;
+    Save.write();
+    h.restore();
+    Sound.play('checkpoint');
+  }
+  update(dt) {
+    this.t += dt;
+    const rows = this.rows();
+    if (Input.pressed.has('up')) { this.sel = (this.sel + rows.length - 1) % rows.length; Sound.play('select'); }
+    if (Input.pressed.has('down')) { this.sel = (this.sel + 1) % rows.length; Sound.play('select'); }
+    if (Input.pressed.has('roll')) { this.closed = true; return; }
+    for (const tp of Input.taps) {
+      const i = this.layoutRows.findIndex(r => hit(r, tp));
+      if (i >= 0) { this.sel = i; this.act(rows[i]); return; }
+    }
+    if (this.t > 0.2 && ['confirm', 'attack', 'act'].some(a => Input.pressed.has(a))) this.act(rows[this.sel]);
+  }
+  draw(c) {
+    const rows = this.rows(), availH = view.h - controlsInset();
+    const W = Math.min(view.w - 24, 380), rh = 34, H = 70 + rows.length * (rh + 6);
+    const x = (view.w - W) / 2, y = Math.max(view.safeTop + 50 / view.scale, (availH - H) / 2);
+    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 0, view.w, view.h);
+    c.fillStyle = 'rgba(18,12,8,0.95)'; rrect(c, x, y, W, H, 10); c.fill();
+    c.strokeStyle = 'rgba(255,200,120,0.6)'; c.lineWidth = 1.5; c.stroke();
+    c.textAlign = 'center'; c.font = font(15, FONT_SERIF, '700'); c.fillStyle = '#ffd9a0';
+    c.fillText('Aparat za kavu', view.w / 2, y + 24);
+    c.font = font(12, FONT_MONO, '700'); c.fillStyle = '#9ff5c6';
+    c.fillText(`ECTS: ${Progress.d.ects}`, view.w / 2, y + 44);
+    this.layoutRows = [];
+    rows.forEach((r, i) => {
+      const ry = y + 58 + i * (rh + 6), rx = x + 10, rw = W - 20;
+      this.layoutRows.push({ x: rx, y: ry, w: rw, h: rh });
+      const afford = r.cost == null || Progress.d.ects >= r.cost;
+      const sel = i === this.sel;
+      c.fillStyle = sel ? 'rgba(255,200,120,0.18)' : 'rgba(255,255,255,0.05)'; rrect(c, rx, ry, rw, rh, 6); c.fill();
+      if (sel) { c.strokeStyle = '#ffd9a0'; c.lineWidth = 1; c.stroke(); }
+      c.textAlign = 'left'; c.font = font(12.5, FONT_UI, '700');
+      c.fillStyle = afford || r.key === 'wup' && r.cost == null ? '#f3e6d0' : 'rgba(243,230,208,0.4)';
+      c.fillText(r.label, rx + 10, ry + 15);
+      c.font = font(10, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.55)';
+      c.fillText(r.info, rx + 10, ry + 28);
+      if (r.cost != null) {
+        c.textAlign = 'right'; c.font = font(11, FONT_MONO, '700');
+        c.fillStyle = afford ? '#9ff5c6' : '#ff8a80';
+        c.fillText(`${r.cost} ECTS`, rx + rw - 10, ry + 21);
+      }
+    });
+  }
+}
+
 const PHASE = {
   1: { name: 'Id', color: '255,59,48', speed: 78, cd: [0.25, 0.55] },
   2: { name: 'Ego', color: '74,163,255', speed: 56, cd: [0.45, 0.85] },
@@ -2053,12 +2391,8 @@ class Level2 {
     return { x: Math.cos(a) * 150, y: Math.sin(a) * 150 };
   }
   reset() {
-    this.player = {
-      x: this.spawn.x, y: this.spawn.y, r: 8, face: -Math.PI / 2, kvx: 0, kvy: 0,
-      hp: TUNING.igracHP, maxHp: TUNING.igracHP, st: TUNING.igracStamina, maxSt: TUNING.igracStamina, stDelay: 0,
-      state: 'idle', t: 0, invuln: 0, flasks: TUNING.kavaPunjenja, atkDir: 0, atkHit: false, rollDir: 0,
-      buffer: null, bufferT: 0, healed: false, walking: false, walkT: 0,
-    };
+    this.player = new Hero(this, this.spawn.x, this.spawn.y);
+    this.menu = null;
     // lutka za vježbu u predvorju: prima udarce i povremeno "zamahne" bez štete da se uvježba roll
     this.dummy = { x: 0, y: 318, r: 10, flash: 0, cd: 1.5 };
     this.boss = {
@@ -2120,143 +2454,51 @@ class Level2 {
   bossAlive() { const s = this.boss.state; return s !== 'dying' && s !== 'gone'; }
   addFloat(x, y, text, color, size = 11) { this.floats.push({ x, y, text, color, size, t: 0 }); }
 
-  // --- igrač ---
-  isIframe(p) { return p.state === 'roll' && p.t > TUNING.rollIframe[0] && p.t < TUNING.rollIframe[1]; }
+  // --- veza s junakom (Hero) ---
   hurtPlayer(dmg, sx, sy) {
     const p = this.player;
-    if (p.state === 'dead' || p.invuln > 0 || this.isIframe(p) || this.victory) return false;
-    p.hp -= Math.round(dmg);
-    p.invuln = 0.6;
-    const a = Math.atan2(p.y - sy, p.x - sx);
-    p.kvx = Math.cos(a) * 230; p.kvy = Math.sin(a) * 230;
-    p.state = 'hurt'; p.t = 0;
+    if (this.victory || !p.hurt(dmg, sx, sy)) return false;
     this.shake = Math.max(this.shake, 7);
     this.parts.burst(p.x, p.y, 10, '#ff4d4d', 120, 0.4, 3);
     Sound.play('hurt');
-    if (p.hp <= 0) {
-      p.hp = 0; p.state = 'dead'; p.t = 0;
+    if (p.state === 'dead') {
       this.state = 'dead'; this.deadT = 0;
-      Save.data.deaths++; Save.write();
+      Save.data.deaths++;
+      dropEcts('freud', p.x, p.y);
       Sound.play('death');
     }
     return true;
   }
-  lockAngle() {
+  lockTarget() {
     const p = this.player, b = this.boss, dm = this.dummy;
-    if (this.fight && this.bossAlive() && Math.hypot(b.x - p.x, b.y - p.y) < 170) return Math.atan2(b.y - p.y, b.x - p.x);
-    if (!this.fight && Math.hypot(dm.x - p.x, dm.y - p.y) < 60) return Math.atan2(dm.y - p.y, dm.x - p.x);
-    return p.face;
+    if (this.fight && this.bossAlive() && Math.hypot(b.x - p.x, b.y - p.y) < 170) return b;
+    if (!this.fight && Math.hypot(dm.x - p.x, dm.y - p.y) < 60) return dm;
+    return null;
   }
-  updatePlayer(dt) {
-    const p = this.player, mv = moveVector();
-    if (Input.pressed.has('attack')) { p.buffer = 'attack'; p.bufferT = 0.3; }
-    else if (Input.pressed.has('roll')) { p.buffer = 'roll'; p.bufferT = 0.3; }
-    else if (Input.pressed.has('act')) { p.buffer = 'act'; p.bufferT = 0.2; }
-    p.bufferT -= dt; if (p.bufferT <= 0) p.buffer = null;
-    p.invuln = Math.max(0, p.invuln - dt);
-    p.t += dt;
-    p.walking = false;
-
-    if (p.state === 'idle' || p.state === 'drink') {
-      if (p.stDelay > 0) p.stDelay -= dt;
-      else p.st = Math.min(p.maxSt, p.st + TUNING.staminaRegen * dt * (p.state === 'drink' ? 0.5 : 1));
+  heroStrike(hero, dmg) {
+    const b = this.boss, dm = this.dummy;
+    if (!this.fight) {
+      if (!hero.inReach(dm.x, dm.y, dm.r)) return false;
+      dm.flash = 0.12; this.hitStop = 0.05;
+      Sound.play('hit');
+      this.parts.burst(dm.x, dm.y, 6, '#d9c49a', 110, 0.3, 3);
+      this.addFloat(dm.x, dm.y - 18, String(dmg), '#ffe9a8');
+      return true;
     }
-
-    switch (p.state) {
-      case 'idle': {
-        if (p.buffer === 'attack') {
-          if (p.st > 0) {
-            p.buffer = null; p.state = 'attack'; p.t = 0; p.atkHit = false;
-            p.st = Math.max(0, p.st - TUNING.napadStamina); p.stDelay = 0.6;
-            p.atkDir = this.lockAngle(); p.face = p.atkDir;
-            Sound.play('swing');
-            break;
-          }
-        } else if (p.buffer === 'roll') {
-          if (p.st > 0) {
-            p.buffer = null; p.state = 'roll'; p.t = 0;
-            p.st = Math.max(0, p.st - TUNING.rollStamina); p.stDelay = 0.6;
-            const b = this.boss;
-            p.rollDir = mv.m > 0.2 ? Math.atan2(mv.y, mv.x)
-              : this.fight && this.bossAlive() ? Math.atan2(p.y - b.y, p.x - b.x) : p.face + Math.PI;
-            p.face = p.rollDir;
-            Sound.play('roll');
-            break;
-          }
-        } else if (p.buffer === 'act') {
-          p.buffer = null; this.interact();
-          if (p.state !== 'idle') break;
-        }
-        const sp = TUNING.igracBrzinaBorba;
-        p.x += mv.x * sp * dt; p.y += mv.y * sp * dt;
-        if (mv.m > 0.1) { p.face = Math.atan2(mv.y, mv.x); p.walking = true; p.walkT += dt; }
-        break;
-      }
-      case 'attack': {
-        const W = 0.1, A = 0.1, R = 0.22;
-        if (p.t < W + A) { p.x += Math.cos(p.atkDir) * 45 * dt; p.y += Math.sin(p.atkDir) * 45 * dt; }
-        if (p.t >= W && p.t < W + A && !p.atkHit) this.playerHitCheck();
-        if (p.t >= W + A + R) { p.state = 'idle'; p.t = 0; }
-        break;
-      }
-      case 'roll': {
-        const v = TUNING.rollBrzina, sp = p.t < 0.3 ? v : v * Math.max(0, 1 - (p.t - 0.3) / 0.12);
-        p.x += Math.cos(p.rollDir) * sp * dt; p.y += Math.sin(p.rollDir) * sp * dt;
-        if (Math.random() < 30 * dt) this.parts.add(p.x, p.y + 4, rand(-20, 20), rand(-20, 0), 0.4, 'rgba(180,170,160,0.6)', 3);
-        if (p.t >= 0.42) { p.state = 'idle'; p.t = 0; }
-        break;
-      }
-      case 'drink': {
-        p.x += mv.x * 28 * dt; p.y += mv.y * 28 * dt;
-        if (p.t >= 0.55 && !p.healed) {
-          p.healed = true; p.hp = Math.min(p.maxHp, p.hp + TUNING.kavaLijeci);
-          this.parts.burst(p.x, p.y, 14, '#ffd9a0', 60, 0.6, 3);
-          this.addFloat(p.x, p.y - 16, '+' + TUNING.kavaLijeci, '#9ff5c6');
-        }
-        if (p.t >= 1.0) { p.state = 'idle'; p.t = 0; }
-        break;
-      }
-      case 'hurt':
-        if (p.t >= 0.32) { p.state = 'idle'; p.t = 0; }
-        break;
-    }
-    p.x += p.kvx * dt; p.y += p.kvy * dt;
-    const k = Math.exp(-9 * dt); p.kvx *= k; p.kvy *= k;
-    this.clampPos(p);
+    if (!this.bossAlive() || !hero.inReach(b.x, b.y, b.r)) return false;
+    this.damageBoss(dmg);
+    return true;
   }
+  // E kod aparata: odmor (puni HP, kavu) i izbornik nadogradnje
   interact() {
     const p = this.player, m = this.machine;
-    if (!this.fight && Math.hypot(p.x - m.x, p.y - m.y) < 40) {
-      p.hp = p.maxHp; p.flasks = TUNING.kavaPunjenja; p.st = p.maxSt;
-      this.restT = 1.2;
-      Sound.play('rest'); Toast.push('Kava popijena. Checkpoint spremljen.', '#ffd9a0');
-      this.parts.burst(m.x, m.y - 10, 16, '#ffd9a0', 50, 0.8, 3);
-      return;
-    }
-    if (p.flasks > 0) {
-      p.flasks--; p.state = 'drink'; p.t = 0; p.healed = false;
-      Sound.play('drink');
-    } else {
-      Sound.play('empty'); this.addFloat(p.x, p.y - 16, 'Nema kave!', '#ffb4ae', 10);
-    }
-  }
-  inReach(tx, ty, tr) {
-    const p = this.player;
-    const d = Math.hypot(tx - p.x, ty - p.y), a = Math.atan2(ty - p.y, tx - p.x);
-    return d - tr < TUNING.napadDomet && Math.abs(angDiff(p.atkDir, a)) < 1.25;
-  }
-  playerHitCheck() {
-    const p = this.player, b = this.boss, dm = this.dummy;
-    if (!this.fight) {
-      if (this.inReach(dm.x, dm.y, dm.r)) {
-        p.atkHit = true; dm.flash = 0.12; this.hitStop = 0.05;
-        Sound.play('hit');
-        this.parts.burst(dm.x, dm.y, 6, '#d9c49a', 110, 0.3, 3);
-        this.addFloat(dm.x, dm.y - 18, String(TUNING.napadSteta), '#ffe9a8');
-      }
-      return;
-    }
-    if (this.bossAlive() && this.inReach(b.x, b.y, b.r)) { p.atkHit = true; this.damageBoss(TUNING.napadSteta); }
+    if (this.fight || Math.hypot(p.x - m.x, p.y - m.y) >= 40) return false;
+    p.restore();
+    this.restT = 1.2;
+    Sound.play('rest');
+    this.parts.burst(m.x, m.y - 10, 16, '#ffd9a0', 50, 0.8, 3);
+    this.menu = new RestMenu(p);
+    return true;
   }
   // Kut igrača u odnosu na smjer u kojem boss gleda (0 = ispred, PI = točno iza)
   angleFromBossFront() {
@@ -2440,7 +2682,7 @@ class Level2 {
         h.hit = true;
         const p = this.player;
         if (this.hazardHits(h)) {
-          if (this.isIframe(p)) { this.addFloat(p.x, p.y - 18, 'Savršen roll!', '#9ff5c6', 10); Sound.play('checkpoint'); }
+          if (p.isIframe()) { this.addFloat(p.x, p.y - 18, 'Savršen roll!', '#9ff5c6', 10); Sound.play('checkpoint'); }
           else { this.addFloat(p.x, p.y - 18, 'Pogodio bi te!', '#ffb4ae', 10); Sound.play('block'); }
         }
       }
@@ -2473,6 +2715,9 @@ class Level2 {
   update(dtRaw) {
     this.time += dtRaw;
     if (this.radioPending && this.time > 0.6) { this.radioPending = false; radio('boss'); return; }
+    // izbornik kod aparata zaustavlja svijet dok je otvoren (i skriva kontrole na dodir)
+    document.body.classList.toggle('menu', !!this.menu);
+    if (this.menu) { this.menu.update(dtRaw); if (this.menu.closed) this.menu = null; return; }
     let dt = dtRaw;
     if (this.slowT > 0) { this.slowT -= dtRaw; dt *= 0.35; }
     // hit-stop: svijet na trenutak stane kad udarac sjedne (ulaz se i dalje bufferira)
@@ -2497,14 +2742,15 @@ class Level2 {
       }
       return;
     }
-    this.updatePlayer(dt);
+    this.player.update(dt);
+    tryPickupDrop('freud', this.player);
     if (!this.fight && !this.victory && this.player.y < 182) this.startFight();
     this.updateBoss(dt);
     if (!this.fight) this.updateDummy(dt);
     this.updateHazards(dt);
     // tijela se ne preklapaju, osim dok roll ima i-frameove: tako se prolazi bossu iza leđa
     const p = this.player, b = this.boss;
-    if (!this.isIframe(p)) {
+    if (!p.isIframe()) {
       if (this.bossAlive()) this.separate(b);
       if (!this.fight) this.separate(this.dummy);
     }
@@ -2544,12 +2790,13 @@ class Level2 {
       c.fillStyle = '#1d3d66'; c.font = font(9, FONT_UI, '900'); c.textAlign = 'center'; c.fillText('?', pr.x, pr.y + 3);
     }
     if (!this.fight) this.drawDummy(c);
+    drawDrop(c, 'freud', this.time);
     const k = this.klara;
     if (k.freed) drawCharacter(c, SPR.klara, k.x, k.y, k.face, { frame: walkFrame(k.t, k.walking) });
     // Freud i Marin po dubini, kao likovi u Levelu 1
     const bossBehind = b.y <= p.y;
     if (b.state !== 'gone' && bossBehind) this.drawBoss(c, b);
-    if (p.state !== 'dead' || this.deadT < 0.4) this.drawPlayer(c);
+    if (p.state !== 'dead' || this.deadT < 0.4) p.draw(c);
     if (b.state !== 'gone' && !bossBehind) this.drawBoss(c, b);
     this.parts.draw(c);
     for (const f of this.floats) {
@@ -2567,30 +2814,7 @@ class Level2 {
 
     this.drawHUD(c);
     this.drawOverlays(c);
-  }
-  drawPlayer(c) {
-    const p = this.player;
-    const blink = p.invuln > 0 && p.state !== 'hurt' && Math.floor(this.time * 20) % 2 === 0;
-    drawCharacter(c, SPR.marin, p.x, p.y, p.face, {
-      frame: walkFrame(p.walkT, p.walking), squash: p.state === 'roll',
-      flash: p.state === 'hurt' && p.t < 0.1, alpha: blink ? 0.4 : 1,
-    });
-    if (p.state === 'attack') {
-      // smotana skripta zamahne iz ruke
-      const off = p.t < 0.1 ? -1.3 : p.t < 0.2 ? lerp(-1.3, 1.4, (p.t - 0.1) / 0.1) : 1.4;
-      const a = p.atkDir + off, hx = p.x + Math.cos(p.atkDir) * 4, hy = p.y - 6 + Math.sin(p.atkDir) * 3;
-      c.strokeStyle = '#f2ecd9'; c.lineWidth = 3; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(a) * 13, hy + Math.sin(a) * 13); c.stroke();
-      c.lineCap = 'butt';
-      if (p.t >= 0.1 && p.t < 0.22) {
-        c.strokeStyle = `rgba(255,255,255,${0.8 - (p.t - 0.1) * 5})`; c.lineWidth = 3;
-        c.beginPath(); c.arc(p.x, p.y, TUNING.napadDomet, p.atkDir - 1.1, p.atkDir + 1.1); c.stroke();
-      }
-    }
-    if (p.state === 'drink') {
-      c.fillStyle = '#f4efe0'; c.fillRect(p.x + 3, p.y - 10, 5, 6);
-      c.fillStyle = '#6b3e1f'; c.fillRect(p.x + 3, p.y - 10, 5, 2);
-    }
+    if (this.menu) this.menu.draw(c);
   }
   drawDummy(c) {
     const dm = this.dummy, p = this.player;
@@ -2802,12 +3026,13 @@ class Level2 {
   drawHUD(c) {
     const p = this.player, b = this.boss;
     const x = 12, y = view.safeTop + 12;
-    // HP
-    const hpW = 140 * p.maxHp / 100;
+    // HP i stamina rastu s razinama (kao u soulslikeu), ali ne ulaze pod tipke pauze i zvuka
+    const barMax = view.w - x - 100 / view.scale;
+    const hpW = Math.min(barMax, 140 * p.maxHp / 100);
     c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(x - 1, y - 1, hpW + 2, 9);
     c.fillStyle = '#b3261e'; c.fillRect(x, y, hpW * p.hp / p.maxHp, 7);
     // stamina
-    const stW = 120 * p.maxSt / 100;
+    const stW = Math.min(barMax, 120 * p.maxSt / 100);
     c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(x - 1, y + 11, stW + 2, 7);
     c.fillStyle = p.st < TUNING.rollStamina ? '#2a6a34' : '#3fa34d'; c.fillRect(x, y + 12, stW * Math.max(0, p.st) / p.maxSt, 5);
     // kava
@@ -2818,6 +3043,11 @@ class Level2 {
       c.strokeStyle = full ? '#f4efe0' : 'rgba(255,255,255,0.15)'; c.lineWidth = 1.2;
       c.beginPath(); c.arc(fx + 9, fy + 5, 2.4, -Math.PI / 2, Math.PI / 2); c.stroke();
     }
+    // ECTS i oružje
+    c.textAlign = 'left'; c.font = font(10, FONT_MONO, '700'); c.fillStyle = '#9ff5c6';
+    c.fillText(`${Progress.d.ects} ECTS`, x + TUNING.kavaPunjenja * 14 + 6, y + 33);
+    c.font = font(9, FONT_UI, '700'); c.fillStyle = 'rgba(255,233,168,0.8)';
+    c.fillText(`${p.weapon.ime} +${Progress.weaponLevel(p.weaponKey)}`, x, y + 48);
     // boss traka (soulslike)
     if (this.fight && b.state !== 'gone' && b.state !== 'dying') {
       const sides = controlsSides();
@@ -2853,11 +3083,11 @@ class Level2 {
       lines.forEach((ln, i) => c.fillText(ln, view.w / 2, top + 32 + i * 17));
     } else if (atMachine && this.state === 'play') {
       c.textAlign = 'center'; c.font = font(12, FONT_UI, '700'); c.fillStyle = '#ffd9a0';
-      c.fillText(isTouch() ? 'KAVA: odmori se (checkpoint)' : 'E: odmori se uz kavu (checkpoint)', view.w / 2, by2);
+      c.fillText(isTouch() ? 'KAVA: odmor i nadogradnja' : 'E: odmor i nadogradnja (checkpoint)', view.w / 2, by2);
     }
     if (!isTouch()) {
       c.textAlign = 'center'; c.font = font(10, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.35)';
-      c.fillText('WASD · J napad · Space roll · E kava · P pauza · M zvuk', view.w / 2, view.h - 6);
+      c.fillText('WASD · J napad (drži = nabijeni) · Space roll · E kava · P pauza · M zvuk', view.w / 2, view.h - 6);
     }
   }
   drawOverlays(c) {
