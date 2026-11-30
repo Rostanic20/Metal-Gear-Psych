@@ -838,7 +838,7 @@ class LibraryLevel {
     drawHeroHUD(c, p);
     if (this.fight && this.skinnerAlive()) {
       const ph = SKINNER_PHASE[s.phase];
-      drawBossBar(c, 'B. F. Skinner, Gospodar Kutije', ph.name, ph.color, s, [0.5]);
+      drawBossBar(c, 'B. F. Skinner, Gospodar Kutije', `Faza ${s.phase} · ${ph.name}`, ph.color, s, [0.5]);
     }
     const lp = this.leverPos, m = this.machine;
     const by = combatUiBottom() - (this.fight ? 52 : 20);

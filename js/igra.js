@@ -2335,12 +2335,14 @@ function drawBossBar(c, name, phaseName, rgb, b, thirds) {
   const sides = controlsSides();
   const room = view.w - sides.left - sides.right;
   const w = Math.min(room * 0.92, view.w * 0.84, 520), bx = sides.left + (room - w) / 2, by = combatUiBottom() - 14;
-  c.textAlign = 'left'; fitFont(c, name, w - 70, 13, FONT_SERIF); spaced(c, 0);
+  const right = (b.dmgT < 1.5 ? String(b.dmgShown) + '   ' : '') + phaseName;
+  c.font = font(10, FONT_SERIF, 'italic');
+  const rightW = c.measureText(right).width;
+  c.textAlign = 'left'; fitFont(c, name, w - rightW - 12, 13, FONT_SERIF); spaced(c, 0);
   c.fillStyle = '#e8e0d0';
   c.fillText(name, bx, by - 6);
   c.textAlign = 'right'; c.font = font(10, FONT_SERIF, 'italic'); c.fillStyle = `rgb(${rgb})`;
-  const dmgTxt = b.dmgT < 1.5 ? String(b.dmgShown) + '   ' : '';
-  c.fillText(dmgTxt + phaseName, bx + w, by - 6);
+  c.fillText(right, bx + w, by - 6);
   c.fillStyle = 'rgba(0,0,0,0.75)'; c.fillRect(bx - 1, by - 1, w + 2, 8);
   c.fillStyle = '#c9a227'; c.fillRect(bx, by, w * b.trail / b.maxHp, 6);
   c.fillStyle = '#8f1418'; c.fillRect(bx, by, w * b.hp / b.maxHp, 6);
@@ -2930,7 +2932,7 @@ class FreudLevel {
     const p = this.player, b = this.boss;
     drawHeroHUD(c, p);
     if (this.fight && b.state !== 'gone' && b.state !== 'dying') {
-      drawBossBar(c, 'Freud, Gospodar Nesvjesnog', PHASE[b.phase].name, PHASE[b.phase].color, b, [1 / 3, 2 / 3]);
+      drawBossBar(c, 'Freud, Gospodar Nesvjesnog', `Faza ${b.phase} · ${PHASE[b.phase].name}`, PHASE[b.phase].color, b, [1 / 3, 2 / 3]);
     }
     // poruka na podu / interakcija
     const near = this.msgs.find(m => Math.hypot(m.x - p.x, m.y - p.y) < 14);
