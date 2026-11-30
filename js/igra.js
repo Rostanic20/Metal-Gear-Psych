@@ -805,7 +805,8 @@ class TitleScene {
     const label = !this.hasProgress() ? 'START' : this.confirmNew ? 'SIGURNO? BRIŠE NAPREDAK' : 'NOVA IGRA';
     list.push({ label, act: 'new', danger: this.confirmNew });
     // slaže se odozdo prema gore: podnožje, uputa, gumbi
-    const footerY = view.h - 16;
+    // iznad trake za geste (Android crta stranicu i ispod nje)
+    const footerY = view.h - 16 - view.safeBottomCss / view.scale;
     const hintY = footerY - 22;
     const y0 = hintY - 22 - list.length * (bh + gap) + gap;
     list.forEach((b, i) => { b.x = view.w / 2 - bw / 2; b.y = y0 + i * (bh + gap); b.w = bw; b.h = bh; });
