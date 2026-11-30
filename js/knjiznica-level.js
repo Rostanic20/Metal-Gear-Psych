@@ -600,9 +600,9 @@ class LibraryLevel {
     shadow(c, dm.x, dm.y + 5, 8, 3);
     drawProp(c, 'DUMMY', dm.flash > 0 ? 'hit' : 'idle', dm.x, dm.y + 8);
     if (Math.hypot(p.x - dm.x, p.y - dm.y) < 90) {
-      c.font = font(7, FONT_UI, '800'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,233,168,0.85)';
+      c.font = font(8, FONT_UI, '800'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,233,168,0.85)';
       c.fillText('LUTKA ZA VJEŽBU', dm.x, dm.y - 20);
-      c.font = font(6, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.6)';
+      c.font = font(7.5, FONT_UI, '700'); c.fillStyle = 'rgba(255,255,255,0.75)';
       c.fillText(isTouch() ? 'NAPAD udara · ROLL kroz zamah' : 'J udara · Space roll kroz zamah', dm.x, dm.y + 24);
     }
   }
@@ -781,18 +781,20 @@ class LibraryLevel {
       const k = clamp(0.25 + (Math.hypot(s.x - p.x, s.y - p.y) - 120) / 400, 0.25, 0.5);
       fx += (s.x - p.x) * k; fy += (s.y - p.y) * k;
     }
+    const Z = cameraZoom(this, p, this.fight && this.skinnerAlive() ? s : null, availH);
+    const vw = view.w / Z, vh = availH / Z;
     const mw = this.w * T, mh = this.h * T;
-    let cx = fx - view.w / 2, cy = fy - availH / 2;
-    cx = mw <= view.w ? (mw - view.w) / 2 : clamp(cx, -10, mw - view.w + 10);
+    let cx = fx - vw / 2, cy = fy - vh / 2;
+    cx = mw <= vw ? (mw - vw) / 2 : clamp(cx, -10, mw - vw + 10);
     // dno smije otići iznad uputa pri dnu ekrana, inače natpis aparata stoji preko Marina
-    cy = mh <= availH ? (mh - availH) / 2 : clamp(cy, -(view.safeTop + 70), mh - availH + 50);
+    cy = mh <= vh ? (mh - vh) / 2 : clamp(cy, -(view.safeTop + 70) / Z, mh - vh + 50 / Z);
     cx = Math.round(cx + rand(-1, 1) * this.shake); cy = Math.round(cy + rand(-1, 1) * this.shake);
 
     c.fillStyle = '#07060a'; c.fillRect(0, 0, view.w, view.h);
-    c.save(); c.translate(-cx, -cy);
+    c.save(); c.scale(Z, Z); c.translate(-cx, -cy);
     c.imageSmoothingEnabled = false;
-    const x0 = Math.max(0, Math.floor(cx / T)), x1 = Math.min(this.w - 1, Math.floor((cx + view.w) / T));
-    const y0 = Math.max(0, Math.floor(cy / T)), y1 = Math.min(this.h - 1, Math.floor((cy + view.h) / T));
+    const x0 = Math.max(0, Math.floor(cx / T)), x1 = Math.min(this.w - 1, Math.floor((cx + vw) / T));
+    const y0 = Math.max(0, Math.floor(cy / T)), y1 = Math.min(this.h - 1, Math.floor((cy + view.h / Z) / T));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.drawTile(c, x, y);
     const m = this.machine;
     if (this.restT > 0) { c.fillStyle = `rgba(255,200,120,${this.restT * 0.3})`; circle(c, m.x, m.y - 10, 40); }

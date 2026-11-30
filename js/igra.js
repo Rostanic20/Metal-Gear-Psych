@@ -348,7 +348,16 @@ function resize() {
   view.safeBottomCss = parseFloat(ps.paddingBottom) || 0;
 }
 window.addEventListener('resize', resize);
+// Na mobitelu adresna traka i navigacija preglednika pojedu petinu ekrana. Fullscreen smije
+// krenuti samo odmah nakon dodira (START), a iPhone Safari ga nema pa se tamo ništa ne mijenja.
+function enterFullscreen() {
+  const el = document.documentElement;
+  if (!isTouch() || document.fullscreenElement || !el.requestFullscreen) return;
+  el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+}
 window.addEventListener('orientationchange', () => setTimeout(resize, 100));
+// safe-area (izrez kamere) preglednik javi tek malo nakon ulaska u fullscreen, pa mjeri ponovno
+document.addEventListener('fullscreenchange', () => { resize(); setTimeout(resize, 150); setTimeout(resize, 600); });
 
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault(); Sound.init();
@@ -363,6 +372,16 @@ const touchUI = () => isTouch() && document.body.classList.contains('playing');
 // Koliko logičkih jedinica pri dnu ekrana pokrivaju kontrole na dodir (gornji rub tipke KAVA/KUTIJA)
 const controlsInset = () => (touchUI() && isPortrait() ? (200 + view.safeBottomCss) / view.scale : 0);
 // U landscapeu kontrole su u donjim kutovima: traka bossa ide između njih
+// Uspravni mobitel: svijet (mapa i likovi) uvećan, HUD, dijalozi i tipke ostaju u istoj mjeri.
+// Položeno se ne uvećava jer je tada okomito najtješnje, a bossovi napadaju odozgo.
+const worldZoom = () => (isTouch() && isPortrait() ? 1.3 : 1);
+// U borbi (b = boss) kamera se odmakne do 1x koliko treba da boss i Marin stanu; promjene su glatke
+function cameraZoom(L, p, b, availH) {
+  let target = worldZoom();
+  if (b) target = clamp(Math.min(view.w / (Math.abs(b.x - p.x) + 120), availH / (Math.abs(b.y - p.y) + 150)), 1, target);
+  L.camZ = L.camZ == null ? target : L.camZ + (target - L.camZ) * 0.08;
+  return L.camZ;
+}
 const controlsSides = () => (touchUI() && !isPortrait() ? { left: 150 / view.scale, right: 210 / view.scale } : { left: 0, right: 0 });
 
 /* =====================================================================
@@ -388,7 +407,8 @@ const Toast = {
   push(text, color = '#fff', dur = 2.2) { this.list.push({ text, color, t: 0, dur }); if (this.list.length > 3) this.list.shift(); },
   update(dt) { this.list.forEach(m => (m.t += dt)); this.list = this.list.filter(m => m.t < m.dur); },
   draw(c) {
-    let y = view.safeTop + 62;
+    // ispod HUD-a borbenih levela (zadnji redak, naziv oružja, je na safeTop + 60)
+    let y = view.safeTop + 80;
     c.font = font(12, FONT_UI, '700');
     c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const m of this.list) {
@@ -809,6 +829,7 @@ class TitleScene {
       return;
     }
     Sound.play('checkpoint');
+    enterFullscreen();
     if (act === 'new') {
       Save.reset();
       shownRadio.clear();
@@ -1537,20 +1558,22 @@ class Level1 {
   draw(c) {
     const p = this.player;
     const availH = view.h - controlsInset();
+    // kamera radi u jedinicama svijeta: vidljivi dio je ekran podijeljen uvećanjem
+    const Z = worldZoom(), vw = view.w / Z, vh = availH / Z;
     const mw = this.w * T, mh = this.h * T;
-    let cx = p.x - view.w / 2, cy = p.y - availH / 2;
-    cx = mw <= view.w ? (mw - view.w) / 2 : clamp(cx, -10, mw - view.w + 10);
+    let cx = p.x - vw / 2, cy = p.y - vh / 2;
+    cx = mw <= vw ? (mw - vw) / 2 : clamp(cx, -10, mw - vw + 10);
     // gornji rub smije sići ispod HUD-a (s oznakom "U KUTIJI"), inače on prekrije Marina u gornjim sobama
-    cy = mh <= availH ? (mh - availH) / 2 : clamp(cy, -(view.safeTop + 70), mh - availH + 10);
+    cy = mh <= vh ? (mh - vh) / 2 : clamp(cy, -(view.safeTop + 70) / Z, mh - vh + 10);
     // kamera na cijelim pikselima i bez zaglađivanja, inače pixel art bježi i pojavljuju se šavovi
     cx = Math.round(cx); cy = Math.round(cy);
 
     c.fillStyle = '#07080c'; c.fillRect(0, 0, view.w, view.h);
-    c.save(); c.translate(-cx, -cy);
+    c.save(); c.scale(Z, Z); c.translate(-cx, -cy);
     c.imageSmoothingEnabled = false;
 
-    const x0 = Math.max(0, Math.floor(cx / T)), x1 = Math.min(this.w - 1, Math.floor((cx + view.w) / T));
-    const y0 = Math.max(0, Math.floor(cy / T)), y1 = Math.min(this.h - 1, Math.floor((cy + view.h) / T));
+    const x0 = Math.max(0, Math.floor(cx / T)), x1 = Math.min(this.w - 1, Math.floor((cx + vw) / T));
+    const y0 = Math.max(0, Math.floor(cy / T)), y1 = Math.min(this.h - 1, Math.floor((cy + view.h / Z) / T));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.drawTile(c, x, y, this.grid[y][x]);
 
     c.font = font(8, FONT_MONO, '700'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,0.13)';
@@ -1633,7 +1656,7 @@ class Level1 {
     c.restore();
 
     // vinjeta i uzbuna
-    const sx = p.x - cx, sy = p.y - cy;
+    const sx = (p.x - cx) * Z, sy = (p.y - cy) * Z;
     const vg = c.createRadialGradient(sx, sy, 60, sx, sy, Math.max(view.w, view.h) * 0.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
     c.fillStyle = vg; c.fillRect(0, 0, view.w, view.h);
@@ -2743,10 +2766,11 @@ class FreudLevel {
     } else if (this.klara.freed) {
       fx = (p.x + this.klara.x) / 2; fy = (p.y + this.klara.y) / 2;
     }
-    const cx = Math.round(fx - view.w / 2 + rand(-1, 1) * this.shake), cy = Math.round(fy - availH / 2 + rand(-1, 1) * this.shake);
+    const Z = cameraZoom(this, p, this.fight && this.bossAlive() ? b : null, availH);
+    const cx = Math.round(fx - view.w / Z / 2 + rand(-1, 1) * this.shake), cy = Math.round(fy - availH / Z / 2 + rand(-1, 1) * this.shake);
 
     c.fillStyle = '#050407'; c.fillRect(0, 0, view.w, view.h);
-    c.save(); c.translate(-cx, -cy);
+    c.save(); c.scale(Z, Z); c.translate(-cx, -cy);
     c.imageSmoothingEnabled = false;
     this.drawArena(c);
     for (const h of this.hazards) drawHazard(c, h);
