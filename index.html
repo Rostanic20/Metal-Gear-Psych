@@ -109,7 +109,7 @@ const CONFIG = {
 
   // Radio pozivi. "kada" određuje trenutak:
   // start | skripta1..skripta4 | uhvacen (prvi put kad te uhvate) | boss (ulazak u Level 2)
-  // dugaKosa: true crta portret s dugom kosom
+  // dugaKosa: true crta portret s dugom kosom, kosa: '#rrggbb' zadaje boju kose (inače ovisi o imenu)
   radioPozivi: [
     { kada: 'start', ime: 'Robert',
       tekst: 'Marine, Robert ovdje, čuješ li me? Ispit iz psihoanalize počinje za deset minuta, a tvoje skripte su razbacane po cijelom faksu. Skupi sve četiri, a da te asistenti ne vide. Ako zagusti, pritisni E i uvuci se u kartonsku kutiju. Nitko nikad ne sumnja u kutiju. I čudno, Klara se od jutra ne javlja...' },
@@ -121,7 +121,7 @@ const CONFIG = {
       tekst: 'Sine, jesi li jeo? Ne zovem zbog skripti, nego da ti čestitam rođendan! I obuci se toplije, na tom faksu je uvijek propuh.' },
     { kada: 'skripta4', ime: 'Marko',
       tekst: 'Imaš sve četiri! Dvorana za ispit je gore desno. Kažu da danas ispituje osobno... ne, ne smijem reći tko. Samo ponesi kavu. Puno kave.' },
-    { kada: 'skripta4', ime: 'Klara', dugaKosa: true,
+    { kada: 'skripta4', ime: 'Klara', dugaKosa: true, kosa: '#5e3b22',
       tekst: 'Marine?! Konačno! Freud me zaključao u dvoranu za ispit i posjeo na svoj kauč. Kaže da je moja analiza tek počela i da traje sedam godina. Dođi po mene, molim te!' },
     { kada: 'uhvacen', ime: 'Robert',
       tekst: 'Uhvatili su te? Sreća da su te samo upisali na popis prisutnih. Vraćaš se na zadnji checkpoint. Ovaj put manje samopouzdanja, više kartona.' },
@@ -632,12 +632,12 @@ function radio(kada) {
 }
 
 // Jednostavan portret generiran iz imena (uvijek isti za isto ime)
-function drawPortrait(c, x, y, s, name, talking, t, longHair = false) {
-  const h = hashStr(name);
+function drawPortrait(c, x, y, s, name, talking, t, look = {}) {
+  const h = hashStr(name), longHair = !!look.dugaKosa;
   const skins = ['#f1c7a5', '#e0ac85', '#c68863', '#9a6541', '#f5d6c0'];
   const hairs = ['#2b1d14', '#5a3a22', '#c9a14a', '#151515', '#a33b2a', '#7d7d7d', '#e2dccf'];
   const shirts = ['#3c6e91', '#8e3b46', '#4b7f52', '#6c4f8f', '#b07a2a'];
-  const skin = skins[h % skins.length], hair = hairs[(h >>> 4) % hairs.length], shirt = shirts[(h >>> 8) % shirts.length];
+  const skin = skins[h % skins.length], hair = look.kosa || hairs[(h >>> 4) % hairs.length], shirt = shirts[(h >>> 8) % shirts.length];
   const style = longHair ? 1 : (h >>> 12) % 4, glasses = !longHair && ((h >>> 15) & 3) === 0;
   c.save();
   rrect(c, x, y, s, s, 4); c.clip();
@@ -717,7 +717,7 @@ const Dialog = {
       c.restore(); return;
     }
     const talking = this.shown < d.tekst.length;
-    drawPortrait(c, x + pad, y + pad + 14, ps, d.ime, talking, this.t, !!d.dugaKosa);
+    drawPortrait(c, x + pad, y + pad + 14, ps, d.ime, talking, this.t, d);
     c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     c.font = font(9.5, FONT_MONO, '700');
     c.fillStyle = Math.floor(this.t * 2) % 2 ? '#3ddc84' : '#1f7a4a';
@@ -749,40 +749,181 @@ function shadow(c, x, y, rx, ry) {
   c.beginPath(); c.ellipse(x, y + 3, rx, ry, 0, 0, TAU); c.fill();
 }
 
-function drawStudent(c, x, y, face, o = {}) {
-  shadow(c, x, y, 8, 5);
-  c.save(); c.translate(x, y); c.rotate(face);
-  if (o.roll) c.scale(0.7, 1.15);
-  if (o.alpha != null) c.globalAlpha = o.alpha;
-  c.fillStyle = '#7a3b2e'; rrect(c, -10, -5, 5, 10, 2); c.fill();           // ruksak
-  c.fillStyle = o.flash ? '#ffffff' : '#2f6b4f'; circle(c, 0, 0, 7);         // hoodica
-  c.fillStyle = o.flash ? '#ffdddd' : '#245740';
-  circle(c, 2.5, -6, 2.6); circle(c, 2.5, 6, 2.6);                            // ruke
-  if (o.weapon) {                                                             // smotana skripta
-    c.save(); c.rotate(o.weaponAng || 0);
-    c.fillStyle = '#f2ecd9'; rrect(c, 3, 4, 15, 3.4, 1.5); c.fill();
-    c.fillStyle = '#c9bfa0'; c.fillRect(14, 4, 1, 3.4);
-    c.restore();
-  }
-  c.fillStyle = '#e9c19c'; circle(c, 1.5, 0, 4.3);                            // glava
-  c.fillStyle = '#3a2618';
-  c.beginPath(); c.arc(1.5, 0, 4.6, Math.PI * 0.55, Math.PI * 1.45); c.fill(); // kosa
-  c.restore();
-}
+/* --- Pixel-art spriteovi ---
+   Lik je tekstualni grid 16x24: jedno slovo = jedna uloga boje iz palete lika, '.' = prozirno.
+   Glava i tijelo (18 redaka) crtaju se po liku i smjeru; noge (6 redaka) su zajedničke svima,
+   a paleta odlučuje jesu li traperice, hlače odijela ili gola koža. Desno je zrcalo lijevog.
+   Uloge: I obrub kose, h kosa, H sjena kose, s koža, S sjena kože, o obrub kože, e oči,
+   c odjeća, C sjena odjeće, k obrub odjeće, x/X dodatak (ruksak, kravata, mašna),
+   p/P/q hlače ili noge, b/B obuća, w košulja, y papir, g naočale. */
+const SPR_W = 16, SPR_H = 24;
+const SPRITE_UPPER = {
+  marin: {
+    down: [
+      '.....IIIIII.....', '....IhhhhhhI....', '...IHhHhhHhHI...', '...osssssssso...',
+      '...osssssssso...', '...ossessesso...', '...osSssssSso...', '....oSssssSo....',
+      '.....oSSSSo.....', '...kccCCCCcck...', '..kcccxccxccck..', '..kcCcxccxcCck..',
+      '..kcCccccccCck..', '..kcCccccccCck..', '..osCccccccCso..', '..ookCCCCCCkoo..',
+      '....kppppppk....', '....qppPPppq....',
+    ],
+    up: [
+      '.....IIIIII.....', '....IhhhhhhI....', '...IhhhHhhhhI...', '...IhhHhhhHhI...',
+      '...IhHhhhhhHI...', '...IHhhhhhhHI...', '...oIHhhhhHIo...', '....oIHHHHIo....',
+      '.....oSSSSo.....', '...kcxxxxxxck...', '..kcxXXXXXXxck..', '..kcxXxxxxXxck..',
+      '..kcxXxxxxXxck..', '..kcxXXXXXXxck..', '..oscxxxxxxcso..', '..ookCCCCCCkoo..',
+      '....kppppppk....', '....qppPPppq....',
+    ],
+    left: [
+      '......IIIII.....', '.....IhhhhhI....', '....IHhhHhhHI...', '....sssshhhHI...',
+      '....sssssshHI...', '...oesssssShI...', '...ossssSShHI...', '....osssSSHo....',
+      '.....oSSSo......', '....kcccckxx....', '...kccccckxXx...', '...kcCcccCkXXx..',
+      '...kcCcccCkXXx..', '...kcCsscCkxxx..', '...kcossoCkxx...', '....kCooCCkk....',
+      '.....kppppk.....', '.....qpPPpq.....',
+    ],
+  },
+  prof: {
+    down: [
+      '.....IIIIII.....', '....IhhhhhhI....', '...IhhhhhhhhI...', '...HhhhhhhhhH...',
+      '...HssssssssH...', '...osggssggso...', '...osssssssso...', '....oSssssSo....',
+      '.....oSSSSo.....', '...kcwwxxwwck...', '..kccwwxxwwcck..', '..kcCcwxxwcCck..',
+      '..kcCccxxccCck..', '..kcCcccccyyyk..', '..osCccccCyyyo..', '..ookCCCCCyyoo..',
+      '....kppppppk....', '....qppPPppq....',
+    ],
+    up: [
+      '.....IIIIII.....', '....IhhhhhhI....', '...IhhhHhhhhI...', '...IhhHhhhHhI...',
+      '...IhHhhhhhHI...', '...IHhhhhhhHI...', '...oIHhhhhHIo...', '....oIHHHHIo....',
+      '.....oSSSSo.....', '...kcccccccck...', '..kcccccccccck..', '..kcCccCCccCck..',
+      '..kcCccccccCck..', '..kcCccccccCck..', '..osCccccccCso..', '..ookCCCCCCkoo..',
+      '....kppppppk....', '....qppPPppq....',
+    ],
+    left: [
+      '......IIIII.....', '.....IhhhhhI....', '....IhhhhhhhI...', '....shhhhhhHI...',
+      '....ssshhhhHI...', '...ogssshhHHI...', '...osssssHHHI...', '....osssSSHo....',
+      '.....oSSSo......', '....kwcccck.....', '...kwxcccCk.....', '..yykxcccCk.....',
+      '..yysccccCk.....', '..yykcccCCk.....', '...kcccCCCk.....', '....kCCCCk......',
+      '.....kppppk.....', '.....qpPPpq.....',
+    ],
+  },
+  klara: {
+    down: [
+      '.....IIIIII.....', '....IhhhhhhI....', '...IhhhhHhhhI...', '...IhHhhhhhhI...',
+      '..IhHssssssHhI..', '..IhssessesshI..', '..IhsSssssSshI..', '..IhhoSssSohhI..',
+      '..IhhhoSSohhhI..', '..IhkcccccckhI..', '..IkcccxxccckI..', '..okcCccccCcko..',
+      '..oscCccccCcso..', '..oskcccccckso..', '...kcCccccCck...', '...kcCccccCck...',
+      '..kcCCccccCCck..', '..kkkkkkkkkkkk..',
+    ],
+    up: [
+      '.....IIIIII.....', '....IhhhhhhI....', '...IhhhHhhhhI...', '...IhhHhhhHhI...',
+      '..IhhHhhhhHhhI..', '..IhHhhhhhhHhI..', '..IhHhhhhhhHhI..', '..IhHhhhhhhHhI..',
+      '..IhhHhhhhHhhI..', '..IkhHhhhhHhkI..', '..IkchHhhHhckI..', '..okcIhhhhIcko..',
+      '..osccIhhIccso..', '..oskccIIcckso..', '...kcCccccCck...', '...kcCccccCck...',
+      '..kcCCccccCCck..', '..kkkkkkkkkkkk..',
+    ],
+    left: [
+      '......IIIII.....', '.....IhhhhhI....', '....IhhhHhhhI...', '....IHhhhHhhhI..',
+      '....ssHhhhhHhI..', '...oesshhhhHhI..', '...ossssShhHhI..', '....osssShhHhI..',
+      '.....oSSohhHhI..', '....kccckhHhI...', '...kccccckHhI...', '...kcCcccCkhI...',
+      '...kcCsscCk.....', '...kcosscCk.....', '...kcCcccCk.....', '...kcCcccCCk....',
+      '..kcCCcccCCk....', '..kkkkkkkkkk....',
+    ],
+  },
+};
+// noge: [stoji, korak A, korak B]; sprijeda je B zrcalo od A
+const SPRITE_LEGS = {
+  front: [
+    ['....qppqqppq....', '....qppqqppq....', '....qPpqqpPq....', '....qPpqqpPq....', '....BbbBBbbB....', '...BbbbBBbbbB...'],
+    ['....qppqqppq....', '....qPpqqppq....', '....BbbBqpPq....', '...BbbbBqpPq....', '........BbbB....', '........BbbbB...'],
+  ],
+  side: [
+    ['.....qppPq......', '.....qppPq......', '.....qpPPq......', '.....qpPPq......', '....BbbbBB......', '...BbbbbBB......'],
+    ['....qppqPq......', '...qppq.qPq.....', '..qPpq...qPq....', '.BbbB.....qPq...', 'BbbbB.....BbbB..', '..........BbbbB.'],
+    ['.....qpPq.......', '....qppqPq......', '....qPq.qPq.....', '...qPq...qPq....', '..BbbB...BbbB...', '.BbbbB..BbbbB...'],
+  ],
+};
+SPRITE_LEGS.front.push(SPRITE_LEGS.front[1].map(r => [...r].reverse().join('')));
 
-function drawGirl(c, x, y, face, o = {}) {
-  shadow(c, x, y, 8, 5);
-  c.save(); c.translate(x, y); c.rotate(face);
-  c.fillStyle = '#5a2e1a';                                                    // rep
-  c.beginPath(); c.ellipse(-7, 0, 4, 2.6, 0, 0, TAU); c.fill();
-  c.fillStyle = '#9c3f6e'; circle(c, 0, 0, 7);                                // haljina
-  c.fillStyle = '#e9c19c';
-  const wave = o.wave ? Math.sin(o.wave * 14) * 2 : 0;
-  circle(c, 3 + (o.wave ? 3 : 0), -6.5 - wave, 2.3); circle(c, 3 + (o.wave ? 3 : 0), 6.5 + wave, 2.3); // ruke
-  c.fillStyle = '#e9c19c'; circle(c, 1.5, 0, 4.3);                            // glava
-  c.fillStyle = '#5a2e1a';
-  c.beginPath(); c.arc(1.5, 0, 4.9, Math.PI * 0.42, Math.PI * 1.58); c.fill();  // duga kosa
-  c.fillStyle = '#ff8fb8'; circle(c, -2.5, -2.5, 1.3);                        // ukosnica
+const hexRgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+// tamniji ton s blagim pomakom prema plavom: sjene u pixel artu nisu samo crnje od boje
+function shade(hex, f) {
+  const [r, g, b] = hexRgb(hex);
+  return [Math.round(r * f * 0.92), Math.round(g * f * 0.97), Math.min(255, Math.round(b * f * 1.05 + 6))];
+}
+function makePalette(o) {
+  const pal = {
+    I: shade(o.hair, 0.5), h: o.bald ? hexRgb(o.skin) : hexRgb(o.hair), H: o.bald ? hexRgb(o.hair) : shade(o.hair, 0.78),
+    s: hexRgb(o.skin), S: shade(o.skin, 0.84), o: shade(o.skin, 0.45), e: [34, 24, 24],
+    c: hexRgb(o.cloth), C: shade(o.cloth, 0.74), k: shade(o.cloth, 0.42),
+    x: hexRgb(o.accent), X: shade(o.accent, 0.7),
+    p: hexRgb(o.pants), P: shade(o.pants, 0.8), q: shade(o.pants, 0.5),
+    b: hexRgb(o.shoes), B: shade(o.shoes, 0.6),
+    w: [240, 237, 228], y: [217, 207, 174], g: [26, 26, 30],
+  };
+  return pal;
+}
+function gridToCanvas(rows, pal, white) {
+  const cv = document.createElement('canvas');
+  cv.width = SPR_W; cv.height = rows.length;
+  const g = cv.getContext('2d'), img = g.createImageData(SPR_W, rows.length);
+  rows.forEach((row, y) => {
+    if (row.length !== SPR_W) console.warn(`sprite: red ${y} ima ${row.length} znakova: "${row}"`);
+    for (let x = 0; x < SPR_W; x++) {
+      const ch = row[x];
+      if (!ch || ch === '.') continue;
+      const col = white ? [255, 255, 255] : pal[ch];
+      if (!col) { console.warn(`sprite: nema boje za "${ch}"`); continue; }
+      img.data.set([col[0], col[1], col[2], 255], (y * SPR_W + x) * 4);
+    }
+  });
+  g.putImageData(img, 0, 0);
+  return cv;
+}
+function mirrorCanvas(src) {
+  const cv = document.createElement('canvas');
+  cv.width = src.width; cv.height = src.height;
+  const g = cv.getContext('2d');
+  g.translate(src.width, 0); g.scale(-1, 1); g.drawImage(src, 0, 0);
+  return cv;
+}
+function buildSpriteSet(kind, pal) {
+  const build = white => {
+    const set = {};
+    for (const dir of ['down', 'up', 'left']) {
+      const legs = dir === 'left' ? SPRITE_LEGS.side : SPRITE_LEGS.front;
+      set[dir] = legs.map(l => gridToCanvas([...SPRITE_UPPER[kind][dir], ...l], pal, white));
+    }
+    set.right = set.left.map(mirrorCanvas);
+    return set;
+  };
+  return { normal: build(false), flash: build(true) };
+}
+const SPR = { marin: null, klara: null, prof: [] };
+function buildSprites() {
+  SPR.marin = buildSpriteSet('marin', makePalette({ hair: '#3b2618', skin: '#e9c19c', cloth: '#3f8a5c', pants: '#4e6496', shoes: '#5a3e30', accent: '#8a4632' }));
+  SPR.klara = buildSpriteSet('klara', makePalette({ hair: '#5e3b22', skin: '#f0c8a8', cloth: '#b04a7a', pants: '#f0c8a8', shoes: '#d9557f', accent: '#ff9fc4' }));
+  SPR.prof = GUARD_LOOK.map(l => buildSpriteSet('prof', makePalette({ hair: l.hair, skin: l.skin, cloth: l.color, pants: '#3a3f4a', shoes: '#1f1f24', accent: '#8a2a2a', bald: l.bald })));
+}
+function dirFromAngle(a) {
+  const d = ((a % TAU) + TAU) % TAU;
+  if (d < Math.PI / 4 || d >= 7 * Math.PI / 4) return 'right';
+  if (d < 3 * Math.PI / 4) return 'down';
+  if (d < 5 * Math.PI / 4) return 'left';
+  return 'up';
+}
+const walkFrame = (t, moving) => (moving ? [1, 0, 2, 0][Math.floor(t / 0.12) % 4] : 0);
+// (x, y) je središte tijela za koliziju; stopala su 4 px ispod njega
+function drawCharacter(c, set, x, y, face, o = {}) {
+  shadow(c, x, y + 1, 7, 3);
+  const img = (o.flash ? set.flash : set.normal)[dirFromAngle(face)][o.frame || 0];
+  c.save();
+  c.imageSmoothingEnabled = false;
+  if (o.alpha != null) c.globalAlpha = o.alpha;
+  if (o.squash) {
+    c.translate(Math.round(x), Math.round(y + 4));
+    c.scale(1.15, 0.72);
+    c.drawImage(img, -SPR_W / 2, -SPR_H + 1);
+  } else {
+    c.drawImage(img, Math.round(x - SPR_W / 2), Math.round(y + 4 - SPR_H + 1));
+  }
   c.restore();
 }
 
@@ -802,23 +943,6 @@ function drawBox(c, x, y, wob) {
   c.fillStyle = '#8c643c'; c.fillRect(-9, -1, 18, 2);
   c.fillStyle = '#d9c49a'; c.fillRect(-2, -9, 4, 18);
   c.strokeStyle = '#6e4d2c'; c.lineWidth = 1; c.strokeRect(-9, -9, 18, 18);
-  c.restore();
-}
-
-function drawProf(c, g) {
-  shadow(c, g.x, g.y, 8, 5);
-  c.save(); c.translate(g.x, g.y); c.rotate(g.face);
-  c.fillStyle = g.color; circle(c, 0, 0, 7.5);                     // sako
-  c.fillStyle = '#f0ede4';
-  c.beginPath(); c.moveTo(7, 0); c.lineTo(2, -2.5); c.lineTo(2, 2.5); c.closePath(); c.fill(); // košulja
-  c.fillStyle = g.color; circle(c, 2, -6.5, 2.6); circle(c, 2, 6.5, 2.6);
-  c.fillStyle = '#d9cfae'; c.fillRect(4, 5, 5, 6);                 // bilježnica
-  c.fillStyle = g.skin; circle(c, 1, 0, 4.6);                      // glava
-  c.fillStyle = g.hair;
-  c.beginPath(); c.arc(1, 0, 4.8, Math.PI * (g.bald ? 0.75 : 0.55), Math.PI * (g.bald ? 1.25 : 1.45)); c.fill();
-  c.strokeStyle = '#111'; c.lineWidth = 0.8;
-  c.beginPath(); c.arc(4.6, -1.8, 1.3, 0, TAU); c.stroke();        // naočale
-  c.beginPath(); c.arc(4.6, 1.8, 1.3, 0, TAU); c.stroke();
   c.restore();
 }
 
@@ -1058,7 +1182,7 @@ class EndingScene {
     spaced(c, 0);
     const titleH = titleLines.length * tSize * 1.15;
 
-    const coupleH = 38;
+    const coupleH = 64;
     let bodySize = 13, lines, lh;
     for (; ; bodySize -= 0.5) {
       c.font = font(bodySize, FONT_UI, '500');
@@ -1078,11 +1202,11 @@ class EndingScene {
     });
 
     // Marin i Klara, jedno do drugoga, srce između
-    const cy2 = y0 + titleH + coupleH / 2 + 4;
-    c.save(); c.translate(view.w / 2, cy2); c.scale(1.8, 1.8);
-    drawStudent(c, -10, 0, 0);
-    drawGirl(c, 10, 0, Math.PI, { wave: this.t });
-    drawHeart(c, 0, -10 - Math.abs(Math.sin(this.t * 3)) * 2, 3.2, '#ff5c8a');
+    // sprite seže 19 px iznad i 4 px ispod točke (x, y); cijeli broj skale drži piksele oštrima
+    c.save(); c.translate(Math.round(view.w / 2), Math.round(y0 + titleH + 52)); c.scale(2, 2);
+    drawCharacter(c, SPR.marin, -9, 0, 0);
+    drawCharacter(c, SPR.klara, 9, 0, Math.PI);
+    drawHeart(c, 0, -22 - Math.abs(Math.sin(this.t * 3)) * 2, 2.6, '#ff5c8a');
     c.restore();
 
     let y = y0 + titleH + coupleH + 12 + bodySize;
@@ -1294,9 +1418,9 @@ class Level1 {
     this.guards = GUARDS1.map((def, i) => {
       const [tx, ty, wait] = def.route[0];
       const next = def.route[1] || def.route[0];
-      const look = GUARD_LOOK[i % GUARD_LOOK.length];
+      const lookIdx = i % GUARD_LOOK.length;
       return {
-        name: names[i % names.length], ...look,
+        name: names[i % names.length], lookIdx, moving: false, anim: 0,
         x: (tx + 0.5) * T, y: (ty + 0.5) * T, route: def.route, look: def.look, speedMul: def.speed || 1,
         wi: 0, path: null, waiting: true, waitT: wait != null ? wait : 0.4, lookT: 0,
         face: def.look ? def.look[0] : Math.atan2(next[1] - ty, next[0] - tx) || 0,
@@ -1519,7 +1643,12 @@ class Level1 {
 
     this.arrowT -= dt;
     if (this.arrowT <= 0) { this.arrowT = 0.4; this.updateArrow(); }
-    for (const g of this.guards) this.updateGuard(g, dt);
+    for (const g of this.guards) {
+      const ox = g.x, oy = g.y;
+      this.updateGuard(g, dt);
+      g.moving = g.x !== ox || g.y !== oy;
+      if (g.moving) g.anim += dt;
+    }
     for (const n of this.noises) n.t += dt;
     this.noises = this.noises.filter(n => n.t < 0.6);
   }
@@ -1638,11 +1767,16 @@ class Level1 {
       if (g.x < cx - 150 || g.x > cx + view.w + 150 || g.y < cy - 150 || g.y > cy + view.h + 150) continue;
       this.drawCone(c, g);
     }
-    for (const g of this.guards) drawProf(c, g);
-
-    // igrač
-    if (p.boxed) drawBox(c, p.x, p.y, p.moving ? Math.sin(p.anim * 14) * 0.08 : 0);
-    else drawStudent(c, p.x, p.y, p.face, { roll: p.rollT > 0 });
+    // likovi po dubini: tko je niže na ekranu, crta se ispred
+    const actors = this.guards.map(g => ({ y: g.y, draw: () => drawCharacter(c, SPR.prof[g.lookIdx], g.x, g.y, g.face, { frame: walkFrame(g.anim, g.moving) }) }));
+    actors.push({
+      y: p.y,
+      draw: () => {
+        if (p.boxed) drawBox(c, p.x, p.y, p.moving ? Math.sin(p.anim * 14) * 0.08 : 0);
+        else drawCharacter(c, SPR.marin, p.x, p.y, p.face, { frame: walkFrame(p.anim, p.moving), squash: p.rollT > 0 });
+      },
+    });
+    actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
 
     // strelica prema cilju
     if (this.arrow !== null) {
@@ -1669,13 +1803,13 @@ class Level1 {
         if (!alerted && g.meter > 0.15) {
           // prsten oko upitnika = koliko je blizu uzbune
           c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3;
-          c.beginPath(); c.arc(g.x, g.y - 18, 9, 0, TAU); c.stroke();
+          c.beginPath(); c.arc(g.x, g.y - 30, 9, 0, TAU); c.stroke();
           c.strokeStyle = g.meter > 0.66 ? '#ff6b3d' : '#ffd23f'; c.lineWidth = 2;
-          c.beginPath(); c.arc(g.x, g.y - 18, 9, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, g.meter)); c.stroke();
+          c.beginPath(); c.arc(g.x, g.y - 30, 9, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, g.meter)); c.stroke();
         }
         c.font = font(16, FONT_UI, '900'); c.textAlign = 'center';
-        c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(mark, g.x, g.y - 12 - bounce);
-        c.fillStyle = col; c.fillText(mark, g.x, g.y - 12 - bounce);
+        c.lineWidth = 3; c.strokeStyle = '#000'; c.strokeText(mark, g.x, g.y - 24 - bounce);
+        c.fillStyle = col; c.fillText(mark, g.x, g.y - 24 - bounce);
       }
     }
     c.restore();
@@ -1923,7 +2057,7 @@ class Level2 {
       x: this.spawn.x, y: this.spawn.y, r: 8, face: -Math.PI / 2, kvx: 0, kvy: 0,
       hp: TUNING.igracHP, maxHp: TUNING.igracHP, st: TUNING.igracStamina, maxSt: TUNING.igracStamina, stDelay: 0,
       state: 'idle', t: 0, invuln: 0, flasks: TUNING.kavaPunjenja, atkDir: 0, atkHit: false, rollDir: 0,
-      buffer: null, bufferT: 0, healed: false,
+      buffer: null, bufferT: 0, healed: false, walking: false, walkT: 0,
     };
     // lutka za vježbu u predvorju: prima udarce i povremeno "zamahne" bez štete da se uvježba roll
     this.dummy = { x: 0, y: 318, r: 10, flash: 0, cd: 1.5 };
@@ -1937,7 +2071,7 @@ class Level2 {
     this.hazards = []; this.projs = []; this.parts = new Particles(); this.floats = [];
     this.shake = 0; this.slowT = 0; this.hitStop = 0; this.banner = null; this.victory = null; this.leaving = false; this.restT = 0;
     // Klara sjedi zarobljena na Freudovu kauču dok boss ne padne
-    this.klara = { x: -8, y: -this.R + 24, face: Math.PI / 2, freed: false, t: 0, shoutT: 15, lowHpSaid: false, pending: null };
+    this.klara = { x: -8, y: -this.R + 24, face: Math.PI / 2, freed: false, walking: false, t: 0, shoutT: 15, lowHpSaid: false, pending: null };
   }
   klaraSay(key) {
     const v = (CONFIG.klaraPovici || {})[key];
@@ -1957,7 +2091,8 @@ class Level2 {
         k.t += dt;
         const dx = p.x - k.x, dy = p.y - k.y, d = Math.hypot(dx, dy);
         k.face = Math.atan2(dy, dx);
-        if (d > 20) { const s = Math.min(d - 20, 75 * dt); k.x += dx / d * s; k.y += dy / d * s; }
+        k.walking = d > 20;
+        if (k.walking) { const s = Math.min(d - 20, 75 * dt); k.x += dx / d * s; k.y += dy / d * s; }
         else if (Math.random() < 3 * dt) this.addFloat((k.x + p.x) / 2 + rand(-6, 6), (k.y + p.y) / 2 - 12, '♥', '#ff5c8a', 13);
       }
       return;
@@ -2020,6 +2155,7 @@ class Level2 {
     p.bufferT -= dt; if (p.bufferT <= 0) p.buffer = null;
     p.invuln = Math.max(0, p.invuln - dt);
     p.t += dt;
+    p.walking = false;
 
     if (p.state === 'idle' || p.state === 'drink') {
       if (p.stDelay > 0) p.stDelay -= dt;
@@ -2053,7 +2189,7 @@ class Level2 {
         }
         const sp = TUNING.igracBrzinaBorba;
         p.x += mv.x * sp * dt; p.y += mv.y * sp * dt;
-        if (mv.m > 0.1) p.face = Math.atan2(mv.y, mv.x);
+        if (mv.m > 0.1) { p.face = Math.atan2(mv.y, mv.x); p.walking = true; p.walkT += dt; }
         break;
       }
       case 'attack': {
@@ -2408,22 +2544,13 @@ class Level2 {
       c.fillStyle = '#1d3d66'; c.font = font(9, FONT_UI, '900'); c.textAlign = 'center'; c.fillText('?', pr.x, pr.y + 3);
     }
     if (!this.fight) this.drawDummy(c);
-    if (this.klara.freed) drawGirl(c, this.klara.x, this.klara.y, this.klara.face, { wave: this.klara.t });
-    if (b.state !== 'gone') this.drawBoss(c, b);
-    if (p.state !== 'dead' || this.deadT < 0.4) {
-      const blink = p.invuln > 0 && p.state !== 'hurt' && Math.floor(this.time * 20) % 2 === 0;
-      let wAng = 0.6;
-      if (p.state === 'attack') wAng = p.t < 0.1 ? -1.3 : p.t < 0.2 ? lerp(-1.3, 1.4, (p.t - 0.1) / 0.1) : 1.4;
-      drawStudent(c, p.x, p.y, p.face, { roll: p.state === 'roll', flash: p.state === 'hurt' && p.t < 0.1, alpha: blink ? 0.4 : 1, weapon: p.state !== 'drink', weaponAng: wAng });
-      if (p.state === 'attack' && p.t >= 0.1 && p.t < 0.22) {
-        c.strokeStyle = `rgba(255,255,255,${0.8 - (p.t - 0.1) * 5})`; c.lineWidth = 3;
-        c.beginPath(); c.arc(p.x, p.y, TUNING.napadDomet, p.atkDir - 1.1, p.atkDir + 1.1); c.stroke();
-      }
-      if (p.state === 'drink') {
-        c.fillStyle = '#f4efe0'; c.fillRect(p.x - 3, p.y - 16, 6, 7);
-        c.fillStyle = '#6b3e1f'; c.fillRect(p.x - 3, p.y - 16, 6, 2);
-      }
-    }
+    const k = this.klara;
+    if (k.freed) drawCharacter(c, SPR.klara, k.x, k.y, k.face, { frame: walkFrame(k.t, k.walking) });
+    // Freud i Marin po dubini, kao likovi u Levelu 1
+    const bossBehind = b.y <= p.y;
+    if (b.state !== 'gone' && bossBehind) this.drawBoss(c, b);
+    if (p.state !== 'dead' || this.deadT < 0.4) this.drawPlayer(c);
+    if (b.state !== 'gone' && !bossBehind) this.drawBoss(c, b);
     this.parts.draw(c);
     for (const f of this.floats) {
       c.globalAlpha = clamp(1.1 - f.t, 0, 1);
@@ -2440,6 +2567,30 @@ class Level2 {
 
     this.drawHUD(c);
     this.drawOverlays(c);
+  }
+  drawPlayer(c) {
+    const p = this.player;
+    const blink = p.invuln > 0 && p.state !== 'hurt' && Math.floor(this.time * 20) % 2 === 0;
+    drawCharacter(c, SPR.marin, p.x, p.y, p.face, {
+      frame: walkFrame(p.walkT, p.walking), squash: p.state === 'roll',
+      flash: p.state === 'hurt' && p.t < 0.1, alpha: blink ? 0.4 : 1,
+    });
+    if (p.state === 'attack') {
+      // smotana skripta zamahne iz ruke
+      const off = p.t < 0.1 ? -1.3 : p.t < 0.2 ? lerp(-1.3, 1.4, (p.t - 0.1) / 0.1) : 1.4;
+      const a = p.atkDir + off, hx = p.x + Math.cos(p.atkDir) * 4, hy = p.y - 6 + Math.sin(p.atkDir) * 3;
+      c.strokeStyle = '#f2ecd9'; c.lineWidth = 3; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.cos(a) * 13, hy + Math.sin(a) * 13); c.stroke();
+      c.lineCap = 'butt';
+      if (p.t >= 0.1 && p.t < 0.22) {
+        c.strokeStyle = `rgba(255,255,255,${0.8 - (p.t - 0.1) * 5})`; c.lineWidth = 3;
+        c.beginPath(); c.arc(p.x, p.y, TUNING.napadDomet, p.atkDir - 1.1, p.atkDir + 1.1); c.stroke();
+      }
+    }
+    if (p.state === 'drink') {
+      c.fillStyle = '#f4efe0'; c.fillRect(p.x + 3, p.y - 10, 5, 6);
+      c.fillStyle = '#6b3e1f'; c.fillRect(p.x + 3, p.y - 10, 5, 2);
+    }
   }
   drawDummy(c) {
     const dm = this.dummy, p = this.player;
@@ -2490,18 +2641,19 @@ class Level2 {
     // Klara zarobljena u mjehuru nesvjesnog dok se ne pobijedi boss
     const k = this.klara;
     if (!k.freed) {
-      drawGirl(c, k.x, k.y, k.face, { wave: this.fight ? this.time * 0.6 : 0 });
-      const pulse = 1 + Math.sin(this.time * 2.5) * 0.04;
-      const bg = c.createRadialGradient(k.x, k.y, 4, k.x, k.y, 24 * pulse);
+      drawCharacter(c, SPR.klara, k.x, k.y, Math.PI / 2);
+      // mjehur je centriran na tijelo, ne na stopala
+      const pulse = 1 + Math.sin(this.time * 2.5) * 0.04, by = k.y - 7;
+      const bg = c.createRadialGradient(k.x, by, 4, k.x, by, 22 * pulse);
       bg.addColorStop(0, 'rgba(170,120,255,0.05)'); bg.addColorStop(0.8, 'rgba(170,120,255,0.22)'); bg.addColorStop(1, 'rgba(210,180,255,0.55)');
-      c.fillStyle = bg; c.beginPath(); c.arc(k.x, k.y, 24 * pulse, 0, TAU); c.fill();
+      c.fillStyle = bg; c.beginPath(); c.arc(k.x, by, 22 * pulse, 0, TAU); c.fill();
       c.strokeStyle = 'rgba(220,200,255,0.5)'; c.lineWidth = 1.2;
       for (let i = 0; i < 3; i++) {
         const a = this.time * 1.4 + i * TAU / 3;
-        c.beginPath(); c.arc(k.x, k.y, 17 * pulse, a, a + 1.1); c.stroke();
+        c.beginPath(); c.arc(k.x, by, 16 * pulse, a, a + 1.1); c.stroke();
       }
       c.font = font(8, FONT_UI, '800'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,179,209,0.9)';
-      c.fillText(CONFIG.imeDjevojke.toUpperCase(), k.x, k.y - 28);
+      c.fillText(CONFIG.imeDjevojke.toUpperCase(), k.x, by - 25);
     }
     // fotelja (Freud sjedi prije borbe)
     if (this.boss.state === 'dormant') { c.fillStyle = '#3a2418'; rrect(c, -18, -136, 36, 34, 8); c.fill(); }
@@ -2823,6 +2975,7 @@ function boot() {
   Sound.muted = !!Save.data.muted;
   updateMuteBtn();
   resize();
+  buildSprites();
   setScene(new TitleScene());
   requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 }
