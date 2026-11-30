@@ -60,9 +60,9 @@ const LIB_SKINNER_SHRUNK = { x0: 5.5 * T, x1: 20.5 * T, y0: 2.5 * T, y1: 10.5 * 
 
 // šteta je osnovna vrijednost, skalira se kao bossova (TUNING.bossSteta, New Game+)
 const LIB_ENEMY = {
-  book: { hp: 18, r: 7, ects: 8, dmg: 10, fly: true, stagger: true },
-  shusher: { hp: 40, r: 7, ects: 15, dmg: 6, speed: 42, stagger: true },
-  pile: { hp: 70, r: 11, ects: 20, dmg: 22, speed: 24, stagger: false },
+  book: { hp: 18, r: 7, coins: 8, dmg: 10, fly: true, stagger: true },
+  shusher: { hp: 40, r: 7, coins: 15, dmg: 6, speed: 42, stagger: true },
+  pile: { hp: 70, r: 11, coins: 20, dmg: 22, speed: 24, stagger: false },
 };
 const SKINNER_PHASE = {
   1: { name: 'Potkrepljenje', color: '224,58,58' },
@@ -206,7 +206,7 @@ class LibraryLevel {
     if (p.state === 'dead') {
       this.state = 'dead'; this.deadT = 0;
       Save.data.deaths++;
-      dropEcts('knjiznica', p.x, p.y);
+      dropCoins('knjiznica', p.x, p.y);
       Sound.play('death');
     }
     return true;
@@ -290,8 +290,8 @@ class LibraryLevel {
     e.dead = true;
     this.hazards = this.hazards.filter(h => h.owner !== e);
     this.parts.burst(e.x, e.y - 6, 18, e.type === 'book' ? '#f2e8cc' : '#efe5c6', 150, 0.6, 3);
-    Progress.add(e.def.ects);
-    this.addFloat(e.x, e.y - 30, `+${e.def.ects} ECTS`, '#9ff5c6', 10);
+    Progress.add(e.def.coins);
+    this.addFloat(e.x, e.y - 42, `+${novcici(e.def.coins)}`, COIN_COLOR, 10);
   }
   updateEnemy(e, dt) {
     const p = this.player, dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy), toP = Math.atan2(dy, dx);
@@ -418,8 +418,8 @@ class LibraryLevel {
     this.skinnerDead = true; this.winT = 0;
     Save.data.lib = { skinner: true };
     Progress.own('kutija');
-    Progress.add(TUNING.ectsSkinner);
-    Toast.push(`+${TUNING.ectsSkinner} ECTS`, '#9ff5c6', 3);
+    Progress.add(TUNING.novciciSkinner);
+    Toast.push(`+${novcici(TUNING.novciciSkinner)}`, COIN_COLOR, 3);
     Toast.push('Novo oružje: Skinnerova kutija (aparat za kavu)', '#ffd9a0', 4);
     Sound.play('bossdie');
   }

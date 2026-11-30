@@ -53,11 +53,11 @@ const CONFIG = {
     { kada: 'knjiznica', ime: 'Robert',
       tekst: 'Marine, do dvorane za ispit, gdje Freud drži Klaru, ide se samo kroz knjižnicu. Ovdje se više ne skrivaš, ovdje se tučeš. J (NAPAD) udara, a s leđa udaraš jače. Space (ROLL) te provede kroz napad bez štete. Kava (E) liječi, imaš tri šalice. Crveno na podu znači da nešto upravo udara.' },
     { kada: 'knjiznica', ime: 'Robert',
-      tekst: 'Sve što srušiš daje ECTS bodove. Trošiš ih kod aparata za kavu na ulazu: više HP-a, stamine, snage i jače oružje. Aparat ti je i checkpoint. Ako padneš, ECTS ostaju gdje si pao, pa se vrati po njih prije nego opet padneš. Kad knjižničarka kaže "pssst", par sekundi ne možeš udarati. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
+      tekst: 'Sve što srušiš ispusti novčiće. Trošiš ih kod aparata za kavu na ulazu: više HP-a, stamine, snage i jače oružje. Aparat ti je i checkpoint. Ako padneš, novčići ostaju gdje si pao, pa se vrati po njih prije nego opet padneš. Kad knjižničarka kaže "pssst", par sekundi ne možeš udarati. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
     { kada: 'skinner', ime: 'Marko',
       tekst: 'Skinner! Vidiš onu polugu? Povuci je (E) i dobiješ pelet koji liječi. Ali svaki put kad je povučeš, on postaje brži. Operantno uvjetovanje, samo što si ovaj put ti štakor.' },
     { kada: 'boss', ime: 'Marko',
-      tekst: 'Ispred dvorane je još jedan aparat za kavu, potroši ECTS dok možeš. Unutra je Freud, Gospodar Nesvjesnog, a Klara je zarobljena na njegovu kauču. Tri faze, kao tvoje raspoloženje u ispitnom roku. Kad mu se zavrte zvjezdice oko glave, otvoren je: udri. Idi po nju.' },
+      tekst: 'Ispred dvorane je još jedan aparat za kavu, potroši novčiće dok možeš. Unutra je Freud, Gospodar Nesvjesnog, a Klara je zarobljena na njegovu kauču. Tri faze, kao tvoje raspoloženje u ispitnom roku. Kad mu se zavrte zvjezdice oko glave, otvoren je: udri. Idi po nju.' },
   ],
 
   // Što Klara viče s kauča tijekom borbe
@@ -134,16 +134,16 @@ const TUNING = {
   kavaLijeci: 45,
   // šteta, brzina i stamina pojedinog oružja su u WEAPON_DEF
 
-  // --- napredak: ECTS bodovi i nadogradnja kod aparata za kavu ---
-  ectsPoSkripti: 15,
-  razinaCijena: [40, 20],       // prva razina stoji 40 ECTS, svaka iduća 20 više
+  // --- napredak: novčići i nadogradnja kod aparata za kavu ---
+  novciciPoSkripti: 15,
+  razinaCijena: [40, 20],       // prva razina stoji 40 novčića, svaka iduća 20 više
   oruzjeCijena: [60, 120, 200], // nadogradnja oružja na +1, +2, +3
   hpPoRazini: 12,
   staminaPoRazini: 10,
   snagaPoRazini: 0.07,          // +7 % štete po razini snage
   oruzjePoRazini: 0.15,         // +15 % štete po nadogradnji oružja
-  ectsSkinner: 150,             // nagrada za pobjedu nad Skinnerom
-  ectsFreud: 300,               // nagrada za pobjedu nad Freudom
+  novciciSkinner: 150,          // nagrada za pobjedu nad Skinnerom
+  novciciFreud: 300,            // nagrada za pobjedu nad Freudom
 
   // --- New Game+: svaki novi krug množi ove vrijednosti (NG+1 = 1 + x, NG+2 = 1 + 2x ...) ---
   ngBossHP: 0.5,                // +50 % HP-a bossa po krugu

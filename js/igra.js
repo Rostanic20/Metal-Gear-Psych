@@ -642,7 +642,9 @@ function buildSprites() {
   // Freudova soba: pločice 20x20 i rekviziti (svaki rekvizit ima svoju paletu i imenovane sličice)
   const arenaPal = hexPal(ARENA_PALETTE);
   SPR.arena = Object.fromEntries(Object.entries(ARENA_TILES).map(([k, rows]) => [k, gridToCanvas(rows, arenaPal, false, 20)]));
-  const props = { BOOKCASE, COUCH, ARMCHAIR, LAMP, COFFEE_MACHINE, FOG_GATE, DUMMY, BOX, SCRIPT_PICKUP, CHECKPOINT, ECTS_ORB, FLOOR_MESSAGE };
+  // novčić je Fableova ECTS kugla prebojana u zlato
+  const COIN = { ...ECTS_ORB, palette: { ...ECTS_ORB.palette, M: '#e6b422', N: '#a8741a', Z: '#fff2a8' } };
+  const props = { BOOKCASE, COUCH, ARMCHAIR, LAMP, COFFEE_MACHINE, FOG_GATE, DUMMY, BOX, SCRIPT_PICKUP, CHECKPOINT, COIN, FLOOR_MESSAGE };
   SPR.props = {};
   for (const [name, P] of Object.entries(props)) {
     const pal = hexPal(P.palette);
@@ -905,7 +907,7 @@ class EndingScene {
       w: rand(4, 8), h: rand(6, 12), c: pick(cols), sway: rand(0, TAU),
     });
   }
-  // NEW GAME+ zadržava razine, oružja i ECTS; ISPOČETKA briše sve (uz potvrdu)
+  // NEW GAME+ zadržava razine, oružja i novčiće; ISPOČETKA briše sve (uz potvrdu)
   buttons() {
     const gap = 10, w = Math.min(190, (view.w - 40 - gap) / 2), y = view.h - 64 - controlsInset();
     const x0 = view.w / 2 - w - gap / 2;
@@ -1420,8 +1422,8 @@ class Level1 {
         const n = this.gotCount;
         Toast.push(`Skripta ${n}/${this.scripts.length}`, '#ffe9a8');
         if (this.allScripts) Toast.push('Vrata su otvorena! Put do dvorane vodi kroz knjižnicu.', '#e6c768', 3);
-        Progress.add(TUNING.ectsPoSkripti);
-        Toast.push(`+${TUNING.ectsPoSkripti} ECTS`, '#9ff5c6');
+        Progress.add(TUNING.novciciPoSkripti);
+        Toast.push(`+${novcici(TUNING.novciciPoSkripti)}`, COIN_COLOR);
         this.saveProgress();
         radio('skripta' + n);
       }
@@ -1670,7 +1672,7 @@ class Level1 {
    12) LEVEL 2: Freud, Gospodar Nesvjesnog (soulslike boss)
    ===================================================================== */
 /* =====================================================================
-   11b) BORBA IGRAČA: oružja, ECTS napredak, junak i izbornik odmora
+   11b) BORBA IGRAČA: oružja, napredak (novčići), junak i izbornik odmora
    ===================================================================== */
 // Klase kao u Elden Ringu: teža oružja su sporija i troše više stamine, ali udaraju jače i imaju
 // "oklop" (udarac ih ne prekida usred zamaha). Vremena u sekundama, domet u px do ruba mete,
@@ -1687,7 +1689,11 @@ const CHARGE_START = 0.25;
 const CHARGE_MAX = 0.7;    // s držanja tipke NAPAD za puni nabijeni udarac
 const CHARGE_BONUS = 0.8;  // puni nabijeni udarac radi +80 % štete
 
-// ECTS, razine, oružja i krug New Game+; sprema se u Save.data.prog, "Nova igra" sve briše
+// "1 novčić, 2 novčića, 5 novčića, 21 novčić"
+const novcici = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'novčić' : 'novčića'}`;
+const COIN_COLOR = '#ffd76a';
+
+// novčići, razine, oružja i krug New Game+; sprema se u Save.data.prog, "Nova igra" sve briše
 const Progress = {
   // provjerava se svaki put kad se objekt promijeni (učitavanje, nova igra), inače samo vraća
   get d() {
@@ -1701,8 +1707,8 @@ const Progress = {
   maxHp() { return TUNING.igracHP + TUNING.hpPoRazini * this.d.vit; },
   maxSt() { return TUNING.igracStamina + TUNING.staminaPoRazini * this.d.end; },
   damage(k) { return WEAPON_DEF[k].steta * (1 + TUNING.snagaPoRazini * this.d.str) * (1 + TUNING.oruzjePoRazini * this.weaponLevel(k)); },
-  add(n) { this.d.ects += n; Save.write(); },
-  spend(n) { if (this.d.ects < n) return false; this.d.ects -= n; Save.write(); return true; },
+  add(n) { this.d.coins += n; Save.write(); },
+  spend(n) { if (this.d.coins < n) return false; this.d.coins -= n; Save.write(); return true; },
   own(k) { if (!this.d.owned.includes(k)) { this.d.owned.push(k); Save.write(); } },
 };
 
@@ -1715,29 +1721,30 @@ function sanitizeProg(p) {
   if (!owned.includes('skripta')) owned.unshift('skripta');
   const wlvl = {};
   if (d.wlvl && typeof d.wlvl === 'object') for (const k of owned) wlvl[k] = Math.min(TUNING.oruzjeCijena.length, num(d.wlvl[k]));
-  const dr = d.drop;
-  const drop = dr && typeof dr === 'object' && Number.isFinite(dr.x) && Number.isFinite(dr.y) && num(dr.ects) > 0 ? { scene: String(dr.scene), x: dr.x, y: dr.y, ects: num(dr.ects) } : null;
+  // stari save je valutu zvao "ects"
+  const dr = d.drop, drCoins = dr && typeof dr === 'object' ? num(dr.coins ?? dr.ects) : 0;
+  const drop = drCoins > 0 && Number.isFinite(dr.x) && Number.isFinite(dr.y) ? { scene: String(dr.scene), x: dr.x, y: dr.y, coins: drCoins } : null;
   return {
-    ects: num(d.ects), vit: num(d.vit), end: num(d.end), str: num(d.str), ng: num(d.ng),
+    coins: num(d.coins ?? d.ects), vit: num(d.vit), end: num(d.end), str: num(d.str), ng: num(d.ng),
     weapon: owned.includes(d.weapon) ? d.weapon : 'skripta', owned, wlvl, drop,
   };
 }
 // New Game+ množitelj: 1 u prvom prolazu, 1 + x u NG+1, 1 + 2x u NG+2 ...
 const ngScale = per => 1 + per * Progress.d.ng;
 
-// Smrt ostavlja ECTS na mjestu pogibije; tko pogine opet prije nego ih pokupi, gubi ih zauvijek
-function dropEcts(sceneKey, x, y) {
+// Smrt ostavlja novčiće na mjestu pogibije; tko pogine opet prije nego ih pokupi, gubi ih zauvijek
+function dropCoins(sceneKey, x, y) {
   const d = Progress.d;
-  d.drop = d.ects > 0 ? { scene: sceneKey, x, y, ects: d.ects } : null;
-  d.ects = 0;
+  d.drop = d.coins > 0 ? { scene: sceneKey, x, y, coins: d.coins } : null;
+  d.coins = 0;
   Save.write();
 }
 function tryPickupDrop(sceneKey, hero) {
   const dr = Progress.d.drop;
   if (!dr || dr.scene !== sceneKey || Math.hypot(dr.x - hero.x, dr.y - hero.y) > 16) return false;
   Progress.d.drop = null;
-  Progress.add(dr.ects);
-  Toast.push(`Vraćeno ${dr.ects} ECTS`, '#9ff5c6');
+  Progress.add(dr.coins);
+  Toast.push(`Vraćeno: ${novcici(dr.coins)}`, COIN_COLOR);
   Sound.play('pickup');
   return true;
 }
@@ -1746,11 +1753,11 @@ function drawDrop(c, sceneKey, time) {
   if (!dr || dr.scene !== sceneKey) return;
   const pulse = 0.4 + Math.sin(time * 4) * 0.2;
   const g = c.createRadialGradient(dr.x, dr.y, 0, dr.x, dr.y, 14);
-  g.addColorStop(0, `rgba(120,255,170,${pulse})`); g.addColorStop(1, 'rgba(120,255,170,0)');
+  g.addColorStop(0, `rgba(255,215,106,${pulse})`); g.addColorStop(1, 'rgba(255,215,106,0)');
   c.fillStyle = g; c.beginPath(); c.arc(dr.x, dr.y, 14, 0, TAU); c.fill();
-  drawProp(c, 'ECTS_ORB', Math.floor(time * 3) % 2 ? 'b' : 'a', dr.x, dr.y + 5);
-  c.font = font(7, FONT_MONO, '700'); c.textAlign = 'center'; c.fillStyle = '#d9ffe9';
-  c.fillText(`${dr.ects} ECTS`, dr.x, dr.y - 12);
+  drawProp(c, 'COIN', Math.floor(time * 3) % 2 ? 'b' : 'a', dr.x, dr.y + 5);
+  c.font = font(7, FONT_MONO, '700'); c.textAlign = 'center'; c.fillStyle = '#fff2c4';
+  c.fillText(novcici(dr.coins), dr.x, dr.y - 12);
 }
 
 // Igračev lik u borbenim levelima. Scena mu daje: clampPos(e), lockTarget(), heroStrike(hero, dmg),
@@ -1998,12 +2005,13 @@ class RestMenu {
     c.textAlign = 'center'; c.font = font(15, FONT_SERIF, '700'); c.fillStyle = '#ffd9a0';
     c.fillText('Aparat za kavu', view.w / 2, y + 24);
     c.font = font(12, FONT_MONO, '700'); c.fillStyle = '#9ff5c6';
-    c.fillText(`ECTS: ${Progress.d.ects}`, view.w / 2, y + 44);
+    c.fillStyle = COIN_COLOR;
+    c.fillText(`Novčići: ${Progress.d.coins}`, view.w / 2, y + 44);
     this.layoutRows = [];
     rows.forEach((r, i) => {
       const ry = y + 58 + i * (rh + 6), rx = x + 10, rw = W - 20;
       this.layoutRows.push({ x: rx, y: ry, w: rw, h: rh });
-      const afford = r.cost == null || Progress.d.ects >= r.cost;
+      const afford = r.cost == null || Progress.d.coins >= r.cost;
       const sel = i === this.sel;
       c.fillStyle = sel ? 'rgba(255,200,120,0.18)' : 'rgba(255,255,255,0.05)'; rrect(c, rx, ry, rw, rh, 6); c.fill();
       if (sel) { c.strokeStyle = '#ffd9a0'; c.lineWidth = 1; c.stroke(); }
@@ -2023,8 +2031,8 @@ class RestMenu {
       c.fillText(r.info, tx, ry + 28);
       if (r.cost != null) {
         c.textAlign = 'right'; c.font = font(11, FONT_MONO, '700');
-        c.fillStyle = afford ? '#9ff5c6' : '#ff8a80';
-        c.fillText(`${r.cost} ECTS`, rx + rw - 10, ry + 21);
+        c.fillStyle = afford ? COIN_COLOR : '#ff8a80';
+        c.fillText(novcici(r.cost), rx + rw - 10, ry + 21);
       }
     });
   }
@@ -2259,7 +2267,7 @@ function drawHazard(c, h) {
   c.restore();
 }
 const combatUiBottom = () => view.h - controlsInset() - (isTouch() ? 8 : 20);
-// HP, stamina, kava, ECTS i oružje u gornjem lijevom kutu
+// HP, stamina, kava, novčići i oružje u gornjem lijevom kutu
 function drawHeroHUD(c, p) {
   const x = 12, y = view.safeTop + 12;
   // HP i stamina rastu s razinama (kao u soulslikeu), ali ne ulaze pod tipke pauze i zvuka
@@ -2277,8 +2285,8 @@ function drawHeroHUD(c, p) {
     c.strokeStyle = full ? '#f4efe0' : 'rgba(255,255,255,0.15)'; c.lineWidth = 1.2;
     c.beginPath(); c.arc(fx + 9, fy + 5, 2.4, -Math.PI / 2, Math.PI / 2); c.stroke();
   }
-  c.textAlign = 'left'; c.font = font(10, FONT_MONO, '700'); c.fillStyle = '#9ff5c6';
-  c.fillText(`${Progress.d.ects} ECTS`, x + TUNING.kavaPunjenja * 14 + 6, y + 33);
+  c.textAlign = 'left'; c.font = font(10, FONT_MONO, '700'); c.fillStyle = COIN_COLOR;
+  c.fillText(novcici(Progress.d.coins), x + TUNING.kavaPunjenja * 14 + 6, y + 33);
   c.font = font(9, FONT_UI, '700'); c.fillStyle = 'rgba(255,233,168,0.8)';
   c.fillText(`${p.weapon.ime} +${Progress.weaponLevel(p.weaponKey)}`, x, y + 48);
 }
@@ -2443,7 +2451,7 @@ class FreudLevel {
     if (p.state === 'dead') {
       this.state = 'dead'; this.deadT = 0;
       Save.data.deaths++;
-      dropEcts('freud', p.x, p.y);
+      dropCoins('freud', p.x, p.y);
       Sound.play('death');
     }
     return true;
@@ -2541,8 +2549,8 @@ class FreudLevel {
     this.slowT = 1.4; this.shake = 14;
     this.victory = { t: 0, played: false };
     Save.data.level = 4;
-    Progress.add(TUNING.ectsFreud);
-    Toast.push(`+${TUNING.ectsFreud} ECTS`, '#9ff5c6', 3);
+    Progress.add(TUNING.novciciFreud);
+    Toast.push(`+${novcici(TUNING.novciciFreud)}`, COIN_COLOR, 3);
     Sound.play('bossdie');
   }
   recover(t) { const b = this.boss; b.state = 'recover'; b.t = 0; b.recoverT = t; b.atk = null; }
