@@ -372,9 +372,11 @@ const touchUI = () => isTouch() && document.body.classList.contains('playing');
 // Koliko logičkih jedinica pri dnu ekrana pokrivaju kontrole na dodir (gornji rub tipke KAVA/KUTIJA)
 const controlsInset = () => (touchUI() && isPortrait() ? (200 + view.safeBottomCss) / view.scale : 0);
 // U landscapeu kontrole su u donjim kutovima: traka bossa ide između njih
-// Uspravni mobitel: svijet (mapa i likovi) uvećan, HUD, dijalozi i tipke ostaju u istoj mjeri.
-// Položeno se ne uvećava jer je tada okomito najtješnje, a bossovi napadaju odozgo.
-const worldZoom = () => (isTouch() && isPortrait() ? 1.3 : 1);
+// Na mobitelu se svijet (mapa i likovi) uvećava do iste fizičke veličine u svakom položaju:
+// položeno u pregledniku visina je samo ~300 css px pa bi bez toga sve bilo sitnije nego uspravno.
+// HUD, dijalozi i tipke ostaju u istoj mjeri; u borbi cameraZoom odmiče prema 1x po potrebi.
+const WORLD_CSS_PER_UNIT = 1.5;
+const worldZoom = () => (isTouch() ? Math.max(1, WORLD_CSS_PER_UNIT / view.scale) : 1);
 // U borbi (b = boss) kamera se odmakne do 1x koliko treba da boss i Marin stanu; promjene su glatke
 function cameraZoom(L, p, b, availH) {
   let target = worldZoom();
