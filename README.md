@@ -27,7 +27,7 @@ zaslonu i bez interneta nakon prvog pokretanja.
 
 ## Tijek igre
 
-1. **Fakultet:** skupi 4 skripte, a da te asistenti ne vide.
+1. **Fakultet:** skupi 6 skripti, a da te asistenti ne vide.
 2. **Knjižnica:** leteće knjige, knjižničarke koje ušutkaju i hrpe bilježaka, a na kraju Skinner sa svojom polugom. Prolaz u iduću prostoriju otvori se tek kad je ova očišćena.
 3. **Dvorana za ispit:** Freud u tri faze (Id, Ego, Superego).
 

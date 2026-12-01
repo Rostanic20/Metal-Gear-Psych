@@ -792,7 +792,7 @@ function setScene(s) {
   Input.pressed.clear();
   resetStick();
 }
-const level1Card = resume => new CardScene(Progress.d.ng ? `MISIJA 1 · NG+${Progress.d.ng}` : 'MISIJA 1', 'FAKULTET, 7:50', 'Pronađi 4 izgubljene skripte prije ispita. Ne daj se uočiti.', () => setScene(new Level1(resume)));
+const level1Card = resume => new CardScene(Progress.d.ng ? `MISIJA 1 · NG+${Progress.d.ng}` : 'MISIJA 1', 'FAKULTET, 7:50', 'Pronađi 6 izgubljenih skripti prije ispita. Ne daj se uočiti.', () => setScene(new Level1(resume)));
 const libraryCard = () => new CardScene('MISIJA 2', 'KNJIŽNICA', 'Tišina, molim. Iza polica čeka Skinner sa svojom kutijom.', () => setScene(new LibraryLevel()));
 const freudCard = () => new CardScene('MISIJA 3', 'DVORANA ZA ISPIT', 'Usmeni iz psihoanalize. Ispituje: Freud osobno.', () => setScene(new FreudLevel()));
 
@@ -1116,35 +1116,35 @@ const T = 20; // veličina pločice
 // Legenda: # zid · . pod · d klupa · L ormarić · B polica s knjigama · T laboratorijski stol
 //          P početak · s skripta · c checkpoint · X vrata dvorane za ispit · w skriveno oružje (crvena kemijska)
 const MAP1 = [
-  '########################################',
-  '#s..........#......s......#....XXXX....#',
-  '#..dd...dd..#.............#............#',
-  '#..dd...dd..#.ddddd.ddddd.#.LL......LL.#',
-  '#...........#.............#............#',
-  '#...........#.ddddd.ddddd.#............#',
-  '#..dd...dd..#.............#.LL......LL.#',
-  '#..dd...dd..#.ddddd.ddddd.#............#',
-  '#...........#.............#..c.........#',
-  '#####..########..#####..########..######',
-  '#LLL.....LLLL.............LLLL......LLL#',
-  '#......................................#',
-  '#...................c..................#',
-  '#.......LLLL.............LLLL..........#',
-  '#####..###########..##########..########',
-  '#...........#.............#............#',
-  '#.LLL...LLL.#.TT.TT.TT.TT.#.BBBB..BBBB.#',
-  '#...........#.............#............#',
-  '#..dd...dd..#.............#.BBBB..BBBB.#',
-  '#..dd...dd..#.TT.TT.TT.TT.#............#',
-  '#...........#.............#.BBBB..BBBB.#',
-  '#.LLL...LLL.#...........w.#............#',
-  '#s..........#.............#..........s.#',
-  '#########..############..###..##########',
-  '#......................................#',
-  '#......................................#',
-  '#.P....................................#',
-  '#......................................#',
-  '########################################',
+  '######################################################',
+  '#s..........#......s......#....XXXX....#.s...........#',
+  '#..dd...dd..#.............#............#.LLL.....LLL.#',
+  '#..dd...dd..#.ddddd.ddddd.#.LL......LL.#.............#',
+  '#...........#.............#............#LLLLLLLLLL...#',
+  '#...........#.ddddd.ddddd.#............#..dd..dd..dd.#',
+  '#..dd...dd..#.............#.LL......LL.#.............#',
+  '#..dd...dd..#.ddddd.ddddd.#............#..dd..dd..dd.#',
+  '#...........#.............#..c.........#.............#',
+  '#####..########..#####..########..##########..########',
+  '#LLL.....LLLL.............LLLL......LLL.LL.........LL#',
+  '#....................................................#',
+  '#...................c................................#',
+  '#.......LLLL.............LLLL.......................c#',
+  '#####..###########..##########..######################',
+  '#...........#.............#............#............s#',
+  '#.LLL...LLL.#.TT.TT.TT.TT.#.BBBB..BBBB.#BBBBB.BBBB.BB#',
+  '#...........#.............#............#.............#',
+  '#..dd...dd..#.............#.BBBB..BBBB.#BB.BBBBB.BBBB#',
+  '#..dd...dd..#.TT.TT.TT.TT.#............#.............#',
+  '#...........#.............#.BBBB..BBBB.#BBBB.BBBB.BBB#',
+  '#.LLL...LLL.#...........w.#............#.............#',
+  '#s..........#.............#..........s.#.............#',
+  '#########..############..###..##################..####',
+  '#....................................................#',
+  '#....................................................#',
+  '#.P..................................................#',
+  '#....................................................#',
+  '######################################################',
 ];
 const SOLID1 = '#dLBT';
 
@@ -1160,11 +1160,16 @@ const GUARDS1 = [
   { route: [[27, 17], [38, 17], [38, 21], [27, 21]] },                 // knjižnica
   { route: [[27, 2, 1], [38, 2, 1]] },                                 // ispred dvorane
   { route: [[38, 5, 1], [27, 5, 1]] },
+  { route: [[40, 3, 1], [52, 3, 1]] },                                 // studentska služba, iza šaltera
+  { route: [[45, 6, Infinity]], look: [0, Math.PI / 2, Math.PI, -Math.PI / 2] },
+  { route: [[41, 11, 1], [51, 11, 1]], speed: 1.1 },                   // istočni hodnik
+  { route: [[40, 17, 0.6], [52, 17, 0.6]] },                           // arhiv
+  { route: [[52, 21, 0.8], [40, 21, 0.8]] },
 ];
 const LABELS1 = [
   [6, 8.6, 'SEMINAR'], [19, 8.6, 'PREDAVAONA 1'], [32.5, 8.6, 'PREDVORJE'],
   [6, 22.6, 'KABINET'], [19, 22.6, 'LABORATORIJ'], [32.5, 15.6, 'KNJIŽNICA'],
-  [20, 26.7, 'ULAZ'],
+  [20, 26.7, 'ULAZ'], [46.5, 8.6, 'STUDENTSKA SLUŽBA'], [46.5, 22.6, 'ARHIV'],
 ];
 const GUARD_LOOK = [
   { color: '#6b4f3a', hair: '#9ca3af', skin: '#e8c4a4', bald: true },
@@ -1199,7 +1204,7 @@ class Level1 {
   }
   restoreProgress() {
     const l1 = Save.data.l1;
-    if (!l1 || !Array.isArray(l1.got)) return;
+    if (!l1 || !Array.isArray(l1.got) || l1.got.length !== this.scripts.length) return;
     this.scripts.forEach((s, i) => (s.got = !!l1.got[i]));
     if (Array.isArray(l1.on)) this.cps.forEach((c, i) => (c.on = !!l1.on[i]));
     const cp = this.cps[l1.cp];
@@ -1565,6 +1570,7 @@ class Level1 {
   floorTile(x, y) {
     const ab = (x + y) & 1 ? 'B' : 'A';
     if ((y >= 10 && y <= 13) || y >= 24) return 'corridor' + ab;
+    if (x >= 40) return (y <= 8 ? 'lab' : 'parquet') + ab;
     if (y >= 15 && y <= 22 && x >= 27) return 'carpet' + ab;
     if (y >= 15 && y <= 22 && x >= 13 && x <= 25) return 'lab' + ab;
     return 'parquet' + ab;

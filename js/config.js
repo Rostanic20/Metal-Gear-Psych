@@ -33,21 +33,25 @@ const CONFIG = {
   ],
 
   // Radio pozivi. "kada" određuje trenutak:
-  // start | skripta1..skripta4 | uhvacen (prvi put kad te uhvate) | knjiznica (ulazak u knjižnicu)
+  // start | skripta1..skripta6 | uhvacen (prvi put kad te uhvate) | knjiznica (ulazak u knjižnicu)
   // skinner (početak borbe sa Skinnerom) | boss (ulazak kod Freuda)
   // dugaKosa: true crta portret s dugom kosom, kosa: '#rrggbb' zadaje boju kose (inače ovisi o imenu)
   radioPozivi: [
     { kada: 'start', ime: 'Robert',
-      tekst: 'Marine, Robert ovdje, čuješ li me? Ispit iz psihoanalize počinje za deset minuta, a tvoje skripte su razbacane po cijelom faksu. Skupi sve četiri, a da te asistenti ne vide. Ako zagusti, pritisni KUTIJA (na tipkovnici E) i uvuci se u kartonsku kutiju. Nitko nikad ne sumnja u kutiju. I čudno, Klara se od jutra ne javlja...' },
+      tekst: 'Marine, Robert ovdje, čuješ li me? Ispit iz psihoanalize počinje za deset minuta, a tvoje skripte su razbacane po cijelom faksu. Skupi svih šest, a da te asistenti ne vide. Ako zagusti, pritisni KUTIJA (na tipkovnici E) i uvuci se u kartonsku kutiju. Nitko nikad ne sumnja u kutiju. I čudno, Klara se od jutra ne javlja...' },
     { kada: 'skripta1', ime: 'Marko',
       tekst: 'Prva skripta! Usput, sretan rođendan, stari. 22 godine, a još se skrivaš u kutijama. Freud bi o tome napisao tri knjige i dvije fusnote.' },
     { kada: 'skripta2', ime: 'Robert',
       tekst: 'Druga! Jesi primijetio da asistenti hodaju uvijek istom rutom? Ako ti treba odvući pažnju, KUCNI (J) lupi o zid: na zvuk dotrče kao Pavlovljevi psi na zvonce. Klasično uvjetovanje.' },
     { kada: 'skripta3', ime: 'Mama',
       tekst: 'Sine, jesi li jeo? Ne zovem zbog skripti, nego da ti čestitam rođendan! I obuci se toplije, na tom faksu je uvijek propuh.' },
-    { kada: 'skripta4', ime: 'Marko',
-      tekst: 'Imaš sve četiri! Vrata gore desno su otvorena, a do dvorane za ispit ide se kroz knjižnicu. Kažu da danas ispituje osobno... ne, ne smijem reći tko. Samo ponesi kavu. Puno kave.' },
-    { kada: 'skripta4', ime: 'Klara', dugaKosa: true, kosa: '#5e3b22',
+    { kada: 'skripta4', ime: 'Robert',
+      tekst: 'Četvrta! Ako ti još koja fali, pogledaj istočno krilo: studentsku službu iza šaltera i arhiv. U arhivu te asistent između polica vidi tek kad izađeš u njegov red, zato pričekaj da prođe pa pretrči.' },
+    { kada: 'skripta5', ime: 'Marko',
+      tekst: 'Peta! Znaš da studentska služba radi od deset do jedanaest, a pauza im je od deset do jedanaest? Još jedna i gotov si.' },
+    { kada: 'skripta6', ime: 'Marko',
+      tekst: 'Imaš svih šest! Vrata dvorane gore u predvorju su otvorena, a do dvorane za ispit ide se kroz knjižnicu. Kažu da danas ispituje osobno... ne, ne smijem reći tko. Samo ponesi kavu. Puno kave.' },
+    { kada: 'skripta6', ime: 'Klara', dugaKosa: true, kosa: '#5e3b22',
       tekst: 'Marine?! Konačno! Freud me zaključao u dvoranu za ispit i posjeo na svoj kauč. Kaže da je moja analiza tek počela i da traje sedam godina. Dođi po mene, molim te!' },
     { kada: 'uhvacen', ime: 'Robert',
       tekst: 'Uhvatili su te? Sreća da su te samo upisali na popis prisutnih. Vraćaš se na zadnji checkpoint. Ovaj put manje samopouzdanja, više kartona.' },
