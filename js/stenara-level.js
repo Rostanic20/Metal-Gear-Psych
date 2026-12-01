@@ -82,7 +82,7 @@ function buildStenSprites() {
   for (const ph of [1, 2]) STEN_SPR.alfa[ph] = buildDirSet(ALFA_GRID, hexPal({ ...ALFA_PALETTE, z: phaseHex(ALFA_PHASE[ph].color) }), 32);
 }
 
-class StenaraLevel extends CombatLevel {
+class StenaraLevel extends BossLevel {
   constructor() {
     buildStenSprites();
     super({

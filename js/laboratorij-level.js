@@ -80,7 +80,7 @@ function buildLabSprites() {
   LAB_SPR.metronome = gridFrames(METRONOME, 10, false);
 }
 
-class LabLevel extends CombatLevel {
+class LabLevel extends BossLevel {
   constructor() {
     buildLabSprites();
     super({

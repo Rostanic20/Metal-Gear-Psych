@@ -112,7 +112,7 @@ function buildLibSprites() {
   LIB_SPR.lever = gridFrames(LEVER, 12, false);
 }
 
-class LibraryLevel extends CombatLevel {
+class LibraryLevel extends BossLevel {
   constructor() {
     buildLibSprites();
     super({
