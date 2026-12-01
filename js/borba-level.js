@@ -148,7 +148,7 @@ class CombatLevel {
       this.state = 'dead'; this.deadT = 0;
       Save.data.deaths++;
       // iz bossove sobe se ne može izaći bez nove borbe: novčići ostaju ispred magle
-      if (this.fight) dropCoins(this.dropKey, (this.gateX + 1) * T, (this.fogRow + 1.75) * T); else dropCoins(this.dropKey, p.x, p.y);
+      if (this.fight) dropCoins(this.dropKey, (this.gateX + 1) * T, (this.fogRow + 1.75) * T, this.fightCoins); else dropCoins(this.dropKey, p.x, p.y);
       Music.set(null);
       Sound.play('death');
     }

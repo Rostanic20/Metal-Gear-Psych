@@ -75,7 +75,7 @@ class BossLevel extends CombatLevel {
   }
   startFight() {
     const S = this.bossSpec, s = this.boss;
-    this.fight = true;
+    this.fight = true; this.fightCoins = 0;
     Music.set('boss');
     s.state = 'intro'; s.t = 0;
     this.banner = { ...S.intro, t: 0 };
@@ -94,7 +94,7 @@ class BossLevel extends CombatLevel {
   startPhaseTwo() {
     const s = this.boss, p = this.player, P2 = this.bossSpec.phaseTwo;
     s.state = 'transition'; s.t = 0; s.atk = null;
-    Progress.add(P2.coins);
+    Progress.add(P2.coins); this.fightCoins += P2.coins;
     Sound.play('coin');
     this.addFloat(p.x, p.y - 30, `+${novcici(P2.coins)}`, COIN_COLOR, 11);
     this.hazards = []; this.projs = [];
