@@ -1,6 +1,4 @@
-/* =====================================================================
-   1) CONFIG: svi osobni tekstovi na jednom mjestu
-   ===================================================================== */
+// Svi tekstovi igre na jednom mjestu
 const CONFIG = {
   imePrijatelja: 'Marin',
   imeVokativ: 'Marine',     // za čestitke: "Sretan rođendan, Marine!"
@@ -117,9 +115,7 @@ const CONFIG = {
   zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), u Štenari preživio Alfa čuka, u knjižnici nadmudrio Skinnera, u laboratoriju ugasio Pavlovljevo zvonce, na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
 };
 
-/* =====================================================================
-   2) TEŽINA: sve brojke za balans igre
-   ===================================================================== */
+// Sve brojke za balans igre; tools/balans.html ih mjeri
 const TUNING = {
   // --- Level 1: stealth ---
   igracBrzina: 88,          // px/s

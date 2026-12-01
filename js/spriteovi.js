@@ -1,20 +1,14 @@
 'use strict';
-/* =====================================================================
-   9) LIKOVI: crtanje studenta, asistenata i Freuda (sve kodom)
-   ===================================================================== */
 function shadow(c, x, y, rx, ry) {
   c.fillStyle = 'rgba(0,0,0,0.35)';
   c.beginPath(); c.ellipse(x, y + 3, rx, ry, 0, 0, TAU); c.fill();
 }
 
-/* --- Pixel-art spriteovi ---
-   Svaki lik je tekstualni grid: jedno slovo = jedna uloga boje iz palete, '.' = prozirno.
-   Likove (16x24), Freuda, oružja, pločice i rekvizite nacrtao je Fable; podaci su prepisani
-   doslovno iz njegovih fajlova. Uloge za likove: I obrub kose, h kosa, H sjena kose, s koža,
-   S sjena kože, o obrub kože, e oči, c odjeća, C sjena odjeće, k obrub odjeće, x/X dodatak,
-   p/P/q hlače ili noge, b/B obuća, w košulja, y papir, g naočale. Desno je zrcalo lijevog. */
+// Sličice su tekstualne mreže u js/art/: jedno slovo = jedna uloga boje iz palete, '.' = prozirno.
+// Uloge za likove: I obrub kose, h kosa, H sjena kose, s koža, S sjena kože, o obrub kože, e oči,
+// c odjeća, C sjena odjeće, k obrub odjeće, x/X dodatak, p/P/q hlače ili noge, b/B obuća, w košulja,
+// y papir, g naočale. Desno je zrcalo lijevog.
 const SPR_W = 16, SPR_H = 24;
-/* Likovi, roll i pločice faksa (Fable) su u js/art/likovi.js */
 
 const hexRgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 // tamniji ton s blagim pomakom prema plavom: sjene u pixel artu nisu samo crnje od boje
@@ -73,7 +67,18 @@ function mirrorCanvas(src) {
   g.translate(src.width, 0); g.scale(-1, 1); g.drawImage(src, 0, 0);
   return cv;
 }
-/* Freud i oružja (Fable) su u js/art/freud.js */
+function gridFrames(P, w, white) {
+  const pal = hexPal(P.palette), out = {};
+  for (const [f, rows] of Object.entries(P)) if (Array.isArray(rows)) out[f] = gridToCanvas(rows, pal, white, w);
+  return out;
+}
+// sličice koje gledaju lijevo; desno je zrcalo
+function sideFrames(P, w) {
+  const mirrored = set => Object.fromEntries(Object.entries(set).map(([k, cv]) => [k, mirrorCanvas(cv)]));
+  const normal = gridFrames(P, w, false), flash = gridFrames(P, w, true);
+  return { normal: { left: normal, right: mirrored(normal) }, flash: { left: flash, right: mirrored(flash) } };
+}
+const phaseHex = rgb => '#' + rgb.split(',').map(n => (+n).toString(16).padStart(2, '0')).join('');
 
 const SPR = { marin: null, klara: null, prof: [], roll: null, freud: {}, weapons: {} };
 function buildSprites() {
@@ -82,17 +87,16 @@ function buildSprites() {
   SPR.marinAttack = buildDirSet(MARIN_ATTACK, marinPal, 16);
   SPR.klara = buildDirSet(KLARA, makePalette({ hair: '#5e3b22', skin: '#f0c8a8', cloth: '#b04a7a', pants: '#f0c8a8', shoes: '#d9557f', accent: '#ff9fc4' }), 16);
   SPR.prof = GUARD_LOOK.map(l => buildDirSet(ASSISTANT, makePalette({ hair: l.hair, skin: l.skin, cloth: l.color, pants: '#3a3f4a', shoes: '#1f1f24', accent: '#8a2a2a', bald: l.bald }), 16));
-  // pločice faksa; vrata su objekt od četiri dijela
+  // vrata su objekt od četiri dijela, ostale pločice su mreže
   const facPal = hexPal(FAC_PALETTE);
   SPR.fac = {};
   for (const [k, v] of Object.entries(FAC_TILES)) {
     SPR.fac[k] = Array.isArray(v) ? gridToCanvas(v, facPal, false, 20)
       : Object.fromEntries(Object.entries(v).map(([p, rows]) => [p, gridToCanvas(rows, facPal, false, 20)]));
   }
-  // Freudova soba: pločice 20x20 i rekviziti (svaki rekvizit ima svoju paletu i imenovane sličice)
   const arenaPal = hexPal(ARENA_PALETTE);
   SPR.arena = Object.fromEntries(Object.entries(ARENA_TILES).map(([k, rows]) => [k, gridToCanvas(rows, arenaPal, false, 20)]));
-  // novčić je Fableova ECTS kugla prebojana u zlato
+  // novčić je ECTS kugla prebojana u zlato
   const COIN = { ...ECTS_ORB, palette: { ...ECTS_ORB.palette, M: '#e6b422', N: '#a8741a', Z: '#fff2a8' } };
   const props = { BOOKCASE, COUCH, ARMCHAIR, LAMP, COFFEE_MACHINE, FOG_GATE, DUMMY, BOX, SCRIPT_PICKUP, CHECKPOINT, COIN, FLOOR_MESSAGE };
   SPR.props = {};
@@ -101,13 +105,12 @@ function buildSprites() {
     SPR.props[name] = {};
     for (const [f, rows] of Object.entries(P)) if (Array.isArray(rows)) SPR.props[name][f] = gridToCanvas(rows, pal, false, P.w);
   }
-  // roll: 4 sličice po smjeru, desno = zrcalo lijevog
   SPR.roll = {};
   for (const dir of ['down', 'up', 'left']) SPR.roll[dir] = MARIN_ROLL[dir].map(rows => gridToCanvas(rows, marinPal, false, 16));
   SPR.roll.right = SPR.roll.left.map(mirrorCanvas);
-  // Freud: odijelo malo svjetlije nego na Fableovu listu jer je pod arene taman; z = boja faze
+  // odijelo je svjetlije od palete jer je pod arene taman; z = boja faze
   for (const ph of [1, 2, 3]) {
-    const pal = hexPal({ ...FREUD_PALETTE, c: '#666b8c', C: '#4a4e6c', z: '#' + PHASE[ph].color.split(',').map(n => (+n).toString(16).padStart(2, '0')).join('') });
+    const pal = hexPal({ ...FREUD_PALETTE, c: '#666b8c', C: '#4a4e6c', z: phaseHex(PHASE[ph].color) });
     SPR.freud[ph] = buildDirSet(withKneel(FREUD_GRID, FREUD_KNEEL), pal, 32);
   }
   for (const [k, a] of Object.entries(WEAPON_ART)) {
@@ -133,7 +136,7 @@ function dirFromAngle(a) {
   return 'up';
 }
 const WALK_FRAMES = ['stand', 'walkA', 'walkB'];
-// Marinova šaka u sličici napada (px od gornjeg lijevog kuta 16x24), očitana iz MARIN_ATTACK; desno = zrcalo lijevog
+// šaka u sličici napada (px od gornjeg lijevog kuta 16x24), očitana iz MARIN_ATTACK; desno = zrcalo lijevog
 const MARIN_HAND = {
   down: { windup: [9, 16], strike: [8, 16] },
   up: { windup: [4, 9], strike: [15, 10.5] },
@@ -141,7 +144,7 @@ const MARIN_HAND = {
 };
 const walkFrame = (t, moving) => (moving ? [1, 0, 2, 0][Math.floor(t / 0.12) % 4] : 0);
 // (x, y) je središte tijela za koliziju; stopala su 4 px ispod njega.
-// o.roll (0..1) crta Marinov roll umjesto hoda
+// o.roll (0..1) crta roll umjesto hoda
 function drawCharacter(c, set, x, y, face, o = {}) {
   shadow(c, x, y + 1, 7, 3);
   const dir = dirFromAngle(face);
@@ -164,7 +167,7 @@ function drawHeart(c, x, y, s, color) {
   c.fill();
 }
 
-// Rekvizit iz Fableova seta, sidro je dolje u sredini (stopala/podnožje)
+// sidro rekvizita je dolje u sredini (stopala, podnožje)
 function drawProp(c, name, frame, x, y) {
   const img = SPR.props[name][frame];
   c.save();
@@ -172,9 +175,7 @@ function drawProp(c, name, frame, x, y) {
   c.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height));
   c.restore();
 }
-// kartonska kutija; dok se miče, izmjenjuju se sličice s očima u prorezu
 function drawBox(c, x, y, walkT = 0, moving = false) {
   shadow(c, x, y + 2, 10, 4);
   drawProp(c, 'BOX', moving ? (Math.floor(walkT / 0.15) % 2 ? 'moveB' : 'moveA') : 'still', x, y + 8);
 }
-

@@ -1,7 +1,4 @@
 'use strict';
-/* =====================================================================
-   LABORATORIJ: borbeni level između Knjižnice i Freuda, mini-boss Pavlov
-   ===================================================================== */
 // # zid, . pod, r odvod, t stol s epruvetama, k kavez, C vitrina, n metronom, M aparat za kavu, @ početak,
 // g pas, o zdjela s hranom (liječi u borbi), P Pavlov, D magla prema Pavlovu, E vrata prema Freudu
 const MAP_LAB = [
@@ -203,7 +200,6 @@ class LabLevel extends BossLevel {
     Sound.play('bark');
   }
 
-  // --- crtanje ---
   drawTile(c, x, y) {
     const ch = this.tile(x, y), px = x * T, py = y * T, L = LAB_SPR.tiles;
     if (ch === '#') {

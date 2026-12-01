@@ -1,6 +1,7 @@
 'use strict';
+// Podklasa daje bossSpec (getter, da alat za balans vidi promjene u TUNING-u), bossPhases (boje faza),
+// setupAttack(A, H) i releaseAttack(A); ostalo je zajedničko.
 class BossLevel extends CombatLevel {
-  // --- zajedničko bossovima borbenih levela (boje faza su u this.bossPhases) ---
   // pogodak: kritični, s leđa, kazna za udarac u zadržani zamah i efekti; null dok je boss nedodirljiv
   hitBoss(dmg) {
     const s = this.boss, p = this.player;
@@ -64,8 +65,6 @@ class BossLevel extends CombatLevel {
     if (s.state === 'recover' || s.state === 'broken') drawDizzyStars(c, s.x, s.y - 44, this.time);
   }
 
-  // Boss: podklasa daje bossSpec (getter, da alat za balans vidi promjene u TUNING-u),
-  // setupAttack(A, H) i releaseAttack(A); ostalo je zajedničko.
   resetBoss() {
     const S = this.bossSpec, maxHp = Math.round(S.hp * ngScale(TUNING.ngBossHP));
     this.boss = {

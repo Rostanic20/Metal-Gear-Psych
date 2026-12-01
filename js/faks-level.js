@@ -1,7 +1,4 @@
 'use strict';
-/* =====================================================================
-   11) LEVEL 1: stealth na faksu (top-down, mapa od pločica)
-   ===================================================================== */
 const T = 20; // veličina pločice
 // Legenda: # zid · . pod · d klupa · L ormarić · B polica s knjigama · T laboratorijski stol
 //          P početak · s skripta · c checkpoint · X vrata dvorane za ispit · w skriveno oružje (crvena kemijska)
@@ -107,7 +104,6 @@ class Level1 {
     });
   }
 
-  // --- mapa ---
   parse() {
     this.grid = MAP1.map(r => r.split(''));
     this.h = this.grid.length; this.w = this.grid[0].length;
@@ -192,7 +188,6 @@ class Level1 {
     return path.reverse();
   }
 
-  // --- stražari ---
   resetGuards() {
     const names = CONFIG.imenaStrazara.length ? CONFIG.imenaStrazara : ['Asistent'];
     this.guards = GUARDS1.map((def, i) => {
@@ -315,7 +310,6 @@ class Level1 {
       }
       return;
     }
-    // patrola
     if (g.waiting) {
       g.waitT -= dt; g.lookT += dt;
       if (g.look) g.face = turnToward(g.face, g.look[Math.floor(g.lookT / 2.2) % g.look.length], 3 * dt);
@@ -361,7 +355,6 @@ class Level1 {
     if (this.saveT > 5) { this.saveT = 0; Save.write(); }
     this.flash = Math.max(0, this.flash - dt);
 
-    // --- igrač ---
     const p = this.player, mv = moveVector();
     p.rollCd -= dt; p.knockCd -= dt;
     if (Input.pressed.has('act') && p.rollT <= 0) {
@@ -395,7 +388,6 @@ class Level1 {
     p.moving = Math.hypot(p.x - ox, p.y - oy) > dt * 5;
     if (p.moving) p.anim += dt;
 
-    // skripte
     for (const s of this.scripts) {
       if (!s.got && Math.hypot(s.x - p.x, s.y - p.y) < 13) {
         s.got = true; Sound.play('pickup');
@@ -408,7 +400,6 @@ class Level1 {
         radio('skripta' + n);
       }
     }
-    // skriveno oružje
     const wp = this.weaponPickup;
     if (wp && !Progress.d.owned.includes(wp.key) && Math.hypot(wp.x - p.x, wp.y - p.y) < 13) {
       Progress.own(wp.key);
@@ -416,14 +407,12 @@ class Level1 {
       Toast.push(`Pronađeno: ${WEAPON_DEF[wp.key].ime} (${WEAPON_DEF[wp.key].klasa})`, '#ffb4ae', 3);
       Toast.push('Opremi je kod aparata za kavu', '#ffd9a0', 3);
     }
-    // checkpointi
     for (const cp of this.cps) {
       if (!cp.on && Math.hypot(cp.x - p.x, cp.y - p.y) < 14) {
         cp.on = true; this.checkpoint = { x: cp.x, y: cp.y };
         Sound.play('checkpoint'); Toast.push('Checkpoint', '#9ff5c6'); this.saveProgress();
       }
     }
-    // izlaz
     if (this.allScripts && this.tile(Math.floor(p.x / T), Math.floor(p.y / T)) === 'X') {
       this.exiting = true;
       Save.data.level = 2; delete Save.data.l1; Save.write();
@@ -455,7 +444,6 @@ class Level1 {
     this.arrow = Math.atan2(n.y - p.y, n.x - p.x);
   }
 
-  // --- crtanje ---
   // vrsta poda po prostoriji; A/B se izmjenjuju šahovski da se uzorak ne ponavlja
   floorTile(x, y) {
     const ab = (x + y) & 1 ? 'B' : 'A';
@@ -505,7 +493,7 @@ class Level1 {
     const Z = worldZoom(), vw = view.w / Z, vh = availH / Z;
     const mw = this.w * T, mh = this.h * T;
     let cx = cameraX(p.x, mw, Z), cy = p.y - vh / 2;
-    // gornji rub smije sići ispod HUD-a (s oznakom "U KUTIJI"), inače on prekrije Marina u gornjim sobama
+    // gornji rub smije sići ispod HUD-a (s oznakom "U KUTIJI"), inače on prekrije igrača u gornjim sobama
     cy = mh <= vh ? (mh - vh) / 2 : clamp(cy, -(view.safeTop + 70) / Z, mh - vh + 10);
     // kamera na cijelim pikselima i bez zaglađivanja, inače pixel art bježi i pojavljuju se šavovi
     cx = Math.round(cx); cy = Math.round(cy);
@@ -521,31 +509,25 @@ class Level1 {
     c.font = font(8, FONT_MONO, '700'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,0.13)';
     for (const [lx, ly, txt] of LABELS1) c.fillText(txt, lx * T, ly * T);
 
-    // skriveno oružje
     const wp = this.weaponPickup;
-    // sjaj ispod predmeta je efekt (ostaje vektorski), sami predmeti su Fableove sličice
     if (wp && !Progress.d.owned.includes(wp.key)) {
       c.fillStyle = `rgba(255,90,80,${0.18 + Math.sin(this.t * 4) * 0.08})`; circle(c, wp.x, wp.y, 10);
       c.drawImage(SPR.weapons[wp.key].icon, Math.round(wp.x - 8), Math.round(wp.y - 8 + Math.sin(this.t * 3) * 1.5));
     }
-    // checkpointi
     for (const cp of this.cps) {
       if (cp.on) { c.fillStyle = `rgba(61,220,132,${0.18 + Math.sin(this.t * 3) * 0.06})`; circle(c, cp.x, cp.y, 11); }
       drawProp(c, 'CHECKPOINT', cp.on ? 'on' : 'off', cp.x, cp.y + 7);
     }
-    // skripte
     for (const s of this.scripts) {
       if (s.got) continue;
       const bob = Math.round(Math.sin(this.t * 3 + s.x) * 2);
       c.fillStyle = 'rgba(255,233,168,0.18)'; circle(c, s.x, s.y, 11 + Math.sin(this.t * 4) * 1.5);
       drawProp(c, 'SCRIPT_PICKUP', Math.floor(this.t * 2 + s.x) % 2 ? 'b' : 'a', s.x, s.y + 7 + bob);
     }
-    // zvuk kucanja
     for (const n of this.noises) {
       c.strokeStyle = `rgba(255,255,255,${0.5 * (1 - n.t / 0.6)})`; c.lineWidth = 1.5;
       c.beginPath(); c.arc(n.x, n.y, (n.t / 0.6) * TUNING.dometKucanja, 0, TAU); c.stroke();
     }
-    // vidni konusi
     for (const g of this.guards) {
       if (g.x < cx - 150 || g.x > cx + view.w + 150 || g.y < cy - 150 || g.y > cy + view.h + 150) continue;
       this.drawCone(c, g);
@@ -561,7 +543,6 @@ class Level1 {
     });
     actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
 
-    // strelica prema cilju
     if (this.arrow !== null) {
       const a = this.arrow;
       c.save(); c.translate(p.x + Math.cos(a) * 20, p.y + Math.sin(a) * 20); c.rotate(a);
@@ -570,7 +551,6 @@ class Level1 {
       c.restore();
     }
 
-    // oznake iznad stražara
     for (const g of this.guards) {
       const d = Math.hypot(g.x - p.x, g.y - p.y);
       const alerted = g.state === 'alert' || g.state === 'chase';
@@ -597,7 +577,6 @@ class Level1 {
     }
     c.restore();
 
-    // vinjeta i uzbuna
     const sx = (p.x - cx) * Z, sy = (p.y - cy) * Z;
     const vg = c.createRadialGradient(sx, sy, 60, sx, sy, Math.max(view.w, view.h) * 0.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
@@ -644,4 +623,3 @@ class Level1 {
     drawControlsHint(c, CONTROLS_FAKS, this.t);
   }
 }
-

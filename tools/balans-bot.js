@@ -73,7 +73,7 @@ function measureAttack(boss, name, phase) {
     if (b.state === 'attack') inAttack += STEP;
     if (b.state === 'recover') recover += STEP;
     if (b.state === 'idle' && inAttack > 0) break;
-    // Marin prati bossa samo dok se napad najavljuje; poslije stoji, inače ga juriš nikad ne stigne
+    // igrač prati bossa samo dok se napad najavljuje; poslije stoji, inače ga juriš nikad ne stigne
     b.cd = 99;
     if (!b.atk || b.atk.stage === 'wind') { p.x = b.x; p.y = b.y + 40; }
     step(); t += STEP;

@@ -1,7 +1,4 @@
 'use strict';
-/* =====================================================================
-   8) ZAJEDNIČKI SUSTAVI: fade, obavijesti, čestice, radio
-   ===================================================================== */
 const Fade = {
   a: 0, dir: 0, cb: null, speed: 2.5,
   start(cb, speed = 2.5) { this.dir = 1; this.cb = cb; this.speed = speed; },
@@ -17,7 +14,7 @@ const Fade = {
   draw(c) { if (this.a > 0) { c.fillStyle = `rgba(0,0,0,${this.a})`; c.fillRect(0, 0, view.w, view.h); } },
 };
 
-// savjet iz CONFIG.savjeti pokaže se samo prvi put; zapamćeno u saveu, pa se ne ponavlja nakon smrti
+// pamti se u saveu, pa se savjet ne ponavlja nakon smrti ni u New Game+
 function savjet(key) {
   const seen = Save.data.savjeti || (Save.data.savjeti = {});
   if (seen[key] || !CONFIG.savjeti[key]) return;
@@ -77,7 +74,6 @@ class Particles {
   }
 }
 
-// --- Radio pozivi s portretom ---
 const shownRadio = new Set();
 function radio(kada) {
   CONFIG.radioPozivi.forEach((c, i) => {
@@ -85,7 +81,7 @@ function radio(kada) {
   });
 }
 
-// Jednostavan portret generiran iz imena (uvijek isti za isto ime)
+// vektorski portret za likove bez sličice; izgled ovisi o hashu imena, pa je uvijek isti
 function drawPortrait(c, x, y, s, name, talking, t, look = {}) {
   const h = hashStr(name), longHair = !!look.dugaKosa;
   const skins = ['#f1c7a5', '#e0ac85', '#c68863', '#9a6541', '#f5d6c0'];
@@ -108,22 +104,17 @@ function drawPortrait(c, x, y, s, name, talking, t, look = {}) {
     return;
   }
   const cx = x + s / 2, cy = y + s * 0.47;
-  // kosa iza glave (duga)
   c.fillStyle = hair;
   if (style === 1) { rrect(c, cx - s * 0.27, cy - s * 0.12, s * 0.54, s * 0.5, s * 0.12); c.fill(); }
-  // ramena
   c.fillStyle = shirt;
   c.beginPath(); c.ellipse(cx, y + s * 1.02, s * 0.42, s * 0.3, 0, 0, TAU); c.fill();
-  // vrat i glava
   c.fillStyle = skin;
   c.fillRect(cx - s * 0.07, cy + s * 0.15, s * 0.14, s * 0.16);
   c.beginPath(); c.ellipse(cx, cy, s * 0.2, s * 0.24, 0, 0, TAU); c.fill();
-  // kosa
   c.fillStyle = hair;
   c.beginPath(); c.ellipse(cx, cy - s * 0.12, s * 0.22, s * 0.15, 0, Math.PI, TAU); c.fill();
   if (style === 2) circle(c, cx, cy - s * 0.3, s * 0.09);
   if (style === 3) for (let i = -2; i <= 2; i++) circle(c, cx + i * s * 0.09, cy - s * 0.2, s * 0.07);
-  // oči (povremeno trepću)
   const blink = (t % 3.2) < 0.12;
   c.fillStyle = '#1a1a1a';
   if (blink) { c.fillRect(cx - s * 0.11, cy - s * 0.01, s * 0.07, s * 0.015); c.fillRect(cx + s * 0.04, cy - s * 0.01, s * 0.07, s * 0.015); }
@@ -133,11 +124,9 @@ function drawPortrait(c, x, y, s, name, talking, t, look = {}) {
     c.strokeRect(cx - s * 0.14, cy - s * 0.06, s * 0.11, s * 0.09);
     c.strokeRect(cx + s * 0.03, cy - s * 0.06, s * 0.11, s * 0.09);
   }
-  // usta (miču se dok priča)
   c.fillStyle = '#5a2a22';
   if (talking && Math.floor(t * 9) % 2 === 0) { c.beginPath(); c.ellipse(cx, cy + s * 0.12, s * 0.05, s * 0.04, 0, 0, TAU); c.fill(); }
   else c.fillRect(cx - s * 0.05, cy + s * 0.11, s * 0.1, s * 0.015);
-  // zeleni monitor + scanlines
   c.fillStyle = 'rgba(40,255,140,0.12)'; c.fillRect(x, y, s, s);
   c.fillStyle = 'rgba(0,0,0,0.25)';
   for (let i = 0; i < s; i += 3) c.fillRect(x, y + i, s, 1);
@@ -205,4 +194,3 @@ const Dialog = {
     c.restore();
   },
 };
-

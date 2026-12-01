@@ -8,7 +8,7 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  // no-cache: uvijek provjeri server, inače bi index.html i igra.js iz HTTP cachea mogli biti različitih verzija.
+  // no-cache: uvijek provjeri server, inače bi index.html i skripte iz HTTP cachea mogli biti različitih verzija.
   // Novi Request jer se navigacijski zahtjev ne smije kopirati s opcijama.
   e.respondWith(
     fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))

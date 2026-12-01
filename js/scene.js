@@ -1,7 +1,4 @@
 'use strict';
-/* =====================================================================
-   10) SCENE: naslov, međuekrani, završetak
-   ===================================================================== */
 let scene = null;
 // Save.data.level: 1 faks, 2 Štenara, 3 knjižnica, 4 laboratorij, 5 Freud, 6 čestitka
 const isLevel = s => s instanceof Level1 || s instanceof CombatLevel || s instanceof FreudLevel;
@@ -58,7 +55,6 @@ class TitleScene {
     if (Save.data.level >= 6) list.push({ label: 'ČESTITKA', act: 'ending' });
     const label = !this.hasProgress() ? 'START' : this.confirmNew ? 'SIGURNO? BRIŠE NAPREDAK' : 'NOVA IGRA';
     list.push({ label, act: 'new', danger: this.confirmNew });
-    // slaže se odozdo prema gore: podnožje, uputa, gumbi
     // iznad trake za geste (Android crta stranicu i ispod nje)
     const footerY = view.h - 16 - view.safeBottomCss / view.scale;
     const hintY = footerY - 22;
@@ -112,7 +108,6 @@ class TitleScene {
     const g = c.createRadialGradient(view.w / 2, view.h * 0.35, 10, view.w / 2, view.h * 0.35, Math.max(view.w, view.h) * 0.8);
     g.addColorStop(0, '#0f2a22'); g.addColorStop(1, '#020504');
     c.fillStyle = g; c.fillRect(0, 0, view.w, view.h);
-    // radarska mreža
     c.strokeStyle = 'rgba(61,220,132,0.07)'; c.lineWidth = 1;
     for (let x = (this.t * 8) % 24; x < view.w; x += 24) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, view.h); c.stroke(); }
     for (let y = 0; y < view.h; y += 24) { c.beginPath(); c.moveTo(0, y); c.lineTo(view.w, y); c.stroke(); }
@@ -120,7 +115,6 @@ class TitleScene {
     c.fillStyle = 'rgba(61,220,132,0.06)'; c.fillRect(0, sy, view.w, 30);
 
     const L = this.layout();
-    // naslov: najviše dva retka, smanjuje se dok ne stane
     c.textAlign = 'center';
     let size = Math.min(48, view.w * 0.115, (L.top - view.safeTop) * 0.22);
     c.font = font(size, FONT_UI, '900');
@@ -136,7 +130,6 @@ class TitleScene {
       c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillText(ln, view.w / 2 + 2, y + 3);
       c.fillStyle = tg; c.fillText(ln, view.w / 2, y);
     });
-    // podnaslov u crvenom kao kod MGS-a, slogan ispod njega
     const kickY = ty + (lines.length - 1) * size * 1.05 + Math.max(22, size * 0.62);
     fitFont(c, CONFIG.podnaslovIgre, view.w - 30, Math.max(13, size * 0.4), FONT_UI, '900', 4);
     c.fillStyle = '#e8453c';
@@ -147,7 +140,6 @@ class TitleScene {
     c.fillStyle = '#9fd8b8';
     c.fillText(CONFIG.podnaslov, view.w / 2, subY);
 
-    // kartonska kutija s uskličnikom, ako ima mjesta između podnaslova i gumba
     const room = L.top - subY;
     if (room > 50) {
       const sc = Math.min(2.2, (room - 20) / 22);
@@ -281,7 +273,6 @@ class EndingScene {
     c.fillStyle = 'rgba(10,6,20,0.78)'; rrect(c, x, top, W, bottom - top, 12); c.fill();
     c.strokeStyle = 'rgba(230,199,104,0.6)'; c.lineWidth = 1.5; c.stroke();
 
-    // Sve se mjeri pa se blok centrira; font teksta se smanjuje dok sve ne stane u karticu
     c.textAlign = 'center';
     const cardH = bottom - top, pad = 16;
     const s = Save.data;
@@ -319,7 +310,6 @@ class EndingScene {
       c.fillText(ln, 0, 0); c.restore();
     });
 
-    // Marin i Klara, jedno do drugoga, srce između
     // sprite seže 19 px iznad i 4 px ispod točke (x, y); cijeli broj skale drži piksele oštrima
     c.save(); c.translate(Math.round(view.w / 2), Math.round(y0 + titleH + 52)); c.scale(2, 2);
     drawCharacter(c, SPR.marin, -9, 0, 0);
@@ -342,4 +332,3 @@ class EndingScene {
     if (this.buttonsReady) this.buttons().forEach((b, i) => drawMenuButton(c, b, i === (this.sel || 0)));
   }
 }
-

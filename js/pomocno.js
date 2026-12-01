@@ -1,10 +1,4 @@
 'use strict';
-
-/* CONFIG i TUNING (osobni tekstovi i težina) su u js/config.js */
-
-/* =====================================================================
-   3) POMOĆNE FUNKCIJE
-   ===================================================================== */
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -74,4 +68,3 @@ function fitFont(ctx, text, maxW, maxSize, fam, weight = '', spacing = 0) {
   spaced(ctx, spacing);
   return size;
 }
-

@@ -1,23 +1,7 @@
 'use strict';
-/* =====================================================================
-   BORBENI LEVEL: zajednička osnova Knjižnice i Laboratorija.
-   Sobe su složene uz središnji prolaz (stupci gateX i gateX+1), ispod svakog zida u roomWalls
-   je jedna soba; prolaz u zidu je zaključan dok je u sobi itko živ. Gornja soba je bossova,
-   ulazi se kroz maglu (D), a izlaz (E) se otvori kad boss padne.
-   Podklasa daje kartu, neprijatelje i bossa (resetBoss, updateBoss, drawBoss, damageBoss...).
-   ===================================================================== */
-function gridFrames(P, w, white) {
-  const pal = hexPal(P.palette), out = {};
-  for (const [f, rows] of Object.entries(P)) if (Array.isArray(rows)) out[f] = gridToCanvas(rows, pal, white, w);
-  return out;
-}
-// sličice koje gledaju lijevo; desno je zrcalo
-function sideFrames(P, w) {
-  const mirrored = set => Object.fromEntries(Object.entries(set).map(([k, cv]) => [k, mirrorCanvas(cv)]));
-  const normal = gridFrames(P, w, false), flash = gridFrames(P, w, true);
-  return { normal: { left: normal, right: mirrored(normal) }, flash: { left: flash, right: mirrored(flash) } };
-}
-const phaseHex = rgb => '#' + rgb.split(',').map(n => (+n).toString(16).padStart(2, '0')).join('');
+// Sobe su složene uz središnji prolaz (stupci gateX i gateX+1), ispod svakog zida u roomWalls je jedna
+// soba; prolaz u zidu je zaključan dok je u sobi itko živ. Gornja soba je bossova, ulazi se kroz maglu (D),
+// a izlaz (E) se otvori kad boss padne.
 class CombatLevel {
   constructor(o) {
     Object.assign(this, { gateX: 12, solidChars: '', dummyPos: null }, o);
@@ -100,7 +84,6 @@ class CombatLevel {
   }
   roomLeft(room) { return this.enemies.filter(e => !e.dead && e.room === room).length; }
 
-  // --- prostor ---
   tile(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? '#' : this.grid[y][x]; }
   // fly: leteći neprijatelji prelaze preko namještaja; enemy: neprijatelji iz soba ne ulaze bossu
   solidFor(ch, fly, enemy, ty) {
@@ -139,7 +122,6 @@ class CombatLevel {
   addFloat(x, y, text, color, size = 11) { this.floats.push({ x, y, text, color, size, t: 0 }); }
   bossAlive() { const s = this.boss.state; return s !== 'dying' && s !== 'gone'; }
 
-  // --- veza s junakom ---
   hurtPlayer(dmg, sx, sy) {
     const p = this.player;
     if (this.state !== 'play' || !p.hurt(dmg, sx, sy)) return false;
@@ -156,7 +138,7 @@ class CombatLevel {
     }
     return true;
   }
-  // cilja onog tko je najbliži (po rubu tijela), a ne uvijek bossa: pozvani psi uz Marina idu prvi
+  // najbliži po rubu tijela, ne uvijek boss: pozvani pas uz igrača ide prije bossa iza njega
   lockTarget() {
     const p = this.player, s = this.boss;
     let best = null, bd = Infinity;
@@ -216,7 +198,6 @@ class CombatLevel {
   }
   interactFight() { return false; }
 
-  // --- neprijatelji ---
   damageEnemy(e, dmg, hero) {
     e.hp -= dmg; e.flash = 0.12; e.hitShown = 2;
     this.hitStop = Math.max(this.hitStop, 0.04);
@@ -250,7 +231,7 @@ class CombatLevel {
     const here = this.roomOf(p.y) === e.room && this.state === 'play';
     e.t += dt; e.flash = Math.max(0, e.flash - dt); e.hitShown = Math.max(0, e.hitShown - dt);
     e.moving = false;
-    // neprijatelji idu ravno prema Marinu; kad zapnu na namještaju, kratko skrenu u stranu i zaobiđu ga
+    // nema traženja puta: tko zapne na namještaju, kratko skrene u stranu
     const x0 = e.x, y0 = e.y;
     let want = 0;
     e.detourT = Math.max(0, (e.detourT || 0) - dt);
@@ -281,7 +262,7 @@ class CombatLevel {
   updateEnemyAI(e, dt, d, toP, walk) {
     ({ orbitDive: this.aiOrbitDive, silence: this.aiSilence, slam: this.aiSlam, lunge: this.aiLunge })[e.def.ai].call(this, e, dt, d, toP, walk);
   }
-  // kruži oko Marina, pa se nacilja (crvena traka) i zaleti ravno (leteća knjiga, čivava)
+  // kruži oko igrača, pa se nacilja (crvena traka) i zaleti ravno (leteća knjiga, čivava)
   aiOrbitDive(e, dt, d, toP) {
     const p = this.player, D = e.def, warn = D.warn || 0.5, dive = D.diveSpeed || 280;
     if (e.state === 'chase') {
@@ -380,7 +361,6 @@ class CombatLevel {
     c.fillStyle = '#c0392b'; c.fillRect(e.x - w / 2, y, w * e.hp / e.maxHp, 2);
   }
 
-  // --- opasnosti, projektili, hrana koja liječi ---
   updateHazards(dt) {
     const p = this.player;
     for (const h of this.hazards) {
@@ -509,7 +489,6 @@ class CombatLevel {
     }
   }
 
-  // --- crtanje ---
   drawFog(c) {
     const fx = this.gateX * T, fy = this.fogRow * T + 14;
     for (const w of this.roomWalls) {
@@ -548,7 +527,7 @@ class CombatLevel {
     const vw = view.w / Z, vh = availH / Z;
     const mw = this.w * T, mh = this.h * T;
     let cx = cameraX(fx, mw, Z), cy = fy - vh / 2;
-    // dno smije otići iznad uputa pri dnu ekrana, inače natpis aparata stoji preko Marina
+    // dno smije otići iznad uputa pri dnu ekrana, inače natpis aparata stoji preko igrača
     cy = mh <= vh ? (mh - vh) / 2 : clamp(cy, -(view.safeTop + 70) / Z, mh - vh + 50 / Z);
     cx = Math.round(cx + rand(-1, 1) * this.shake); cy = Math.round(cy + rand(-1, 1) * this.shake);
 
@@ -570,7 +549,6 @@ class CombatLevel {
     }
     this.drawPickups(c);
     drawDrop(c, this.dropKey, this.time);
-    // likovi po dubini
     const actors = this.enemies.filter(e => !e.dead).map(e => ({ y: e.y, draw: () => this.drawEnemy(c, e) }));
     if (this.dummy) actors.push({ y: this.dummy.y, draw: () => this.drawDummy(c) });
     if (s.state !== 'gone' && (this.fight || s.state === 'dormant')) actors.push({ y: s.y, draw: () => this.drawBoss(c, s) });
@@ -603,7 +581,6 @@ class CombatLevel {
     drawControlsHint(c, CONTROLS_BORBA, this.time);
     if (this.banner && this.state === 'play') drawBanner(c, this.banner);
     if (this.state === 'dead') drawDeathOverlay(c, this.deadT);
-    // pobjeda nad bossom: kratki natpis, vrata dalje se otvaraju
     if (this.winT != null && this.winT > 0.8 && this.winT < 6) {
       const t = this.winT - 0.8;
       drawWinBand(c, this.winTitle, this.winSub, clamp(Math.min(t / 0.6, (5.2 - t) / 0.8), 0, 1), 30, 5);

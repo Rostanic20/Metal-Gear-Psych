@@ -6,9 +6,6 @@ function weightedPick(weights) {
   return entries[0][0];
 }
 
-// Napadi bossa. range = melee doseg (bez njega napad ide s bilo koje udaljenosti).
-// start postavlja wind-up (A.w) i telegrafe, update vodi napad dok ne pozove L.recover().
-// Novi napad = jedan unos ovdje + težina u BOSS_PATTERNS.
 const bossWind = s => s / TUNING.bossBrzinaNapada;
 const bossDmg = x => x * TUNING.bossSteta * ngScale(TUNING.ngBossSteta);
 // Opasnost (telegrafirani napad): circle | arc | rect | ring; šteta kreće kad istekne warn
@@ -232,4 +229,3 @@ function drawControlsHint(c, items, t) {
   if (isTouch() || t > CONTROLS_HINT_TIME + 1.5) return;
   drawControlsRow(c, items, view.h - 14, clamp((CONTROLS_HINT_TIME + 1.5 - t) / 1.5, 0, 1));
 }
-

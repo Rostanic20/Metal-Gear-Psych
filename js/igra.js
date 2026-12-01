@@ -1,8 +1,5 @@
 'use strict';
-/* =====================================================================
-   13) GLAVNA PETLJA: fiksni logički korak (120 Hz), crtanje svaki frame
-   ===================================================================== */
-// 120 Hz umjesto 60: na 90/120/144 Hz ekranima kretanje je ravnomjernije, a logika je jeftina
+// fiksni logički korak od 120 Hz umjesto 60: na 90/120/144 Hz ekranima kretanje je ravnomjernije, a logika je jeftina
 const STEP = 1 / 120;
 const MAX_STEPS = 24;
 let acc = 0, last = 0;
@@ -80,7 +77,7 @@ function boot() {
   setScene(new TitleScene());
   requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 }
-// tek kad se učitaju sve skripte, i leveli iz zasebnih fajlova
+// tek kad se učitaju sve skripte
 window.addEventListener('DOMContentLoaded', boot);
 // service worker omogućuje instalaciju na početni zaslon i igranje bez interneta
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

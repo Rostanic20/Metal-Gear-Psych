@@ -1,4 +1,4 @@
-// --- Freud i oružja: gridovi koje je nacrtao Fable (32x40, iste uloge boja; desno = zrcalo lijevog) ---
+// Freud i oružja: 32x40, iste uloge boja kao likovi; desno je zrcalo lijevog
 const FREUD_GRID = {
   down: {
     stand: [

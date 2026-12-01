@@ -63,6 +63,8 @@ function jabWindup(L, b, A) {
   L.addHazard({ shape: 'arc', r: 54, half: 0.95, warn: A.w, dmg: bossDmg(12), track: b, lockFrac: 0.55 });
   Sound.play('windup');
 }
+// range = melee doseg (bez njega napad ide s bilo koje udaljenosti). start postavlja wind-up (A.w)
+// i telegrafe, update vodi napad dok ne pozove L.recover(). Novi napad = unos ovdje + težina u BOSS_PATTERNS.
 const BOSS_ATTACKS = {
   // Id: dva kratka udarca; razmak od 0.25 s ostavlja vremena da se roll završi prije drugog
   jabs: {
@@ -179,7 +181,6 @@ const BOSS_ATTACKS = {
   }),
 };
 
-/* --- zajedničko za borbene levele (Freud, Knjižnica) --- */
 class FreudLevel {
   constructor() {
     this.R = 200;                                         // polumjer arene
@@ -247,7 +248,6 @@ class FreudLevel {
   }
   get bossMaxHp() { return Math.round(TUNING.bossHP * ngScale(TUNING.ngBossHP)); }
 
-  // --- prostor ---
   clampPos(e, arenaOnly) {
     const R = this.R - e.r, a = this.ante;
     const d = Math.hypot(e.x, e.y) || 1;
@@ -261,7 +261,6 @@ class FreudLevel {
   bossAlive() { const s = this.boss.state; return s !== 'dying' && s !== 'gone'; }
   addFloat(x, y, text, color, size = 11) { this.floats.push({ x, y, text, color, size, t: 0 }); }
 
-  // --- veza s junakom (Hero) ---
   hurtPlayer(dmg, sx, sy) {
     const p = this.player;
     if (this.victory || !p.hurt(dmg, sx, sy)) return false;
@@ -342,7 +341,6 @@ class FreudLevel {
     else addPosture(this, b, dmg, behind);
   }
 
-  // --- boss ---
   startFight() {
     this.fight = true;
     Music.set('boss');
@@ -557,7 +555,7 @@ class FreudLevel {
     this.updateKlara(dtRaw);
     if (this.victory) {
       if (!this.victory.played && this.victory.t > 1.3) { this.victory.played = true; Sound.play('victory'); }
-      // dovoljno dugo da Klara dotrči do Marina prije čestitke
+      // dovoljno dugo da Klara dotrči do igrača prije čestitke
       if (!this.leaving && (this.victory.t > 8 || (this.victory.t > 4.5 && Input.pressed.has('any')))) {
         this.leaving = true;
         Fade.start(() => setScene(new EndingScene()), 1.2);
@@ -565,7 +563,6 @@ class FreudLevel {
     }
   }
 
-  // --- crtanje ---
   draw(c) {
     const p = this.player, b = this.boss;
     const availH = view.h - controlsInset();
@@ -591,7 +588,6 @@ class FreudLevel {
     drawDrop(c, 'freud', this.time);
     const k = this.klara;
     if (k.freed) drawCharacter(c, SPR.klara, k.x, k.y, k.face, { frame: walkFrame(k.t, k.walking) });
-    // Freud i Marin po dubini, kao likovi u Levelu 1
     const bossBehind = b.y <= p.y;
     if (b.state !== 'gone' && bossBehind) this.drawBoss(c, b);
     if (p.state !== 'dead' || this.deadT < 0.4) p.draw(c);
@@ -628,7 +624,6 @@ class FreudLevel {
     c.restore();
     for (let y = 180; y <= a.y1; y += 20) { tile(A.wallTop, a.x0 - 20, y); tile(A.wallTop, a.x1, y); }
     for (let x = a.x0; x < a.x1; x += 20) tile(A.wallTop, x, a.y1);
-    // pod arene i pravokutni tepih u sredini okrugle sobe
     c.save(); c.beginPath(); c.arc(0, 0, R, 0, TAU); c.clip();
     for (let y = -R; y < R; y += 20) for (let x = -R; x < R; x += 20) tile(ab(x, y) ? A.floorB : A.floorA, x, y);
     const rx0 = -120, rx1 = 120, ry0 = -100, ry1 = 100;
@@ -639,14 +634,11 @@ class FreudLevel {
       else if (x === rx1 - 20) tile(A.rugEdge, x, y, 1);
       else tile(ab(x, y) ? A.rugB : A.rugA, x, y);
     }
-    // sanjivi ljubičasti rub "nesvjesnog"
     const eg = c.createRadialGradient(0, 0, R * 0.6, 0, 0, R);
     eg.addColorStop(0, 'rgba(40,18,60,0)'); eg.addColorStop(1, 'rgba(40,18,60,0.5)');
     c.fillStyle = eg; c.fillRect(-R, -R, R * 2, R * 2);
     c.restore();
-    // Freudov kauč na kojem sjedi Klara
     drawProp(c, 'COUCH', 'img', 0, -R + 40);
-    // Klara zarobljena u mjehuru nesvjesnog dok se ne pobijedi boss
     const k = this.klara;
     if (!k.freed) {
       drawCharacter(c, SPR.klara, k.x, k.y, Math.PI / 2);
@@ -663,9 +655,7 @@ class FreudLevel {
       c.font = font(8, FONT_UI, '800'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,179,209,0.9)';
       c.fillText(CONFIG.imeDjevojke.toUpperCase(), k.x, by - 25);
     }
-    // fotelja (Freud sjedi prije borbe)
     if (this.boss.state === 'dormant') drawProp(c, 'ARMCHAIR', 'img', 0, -102);
-    // rub arene s otvorom prema predvorju
     c.strokeStyle = '#2a2234'; c.lineWidth = 6;
     c.beginPath(); c.arc(0, 0, R, Math.PI / 2 + gapA, Math.PI / 2 - gapA + TAU); c.stroke();
     // lampe uz rub; sjaj oko sjenila je efekt i ostaje vektorski
@@ -677,11 +667,9 @@ class FreudLevel {
       lg.addColorStop(0, `rgba(255,190,110,${0.32 * fl})`); lg.addColorStop(1, 'rgba(255,190,110,0)');
       c.fillStyle = lg; c.beginPath(); c.arc(lx, ly - 11, 40, 0, TAU); c.fill();
     }
-    // aparat za kavu uz donji zid predvorja
     const m = this.machine;
     if (this.restT > 0) { c.fillStyle = `rgba(255,200,120,${this.restT * 0.3})`; circle(c, m.x, m.y - 6, 40); }
     drawProp(c, 'COFFEE_MACHINE', 'img', m.x, a.y1);
-    // poruke na podu
     for (const msg of this.msgs) {
       const pulse = 0.35 + Math.sin(this.time * 3 + msg.x) * 0.15;
       const g = c.createRadialGradient(msg.x, msg.y, 0, msg.x, msg.y, 11);
@@ -689,7 +677,6 @@ class FreudLevel {
       c.fillStyle = g; c.beginPath(); c.arc(msg.x, msg.y, 11, 0, TAU); c.fill();
       drawProp(c, 'FLOOR_MESSAGE', Math.floor(this.time * 2 + msg.x) % 2 ? 'b' : 'a', msg.x, msg.y + 4);
     }
-    // magla na ulazu u arenu
     const gy = Math.round(Math.sqrt(R * R - 44 * 44) - 4);
     if (!this.fight) {
       c.save(); c.globalAlpha = 0.85;
@@ -700,7 +687,7 @@ class FreudLevel {
       c.fillRect(-44, gy - 2, 88, 5);
     }
   }
-  // sličica iz Fableova seta prema stanju: zamah je telegraf, udarac je trenutak štete
+  // zamah je telegraf, udarac je trenutak štete
   bossFrame(b) {
     const A = b.atk;
     if (b.state === 'broken') return 'kneel';
@@ -719,7 +706,6 @@ class FreudLevel {
     const feetY = b.y + 10, headY = b.y - 22, bodyY = b.y - 8;
     c.save();
     c.globalAlpha = b.alpha;
-    // aura (efekt, ostaje vektorski)
     const auraA = b.state === 'dormant' ? 0.15 : winding ? 0.55 + Math.sin(this.time * 30) * 0.15 : 0.3;
     const auraCol = recovering ? '170,170,180' : col;
     const ag = c.createRadialGradient(b.x, bodyY, b.r * 0.5, b.x, bodyY, b.r * 2.3);
@@ -743,7 +729,6 @@ class FreudLevel {
     if (this.fight && b.state !== 'gone' && b.state !== 'dying') {
       drawBossBar(c, 'Freud, Gospodar Nesvjesnog', `Faza ${b.phase} · ${PHASE[b.phase].name}`, PHASE[b.phase].color, b, [1 / 3, 2 / 3]);
     }
-    // poruka na podu / interakcija
     const near = this.msgs.find(m => Math.hypot(m.x - p.x, m.y - p.y) < 14);
     const atMachine = !this.fight && Math.hypot(p.x - this.machine.x, p.y - this.machine.y) < 40;
     const by2 = combatUiBottom() - (this.fight ? 52 : 20);
@@ -765,15 +750,11 @@ class FreudLevel {
     drawControlsHint(c, CONTROLS_BORBA, this.time);
   }
   drawOverlays(c) {
-    // naslovi faza
     if (this.banner && this.state === 'play' && !this.victory) drawBanner(c, this.banner);
-    // smrt
     if (this.state === 'dead') drawDeathOverlay(c, this.deadT);
-    // pobjeda
     if (this.victory && this.victory.t > 1.0) {
       const t = this.victory.t - 1.0;
       drawWinBand(c, 'VICTORY', `Ispit položen. ${CONFIG.imeDjevojke} je slobodna!`, clamp(t / 0.8, 0, 1), Math.min(50, view.w * 0.12), 6, 1 + Math.min(t, 6) * 0.012, true);
     }
   }
 }
-

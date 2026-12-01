@@ -1,9 +1,6 @@
 'use strict';
-/* =====================================================================
-   SOULS MEHANIKE zajedničke svim bossovima: zadržani zamah, nizovi udaraca,
-   ravnoteža (lom pa kritični udarac). Boss je objekt s x, y, face, state, atk,
-   hp i maxHp; level ima hazards, addFloat, shake, slowT, hitStop i parts.
-   ===================================================================== */
+// Zadržani zamah, nizovi udaraca i ravnoteža, zajednički svim bossovima. Boss je objekt s x, y, face,
+// state, atk, hp i maxHp; level ima hazards, addFloat, shake, slowT, hitStop i parts.
 // bossov grid s dodanom pozom na koljenima (js/art/koljena.js)
 const withKneel = (grid, kneel) => Object.fromEntries(['down', 'up', 'left'].map(d => [d, { ...grid[d], kneel: kneel[d] }]));
 const HOLDABLE = new Set(['swipe', 'dash', 'cane', 'lunge', 'jabs', 'sweep', 'tantrum', 'slam', 'bite']);

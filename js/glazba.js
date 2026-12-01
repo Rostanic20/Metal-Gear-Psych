@@ -1,9 +1,6 @@
 'use strict';
-/* =====================================================================
-   GLAZBA: petlje sintetizirane u Web Audio (izbornik i borba s bossom)
-   Svira kroz Sound.master, pa je utišava ista tipka za zvuk. Prije prvog
-   dodira preglednik ne pušta zvuk, pa glazba krene tek tada.
-   ===================================================================== */
+// Svira kroz Sound.master, pa je utišava ista tipka za zvuk. Prije prvog dodira preglednik ne pušta
+// zvuk, pa glazba krene tek tada.
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 
 const TRACKS = {

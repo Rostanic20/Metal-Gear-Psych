@@ -1,7 +1,4 @@
 'use strict';
-/* =====================================================================
-   ŠTENARA: kafić odmah nakon faksa, prva borba; čukovi raznih vrsta i Alfa čuko
-   ===================================================================== */
 // # zid, . pod, B šank, s barska stolica, t stol, f kauč, j jukebox, k zvučnik, N neonski natpis (na zidu),
 // S bina, d plesni podij, M aparat za kavu, @ početak, u lutka, p punker, m metalac, g got, c čivava,
 // A Alfa čuko (na podiju), D magla prema Alfi, E vrata prema knjižnici
@@ -68,7 +65,7 @@ const STEN_SPR = {};
 function buildStenSprites() {
   if (STEN_SPR.tiles) return;
   const pal = hexPal(STEN_PALETTE);
-  // pod je za četvrtinu svjetliji od Fableove palete, da se likovi odvoje od njega
+  // pod je za četvrtinu svjetliji od palete, da se likovi odvoje od njega
   const floorPal = Object.fromEntries(Object.entries(pal).map(([k, c]) => [k, c.map(v => Math.min(255, Math.round(v * 1.25)))]));
   STEN_SPR.tiles = Object.fromEntries(Object.entries(STEN_TILES).map(([k, rows]) => [k, gridToCanvas(rows, k.startsWith('floor') ? floorPal : pal, false, 20)]));
   STEN_SPR.sign = gridFrames(STENARA_SIGN, STENARA_SIGN.on[0].length, false);
@@ -147,7 +144,6 @@ class StenaraLevel extends BossLevel {
     for (let i = 0; i < 2 && this.arenaDogs().length < 2; i++) this.spawnArenaDog(pick(types), (i ? 19.5 : 5.5) * T, 3.5 * T);
   }
 
-  // --- crtanje ---
   drawTile(c, x, y) {
     const ch = this.tile(x, y), px = x * T, py = y * T, L = STEN_SPR.tiles;
     if (ch === '#' || ch === 'N') {

@@ -1,12 +1,9 @@
 'use strict';
-/* =====================================================================
-   6) ULAZ: tipkovnica + joystick i tipke na dodir
-   ===================================================================== */
 const Input = {
-  keys: new Set(),      // trenutno držane tipke (kretanje)
-  pressed: new Set(),   // akcije pritisnute od zadnjeg logičkog koraka
-  held: new Set(),      // tipke na dodir koje se trenutno drže (za nabijeni udarac)
-  taps: [],             // dodiri/klikovi na canvas u logičkim koordinatama
+  keys: new Set(),
+  pressed: new Set(),   // akcije od zadnjeg logičkog koraka, ne od zadnjeg framea
+  held: new Set(),
+  taps: [],             // u logičkim koordinatama
   stick: { x: 0, y: 0, active: false },
 };
 const KEYMAP = {
@@ -29,7 +26,6 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => Input.keys.delete(e.code));
 window.addEventListener('blur', () => setPaused(true));
 
-// --- pauza (P / Esc / tipka gore desno; automatski kad prozor izgubi fokus) ---
 const Pause = { on: false };
 function setPaused(on) {
   Input.keys.clear(); Input.pressed.clear(); Input.held.clear(); Input.taps.length = 0; resetStick();
@@ -52,7 +48,6 @@ function moveVector() {
   return { x, y, m: Math.min(1, m) };
 }
 
-// --- touch ---
 const stickZone = document.getElementById('stickZone');
 const stickBase = document.getElementById('stickBase');
 const stickKnob = document.getElementById('stickKnob');
@@ -74,7 +69,7 @@ stickZone.addEventListener('pointerdown', e => {
   Input.pressed.add('tap'); Input.pressed.add('any');
   if (stickId !== null) return;
   stickId = e.pointerId;
-  try { stickZone.setPointerCapture(e.pointerId); } catch (err) { /* nije kritično */ }
+  try { stickZone.setPointerCapture(e.pointerId); } catch (err) {}
   const r = stickZone.getBoundingClientRect();
   stickOX = e.clientX; stickOY = e.clientY;
   stickBase.style.left = (e.clientX - r.left) + 'px';
@@ -112,13 +107,11 @@ document.querySelectorAll('.btn').forEach(btn => {
 document.addEventListener('touchend', () => Sound.init(), { passive: true });
 document.addEventListener('click', () => Sound.init());
 
-// Spriječi zumiranje, scroll i kontekstni izbornik
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 document.addEventListener('contextmenu', e => e.preventDefault());
 
-// --- zvuk on/off ---
 const muteBtn = document.getElementById('mute');
 function updateMuteBtn() { muteBtn.textContent = Sound.muted ? '🔇' : '🔊'; }
 function toggleMute() {
@@ -133,3 +126,17 @@ const pauseBtn = document.getElementById('pause');
 pauseBtn.addEventListener('pointerdown', e => { e.stopPropagation(); });
 pauseBtn.addEventListener('click', e => { e.stopPropagation(); setPaused(!Pause.on); pauseBtn.blur(); });
 
+const MOUSE_ACTIONS = { 0: 'attack', 2: 'heavy' };
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault(); Sound.init();
+  const r = canvas.getBoundingClientRect();
+  Input.taps.push({ x: (e.clientX - r.left) / view.scale, y: (e.clientY - r.top) / view.scale });
+  Input.pressed.add('tap'); Input.pressed.add('any');
+  // u izborniku, dijalogu i pauzi klik ostaje klik
+  const act = e.pointerType === 'mouse' && MOUSE_ACTIONS[e.button];
+  if (act && isLevel(scene) && !scene.menu && !Pause.on && !Dialog.cur) { Input.pressed.add(act); Input.held.add(act); }
+});
+window.addEventListener('pointerup', e => {
+  const act = e.pointerType === 'mouse' && MOUSE_ACTIONS[e.button];
+  if (act) Input.held.delete(act);
+});

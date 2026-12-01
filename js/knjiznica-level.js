@@ -1,7 +1,4 @@
 'use strict';
-/* =====================================================================
-   KNJIŽNICA: borbeni level između faksa i Freuda, na kraju mini-boss Skinner
-   ===================================================================== */
 // # zid, . parket, , tepih, S polica (stupac polica: gornje pločice su vrh, zadnja je dno),
 // L polica s naslonjenim ljestvama, t stol, c stolica, p hrpa knjiga, D magla prema Skinneru, E vrata prema Freudu,
 // M aparat za kavu, @ početak, b leteća knjiga, h knjižničarka, x hrpa bilješki, K DSM-5,
@@ -97,7 +94,6 @@ const SKINNER_PATTERNS = {
   2: { near: { swipe: 3, shock: 2 }, far: { cards: 2, dash: 2, shock: 3 } },
 };
 
-// sličice Knjižnice grade se pri prvom ulasku, igra.js za njih ne mora znati
 const LIB_SPR = {};
 function buildLibSprites() {
   if (LIB_SPR.tiles) return;
@@ -217,7 +213,6 @@ class LibraryLevel extends BossLevel {
     else if (A.name === 'swipe') Sound.play('swing');
   }
 
-  // --- crtanje ---
   floorImg(x, y, ch) {
     const L = LIB_SPR.tiles, ab = (x + y) & 1 ? 'B' : 'A';
     const carpet = ch === ',' || ch === 'D' || ch === 'E' || ch === 'v' || (ch === 'M' && (x === 12 || x === 13));

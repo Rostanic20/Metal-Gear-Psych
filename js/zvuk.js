@@ -1,7 +1,4 @@
 'use strict';
-/* =====================================================================
-   4) ZVUK (Web Audio API, sve sintetizirano)
-   ===================================================================== */
 const Sound = {
   ctx: null, master: null, muted: false, nbuf: null, howlBuf: null,
   init() {
@@ -119,4 +116,3 @@ const Sound = {
     }
   },
 };
-

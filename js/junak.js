@@ -1,10 +1,4 @@
 'use strict';
-/* =====================================================================
-   12) LEVEL 2: Freud, Gospodar Nesvjesnog (soulslike boss)
-   ===================================================================== */
-/* =====================================================================
-   11b) BORBA IGRAČA: oružja, napredak (novčići), junak i izbornik odmora
-   ===================================================================== */
 // Klase kao u Elden Ringu: teža oružja su sporija i troše više stamine, ali udaraju jače i imaju
 // "oklop" (udarac ih ne prekida usred zamaha). Vremena u sekundama, domet u px do ruba mete,
 // luk = pola širine zamaha u radijanima, korak = pomak naprijed tijekom udarca (px/s).
@@ -231,7 +225,7 @@ class Hero {
       }
     } else if (this.phase === 'charge') {
       this.charge = this.t;
-      // iskre se skupljaju prema Marinu dok nabija
+      // iskre se skupljaju prema igraču dok nabija
       if (Math.random() < 40 * dt) {
         const a = rand(0, TAU), r = 30;
         this.scene.parts.add(this.x + Math.cos(a) * r, this.y - 8 + Math.sin(a) * r, -Math.cos(a) * 80, -Math.sin(a) * 80, 0.3, '#ffb347', 2);
@@ -283,7 +277,7 @@ class Hero {
       flash: (this.state === 'hurt' && this.t < 0.1) || this.armorT > 0, alpha: blink ? 0.4 : 1,
     });
     if (this.state === 'attack' && this.phase === 'charge') {
-      // sjaj raste, a prsten se steže prema Marinu kako se nabija; pun = bijel
+      // sjaj raste, a prsten se steže kako se nabija; pun = bijel
       const f = Math.min(1, this.charge / CHARGE_MAX);
       const g = c.createRadialGradient(this.x, this.y - 8, 2, this.x, this.y - 8, 14 + f * 16);
       g.addColorStop(0, `rgba(255,190,90,${0.25 + f * 0.4})`); g.addColorStop(1, 'rgba(255,150,60,0)');
@@ -293,7 +287,7 @@ class Hero {
       c.beginPath(); c.arc(this.x, this.y - 8, 24 - f * 12, 0, TAU); c.stroke();
     }
     if (this.state === 'attack') {
-      // drška kreće iz Marinove šake u trenutnoj pozi; okrenut ulijevo zamah je zrcalo desnog
+      // drška kreće iz šake u trenutnoj pozi; okrenut ulijevo zamah je zrcalo desnog
       const dir = dirFromAngle(this.face);
       const a = this.atkDir + (dir === 'left' ? -1 : 1) * this.weaponAngle();
       const hand = dir === 'right' ? [16 - MARIN_HAND.left[pose][0], MARIN_HAND.left[pose][1]] : MARIN_HAND[dir][pose];
@@ -410,4 +404,3 @@ class RestMenu {
     });
   }
 }
-
