@@ -421,8 +421,8 @@ class CombatLevel {
     const availH = view.h - controlsInset();
     let fx = p.x, fy = p.y;
     if (this.fight && this.bossAlive()) {
-      const k = clamp(0.25 + (Math.hypot(s.x - p.x, s.y - p.y) - 120) / 400, 0.25, 0.5);
-      fx += (s.x - p.x) * k; fy += (s.y - p.y) * k;
+      this.camK = bossCamK(this.camK, s, p);
+      fx += (s.x - p.x) * this.camK; fy += (s.y - p.y) * this.camK;
     }
     const Z = cameraZoom(this, p, this.fight && this.bossAlive() ? s : null, availH);
     const vw = view.w / Z, vh = availH / Z;

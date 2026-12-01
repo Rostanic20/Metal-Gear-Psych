@@ -134,10 +134,11 @@ function economyRows() {
 }
 
 // --- 5) bot ---
+// readHold: koliko često igrač prepozna zadržani zamah i čeka punjenje zone umjesto da rolla na slijepo
 const PROF = {
-  dobar: { react: 0.22, miss: 0.05, greed: 2, aggr: 0.1, healAt: 0.45 },
-  'prosječan': { react: 0.35, miss: 0.15, greed: 3, aggr: 0.3, healAt: 0.35 },
-  slab: { react: 0.45, miss: 0.3, greed: 3, aggr: 0.5, healAt: 0.3 },
+  dobar: { react: 0.22, miss: 0.05, greed: 2, aggr: 0.1, healAt: 0.45, readHold: 0.7 },
+  'prosječan': { react: 0.35, miss: 0.15, greed: 3, aggr: 0.3, healAt: 0.35, readHold: 0.4 },
+  slab: { react: 0.45, miss: 0.3, greed: 3, aggr: 0.5, healAt: 0.3, readHold: 0.15 },
 };
 function runFight(boss, build, o) {
   setBuild(build);
@@ -160,14 +161,23 @@ function runFight(boss, build, o) {
     const dx = B.x - p.x, dy = B.y - p.y, dist = Math.hypot(dx, dy);
     let threat = null;
     const consider = (key, timeLeft, dir) => {
-      if (!seen.has(key)) seen.set(key, { ignore: Math.random() < o.miss, t0: t });
+      if (!seen.has(key)) seen.set(key, { ignore: Math.random() < o.miss, t0: t, reads: Math.random() < o.readHold });
       const info = seen.get(key);
       if (info.ignore || t - info.t0 < o.react) return;
       if (!threat || timeLeft < threat.timeLeft) threat = { timeLeft, dir };
     };
     for (const h of L.hazards) {
       if (h.training) continue;
-      const left = h.warn - h.t;
+      // tko ne prepozna zadržani zamah, misli da udarac stiže kao da zadrške nema
+      let left = h.warn - h.t;
+      if (h.hold && h.t < h.hold) {
+        if (!seen.has(h)) seen.set(h, { ignore: Math.random() < o.miss, t0: t, reads: Math.random() < o.readHold });
+        if (!seen.get(h).reads) left = h.warn - h.hold - h.t;
+      }
+      if (h.shape === 'nova') {
+        if (Math.hypot(p.x - h.sx, p.y - h.sy) > h.sr * 0.6) consider(h, left, Math.atan2(h.sy - p.y, h.sx - p.x));
+        continue;
+      }
       if (h.shape === 'ring') {
         const dd = Math.hypot(p.x - h.x, p.y - h.y), inGap = Math.abs(angDiff(h.gap, Math.atan2(p.y - h.y, p.x - h.x))) < h.gapHalf * 0.8;
         const tHit = h.warn + (dd - h.r0) / h.speed - h.t;
@@ -206,7 +216,7 @@ function runFight(boss, build, o) {
       else {
         const reach = p.weapon.domet + B.r - 3;
         if (B.state === 'recover' && window0 == null) { window0 = B; swings = 0; }
-        const opening = (B.state === 'recover' && swings < o.greed) || (behind && B.state !== 'attack' && B.state !== 'transition' && B.state !== 'intro') || (B.state === 'idle' && Math.random() < o.aggr * STEP);
+        const opening = B.state === 'broken' || (B.state === 'recover' && swings < o.greed) || (behind && B.state !== 'attack' && B.state !== 'transition' && B.state !== 'intro') || (B.state === 'idle' && Math.random() < o.aggr * STEP);
         const blocked = B.state === 'block' && !behind;
         if (opening && !blocked && dist <= reach && p.st > 4) { press('attack', dx / dist, dy / dist); if (B.state === 'recover') swings++; }
         else if (opening && !blocked) { S.active = true; S.x = dx / dist; S.y = dy / dist; }

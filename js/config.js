@@ -117,14 +117,14 @@ const TUNING = {
   dometKucanja: 140,        // koliko daleko se čuje kucanje (J)
 
   // --- Knjižnica: mini-boss Skinner (neprijatelji su u js/knjiznica-level.js, LIB_ENEMY) ---
-  skinnerHP: 460,
+  skinnerHP: 500,
   skinnerOkretanje: 2.2,    // rad/s; više = teže mu doći iza leđa
   skinnerPauza: [0.6, 1.1], // s između napada (dijeli se njegovom brzinom)
   skinnerUbrzanje: 0.15,    // koliko je Skinner brži nakon svakog povlačenja poluge
   peletLijeci: 30,
 
   // --- Laboratorij: mini-boss Pavlov (psi su u js/laboratorij-level.js, LAB_ENEMY) ---
-  pavlovHP: 620,
+  pavlovHP: 670,
   pavlovOkretanje: 2.0,
   pavlovPauza: [0.5, 1.0],
   zvonceNajava: 0.5,        // s zvonjave prije napada; u fazi 1 zvonce uvijek najavljuje napad
@@ -135,7 +135,7 @@ const TUNING = {
   zdjelaPunjenje: 18,       // s dok se prazna zdjela ponovno napuni
 
   // --- Freud ---
-  bossHP: 900,
+  bossHP: 970,
   bossSteta: 1.3,           // množitelj štete koju nanose bossovi i neprijatelji u knjižnici
   bossBrzinaNapada: 1.0,    // >1 = kraći wind-up (teže), <1 = duži (lakše)
   bossBrzinaKretanja: 1.0,
@@ -143,6 +143,16 @@ const TUNING = {
   bossOkretanjeBlok: 1.2,   // rad/s dok blokira (Ego)
   bossNisanjenje: 5.0,      // rad/s kojim prati igrača tijekom wind-upa
   udaracSLedja: 1.5,        // množitelj štete za udarac s leđa
+
+  // --- Souls mehanike svih bossova (js/bossovi.js) ---
+  zadrska: { 1: [0, 0, 0.3, 0.55], 2: [0, 0.3, 0.55, 0.8], 3: [0, 0.3, 0.55, 0.8] }, // s koliko boss drži zamah, po fazi
+  zadrskaKazna: 0.22,       // udarac u bossa dok drži zamah: zamah krene za ovoliko s
+  nizovi: { 1: { 0: 3, 1: 2 }, 2: { 0: 2, 1: 3, 2: 1 }, 3: { 0: 1, 1: 3, 2: 2 } }, // težine za broj napada u nizu
+  nizNajava: 0.85,          // napad u nizu ima kraću najavu...
+  nizNajavaMin: 0.45,       // ...ali nikad kraću od ovoga (reakcija na mobitelu)
+  ravnoteza: 0.3,           // dio max HP-a štete do loma ravnoteže
+  slomTraje: 2.0,           // s na koljenima
+  kriticni: 2.5,            // množitelj kritičnog udarca
   igracHP: 100,
   igracStamina: 100,
   staminaRegen: 48,         // po sekundi

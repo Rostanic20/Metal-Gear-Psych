@@ -160,6 +160,7 @@ const Sound = {
       case 'empty': this.tone(220, 0.1, { vol: 0.08 }); break;
       case 'phase': this.tone(110, 1.2, { type: 'sawtooth', vol: 0.15, slide: -50 }); this.noise(0.8, { vol: 0.25, freq: 200 }); break;
       case 'gate': this.noise(0.6, { vol: 0.2, freq: 400, sweep: -300 }); break;
+      case 'roar': this.tone(90, 1.1, { type: 'sawtooth', vol: 0.18, slide: -40 }); this.tone(134, 0.9, { type: 'sawtooth', vol: 0.1, slide: -60 }); this.noise(1.0, { vol: 0.3, freq: 300, sweep: -200 }); break;
       case 'bell': for (const d of [0, 0.17, 0.34]) { this.tone(1320, 0.5, { type: 'sine', vol: 0.16, delay: d }); this.tone(3170, 0.25, { type: 'sine', vol: 0.05, delay: d }); } break;
       case 'bark': this.noise(0.09, { vol: 0.35, freq: 700, type: 'bandpass', q: 2 }); this.tone(330, 0.09, { type: 'sawtooth', vol: 0.06, slide: -120 }); break;
       case 'death': this.tone(98, 1.8, { type: 'sawtooth', vol: 0.12, slide: -40 }); this.tone(147, 1.8, { type: 'sawtooth', vol: 0.08, slide: -60 }); break;
@@ -713,7 +714,7 @@ function buildSprites() {
   // Freud: odijelo malo svjetlije nego na Fableovu listu jer je pod arene taman; z = boja faze
   for (const ph of [1, 2, 3]) {
     const pal = hexPal({ ...FREUD_PALETTE, c: '#666b8c', C: '#4a4e6c', z: '#' + PHASE[ph].color.split(',').map(n => (+n).toString(16).padStart(2, '0')).join('') });
-    SPR.freud[ph] = buildDirSet(FREUD_GRID, pal, 32);
+    SPR.freud[ph] = buildDirSet(withKneel(FREUD_GRID, FREUD_KNEEL), pal, 32);
   }
   for (const [k, a] of Object.entries(WEAPON_ART)) {
     const pal = hexPal(a.palette);
@@ -2174,6 +2175,11 @@ const BOSS_PATTERNS = {
   2: { farDist: 140, far: { projection: 0.6, sweep: 0.4 }, near: { sweep: 0.3, block: 0.22, jabs: 0.28, projection: 0.2 }, gapCloser: 'projection' },
   3: { farDist: 115, far: { pillars: 0.45, ring: 0.3, slam: 0.25 }, near: { slam: 0.45, ring: 0.27, pillars: 0.28 }, gapCloser: 'pillars' },
 };
+const FREUD_COMBO = {
+  1: { jabs: ['tantrum', 'dash'], tantrum: ['jabs'], dash: ['tantrum'] },
+  2: { jabs: ['sweep'], sweep: ['jabs', 'projection'] },
+  3: { slam: ['ring', 'pillars'], ring: ['slam'] },
+};
 function weightedPick(weights) {
   const entries = Object.entries(weights);
   let r = Math.random() * entries.reduce((s, [, w]) => s + w, 0);
@@ -2315,6 +2321,21 @@ const BOSS_ATTACKS = {
       else if (A.stage === 'after' && A.t >= 0.3) L.recover(0.7);
     },
   },
+  // Superego ispod 20 % HP-a, jednom: cijela dvorana gori osim jednog svijetlog kruga
+  nesvjesno: {
+    start(L, b, A) {
+      A.w = bossWind(1.9);
+      const a = Math.atan2(L.player.y, L.player.x) + Math.PI + rand(-0.8, 0.8), r = L.R * 0.6;
+      L.addHazard({ shape: 'nova', r: L.R + 20, sx: Math.cos(a) * r, sy: Math.sin(a) * r, sr: 30, warn: A.w, life: 0.3, dmg: bossDmg(48), x: 0, y: 0, track: null });
+      L.slowT = 0.5; L.shake = 10;
+      L.banner = { title: 'KOLEKTIVNO NESVJESNO', sub: '„Svi vaši strahovi, odjednom.“', t: 0 };
+      Sound.play('phase'); Sound.play('roar');
+    },
+    update(L, b, A) {
+      if (A.stage === 'wind' && A.t >= A.w) { A.stage = 'after'; A.t = 0; L.shake = 18; Sound.play('slam'); }
+      else if (A.stage === 'after' && A.t >= 0.4) L.recover(2.2);
+    },
+  },
   // Superego: kazna za pohlepu (3 udarca zaredom)
   shame: circleAttack({
     w: 0.42, r: 80, damage: 28, recoverT: 0.7, shake: 10, color: 'rgba(245,197,66,0.9)',
@@ -2328,6 +2349,7 @@ function hazardHits(h, p) {
   const dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy), pr = p.r * 0.6;
   switch (h.shape) {
     case 'circle': return d < h.r + pr;
+    case 'nova': return Math.hypot(p.x - h.sx, p.y - h.sy) > h.sr - pr;
     case 'arc': return d < h.r + pr && (d < 14 || Math.abs(angDiff(h.ang, Math.atan2(dy, dx))) < h.half + 0.1);
     case 'rect': {
       const ca = Math.cos(h.ang), sa = Math.sin(h.ang), along = dx * ca + dy * sa, across = -dx * sa + dy * ca;
@@ -2342,7 +2364,8 @@ function hazardHits(h, p) {
   return false;
 }
 function drawHazard(c, h) {
-  const warn = h.t < h.warn, prog = clamp(h.t / h.warn, 0, 1);
+  // dok boss drži zamah, zona se vidi, ali se ne puni: punjenje otkriva kad udara
+  const hold = h.hold || 0, warn = h.t < h.warn, prog = clamp((h.t - hold) / (h.warn - hold), 0, 1);
   const activeA = warn ? 0 : 1 - (h.t - h.warn) / Math.max(h.life, 0.01);
   c.save();
   if (h.shape === 'circle' || h.shape === 'arc') {
@@ -2366,6 +2389,15 @@ function drawHazard(c, h) {
       c.setLineDash([5, 4]); c.strokeStyle = 'rgba(255,80,60,0.7)'; c.lineWidth = 1; c.strokeRect(0, -h.w / 2, h.len, h.w);
     } else {
       c.fillStyle = `rgba(255,210,140,${0.5 * activeA})`; c.fillRect(0, -h.w / 2, h.len, h.w);
+    }
+  } else if (h.shape === 'nova') {
+    c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.arc(h.sx, h.sy, h.sr, 0, TAU, true);
+    c.fillStyle = warn ? `rgba(255,50,30,${0.12 + prog * 0.3})` : `rgba(255,220,160,${0.7 * activeA})`;
+    c.fill();
+    if (warn) {
+      c.lineWidth = 3; c.strokeStyle = `rgba(140,255,180,${0.6 + Math.sin(h.t * 14) * 0.3})`;
+      c.beginPath(); c.arc(h.sx, h.sy, h.sr, 0, TAU); c.stroke();
+      c.beginPath(); c.arc(h.sx, h.sy, h.sr * (1 - prog), 0, TAU); c.stroke();
     }
   } else if (h.shape === 'ring') {
     if (warn) {
@@ -2427,6 +2459,7 @@ function drawBossBar(c, name, phaseName, rgb, b, thirds) {
   c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(bx, by, w * b.hp / b.maxHp, 2);
   c.fillStyle = 'rgba(255,255,255,0.35)';
   for (const f of thirds) c.fillRect(bx + w * f, by, 1, 6);
+  drawPosture(c, b, bx, by, w);
 }
 function drawDeathOverlay(c, t) {
   const a = clamp((t - 0.4) / 1.0, 0, 1);
@@ -2609,7 +2642,7 @@ class FreudLevel {
     if (b.state === 'transition' || b.state === 'intro' || b.state === 'dormant') {
       this.parts.burst(b.x, b.y, 4, '#ffffff', 80, 0.2, 2); return;
     }
-    const behind = this.angleFromBossFront() > 1.75;
+    const behind = this.angleFromBossFront() > 1.75, crit = b.state === 'broken';
     if (b.state === 'block' && !behind) {
       Sound.play('block'); this.addFloat(b.x, b.y - 26, 'BLOK', '#9cd0ff');
       p.st = Math.max(0, p.st - 12);
@@ -2618,7 +2651,11 @@ class FreudLevel {
       this.parts.burst((p.x + b.x) / 2, (p.y + b.y) / 2, 8, '#bfe3ff', 120, 0.25, 2);
       return;
     }
-    if (behind) { dmg = Math.round(dmg * TUNING.udaracSLedja); this.addFloat(b.x, b.y - 30, 'S LEĐA!', '#ffe9a8', 10); }
+    if (crit) dmg = critDamage(this, b, dmg);
+    else {
+      if (behind) { dmg = Math.round(dmg * TUNING.udaracSLedja); this.addFloat(b.x, b.y - 30, 'S LEĐA!', '#ffe9a8', 10); }
+      punishHold(this, b);
+    }
     b.hp -= dmg; b.flash = 0.12; b.trailDelay = 0.7;
     b.dmgShown = b.dmgT < 1.5 ? b.dmgShown + dmg : dmg; b.dmgT = 0;
     Sound.play('hit');
@@ -2632,6 +2669,9 @@ class FreudLevel {
     if (b.hp <= 0) { b.hp = 0; this.killBoss(); }
     else if (b.phase === 1 && b.hp <= b.maxHp * 2 / 3) this.startTransition(2);
     else if (b.phase === 2 && b.hp <= b.maxHp / 3) this.startTransition(3);
+    else if (b.phase === 3 && !b.desperate && b.hp <= b.maxHp * 0.2) { b.desperate = true; b.chain = 0; this.startAttack('nesvjesno'); }
+    else if (crit) this.recover(0.5);
+    else addPosture(this, b, dmg, behind);
   }
 
   // --- boss ---
@@ -2641,7 +2681,7 @@ class FreudLevel {
     const b = this.boss; b.state = 'intro'; b.t = 0;
     this.banner = { title: PHASE_BANNER[1][0], sub: PHASE_BANNER[1][1], t: 0 };
     this.klara.pending = { key: 'start', t: 3.4 };
-    Sound.play('gate'); Sound.play('phase');
+    Sound.play('gate'); Sound.play('roar'); this.shake = 10;
   }
   startTransition(next) {
     const b = this.boss, p = this.player;
@@ -2657,6 +2697,7 @@ class FreudLevel {
     Sound.play('phase');
     this.banner = { title: PHASE_BANNER[next][0], sub: PHASE_BANNER[next][1], t: 0 };
     this.klara.pending = { key: 'faza' + next, t: 3.4 };
+    if (next === 3) Music.set('boss2');
   }
   killBoss() {
     const b = this.boss;
@@ -2670,7 +2711,12 @@ class FreudLevel {
     Toast.push(`+${novcici(TUNING.novciciFreud)}`, COIN_COLOR, 3);
     Sound.play('bossdie');
   }
-  recover(t) { const b = this.boss; b.state = 'recover'; b.t = 0; b.recoverT = t; b.atk = null; }
+  recover(t) {
+    const b = this.boss, p = this.player;
+    const next = nextInChain(b, FREUD_COMBO, Math.hypot(p.x - b.x, p.y - b.y), BOSS_PATTERNS[b.phase].gapCloser);
+    if (next) { this.startAttack(next, true); return; }
+    b.state = 'recover'; b.t = 0; b.recoverT = t; b.atk = null;
+  }
   addHazard(h) {
     this.hazards.push(Object.assign({ t: 0, life: 0.12, dmg: 0, hit: false, lockFrac: 1, ang: this.boss.face, x: this.boss.x, y: this.boss.y }, h));
   }
@@ -2679,6 +2725,7 @@ class FreudLevel {
     const pool = d > pat.farDist ? pat.far : pat.near;
     let name = weightedPick(pool);
     if (name === b.last) name = weightedPick(pool);
+    rollChain(b);
     if (name === 'block') {
       b.state = 'block'; b.t = 0; b.counter = false; b.last = 'block';
       this.addFloat(b.x, b.y - 28, 'OBRANA', '#9cd0ff');
@@ -2688,11 +2735,12 @@ class FreudLevel {
     if (range && d > range) { b.state = 'approach'; b.t = 0; b.want = name; b.wantRange = range; return; }
     this.startAttack(name);
   }
-  startAttack(name) {
-    const b = this.boss;
+  startAttack(name, chained = false) {
+    const b = this.boss, from = this.hazards.length;
     b.state = 'attack'; b.t = 0; b.last = name;
     b.atk = { name, t: 0, stage: 'wind', n: 0, hit: false, w: 0 };
     BOSS_ATTACKS[name].start(this, b, b.atk);
+    applyAttackTiming(this, b, b.atk, from, chained);
   }
   runAttack(dt) {
     const b = this.boss, A = b.atk;
@@ -2720,6 +2768,7 @@ class FreudLevel {
     }
     if (!this.fight) return;
     b.t += dt;
+    updatePosture(b, dt);
     const ph = PHASE[b.phase];
     const spd = ph.speed * TUNING.bossBrzinaKretanja;
     const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy), toP = Math.atan2(dy, dx);
@@ -2754,6 +2803,9 @@ class FreudLevel {
         b.face = turnToward(b.face, toP, TUNING.bossOkretanjeBlok * dt);
         if (b.counter) { b.counter = false; this.startAttack('riposte'); }
         else if (b.t > 1.5) this.recover(0.25);
+        break;
+      case 'broken':
+        if (b.t >= TUNING.slomTraje) { b.chain = 0; this.recover(0.2); }
         break;
       case 'transition':
         if (b.t >= 0.9 && b.phase !== b.nextPhase) { b.phase = b.nextPhase; b.r = b.phase === 3 ? 23 : 20; }
@@ -2851,9 +2903,8 @@ class FreudLevel {
     const availH = view.h - controlsInset();
     let fx = p.x, fy = p.y;
     if (this.fight && this.bossAlive()) {
-      // što je boss dalje, to se kamera više naginje prema njemu (do pola puta) da ostane u kadru
-      const k = clamp(0.25 + (Math.hypot(b.x - p.x, b.y - p.y) - 120) / 400, 0.25, 0.5);
-      fx += (b.x - p.x) * k; fy += (b.y - p.y) * k;
+      this.camK = bossCamK(this.camK, b, p);
+      fx += (b.x - p.x) * this.camK; fy += (b.y - p.y) * this.camK;
     } else if (this.klara.freed) {
       fx = (p.x + this.klara.x) / 2; fy = (p.y + this.klara.y) / 2;
     }
@@ -2984,6 +3035,7 @@ class FreudLevel {
   // sličica iz Fableova seta prema stanju: zamah je telegraf, udarac je trenutak štete
   bossFrame(b) {
     const A = b.atk;
+    if (b.state === 'broken') return 'kneel';
     if (b.state === 'attack' && A) return A.name === 'pillars' || A.stage === 'wind' ? 'windup' : 'strike';
     if (b.state === 'block' || b.state === 'transition') return 'windup';
     if (b.state === 'dying') return 'strike';
@@ -3015,7 +3067,7 @@ class FreudLevel {
       c.beginPath(); c.arc(b.x, bodyY, b.r + 7, b.face - 1.2, b.face + 1.2); c.stroke();
     }
     c.restore();
-    if (recovering) drawDizzyStars(c, b.x, headY - 12, this.time);
+    if (recovering || b.state === 'broken') drawDizzyStars(c, b.x, headY - 12, this.time);
   }
   drawHUD(c) {
     const p = this.player, b = this.boss;

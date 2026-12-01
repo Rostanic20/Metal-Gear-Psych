@@ -34,6 +34,21 @@ const TRACKS = {
       if (n) M.note(midi(n + 12), t, s16 * 1.8, 'square', 0.03);
     },
   },
+  // zadnja faza bossa: ista tema, brže, bas u šesnaestinkama i melodija udvostručena oktavu niže
+  boss2: {
+    bpm: 172, vol: 0.35,
+    step(M, i, t, s16) {
+      const k = i % 16, bar = Math.floor(i / 16) % 4;
+      const bass = [38, 38, 50, 38, 39, 39, 51, 39];
+      M.note(midi(bass[Math.floor(k / 2)] + (bar === 3 ? 3 : 0)), t, s16 * 0.9, 'sawtooth', 0.04);
+      if (k % 4 === 0 || k === 14) M.drum('kick', t, 0.5);
+      if (k === 4 || k === 12 || (bar === 3 && k >= 13)) M.drum('snare', t, 0.16);
+      if (k % 2 === 1) M.drum('hat', t, 0.025);
+      const lead = [62, 0, 65, 0, 63, 0, 62, 0, 58, 0, 60, 0, 61, 0, 0, 0, 62, 0, 65, 0, 67, 0, 65, 0, 63, 0, 62, 0, 61, 0, 62, 0];
+      const n = lead[i % 32];
+      if (n) { M.note(midi(n + 12), t, s16 * 1.8, 'square', 0.03); M.note(midi(n), t, s16 * 1.8, 'sawtooth', 0.02); }
+    },
+  },
 };
 
 const Music = {

@@ -88,6 +88,10 @@ const SKINNER_PHASE = {
   1: { name: 'Potkrepljenje', color: '224,58,58' },
   2: { name: 'Kazna', color: '155,89,208' },
 };
+const SKINNER_COMBO = {
+  1: { swipe: ['swipe', 'cards'], dash: ['swipe'] },
+  2: { swipe: ['swipe', 'shock'], dash: ['swipe', 'shock'] },
+};
 
 // sličice Knjižnice grade se pri prvom ulasku, igra.js za njih ne mora znati
 const LIB_SPR = {};
@@ -99,7 +103,7 @@ function buildLibSprites() {
   LIB_SPR.pile = { normal: gridFrames(PILE, 24, false), flash: gridFrames(PILE, 24, true) };
   LIB_SPR.shusher = buildDirSet(SHUSHER, hexPal(SHUSHER.palette), 16);
   LIB_SPR.skinner = {};
-  for (const ph of [1, 2]) LIB_SPR.skinner[ph] = buildDirSet(SKINNER_GRID, hexPal({ ...SKINNER_PALETTE, z: phaseHex(SKINNER_PHASE[ph].color) }), 32);
+  for (const ph of [1, 2]) LIB_SPR.skinner[ph] = buildDirSet(withKneel(SKINNER_GRID, SKINNER_KNEEL),hexPal({ ...SKINNER_PALETTE, z: phaseHex(SKINNER_PHASE[ph].color) }), 32);
   LIB_SPR.pellet = gridToCanvas(PELLET.grid, hexPal(PELLET.palette), false, 8);
   LIB_SPR.lever = gridFrames(LEVER, 12, false);
 }
@@ -244,14 +248,19 @@ class LibraryLevel extends CombatLevel {
     Music.set('boss');
     const s = this.skinner; s.state = 'intro'; s.t = 0;
     this.banner = { title: 'B. F. SKINNER', sub: '„Ponašanje je funkcija posljedica.“', t: 0 };
-    Sound.play('gate'); Sound.play('phase');
+    Sound.play('gate'); Sound.play('roar'); this.shake = 10;
     radio('skinner');
   }
   damageBoss(dmg) {
     const s = this.skinner, p = this.player;
     if (s.state === 'intro' || s.state === 'transition') { this.parts.burst(s.x, s.y, 4, '#ffffff', 80, 0.2, 2); return; }
     const behind = Math.abs(angDiff(s.face, Math.atan2(p.y - s.y, p.x - s.x))) > 1.75;
-    if (behind) { dmg = Math.round(dmg * TUNING.udaracSLedja); this.addFloat(s.x, s.y - 34, 'S LEĐA!', '#ffe9a8', 10); }
+    const crit = s.state === 'broken';
+    if (crit) dmg = critDamage(this, s, dmg);
+    else {
+      if (behind) { dmg = Math.round(dmg * TUNING.udaracSLedja); this.addFloat(s.x, s.y - 34, 'S LEĐA!', '#ffe9a8', 10); }
+      punishHold(this, s);
+    }
     s.hp -= dmg; s.flash = 0.12; s.trailDelay = 0.7;
     s.dmgShown = s.dmgT < 1.5 ? s.dmgShown + dmg : dmg; s.dmgT = 0;
     Sound.play('hit');
@@ -260,6 +269,8 @@ class LibraryLevel extends CombatLevel {
     this.hitStop = behind ? 0.08 : 0.05;
     if (s.hp <= 0) { s.hp = 0; this.killSkinner(); }
     else if (s.phase === 1 && s.hp <= s.maxHp / 2) this.startPunishment();
+    else if (crit) { s.state = 'recover'; s.t = 0; s.recoverT = 0.5; }
+    else addPosture(this, s, dmg, behind);
   }
   startPunishment() {
     const s = this.skinner, p = this.player;
@@ -273,6 +284,7 @@ class LibraryLevel extends CombatLevel {
     this.shake = 12;
     this.parts.burst(s.x, s.y, 40, `rgb(${SKINNER_PHASE[2].color})`, 260, 0.9, 4);
     Sound.play('phase');
+    Music.set('boss2');
     this.banner = { title: 'KAZNA', sub: '„Struja je pozitivna kazna. Bez peleta, negativna.“', t: 0 };
   }
   killSkinner() {
@@ -289,9 +301,10 @@ class LibraryLevel extends CombatLevel {
     Toast.push('Novo oružje: Skinnerova kutija (aparat za kavu)', '#ffd9a0', 4);
     Sound.play('bossdie');
   }
-  skinnerAttack(name) {
+  skinnerAttack(name, chained = false) {
     const s = this.skinner, p = this.player, A = { name, t: 0, stage: 'wind', w: 0, hit: false, d: 0 };
     s.state = 'attack'; s.t = 0; s.atk = A; s.last = name;
+    const from = this.hazards.length;
     const H = h => this.hazards.push(Object.assign({ t: 0, life: 0.12, dmg: 0, x: s.x, y: s.y, ang: s.face, owner: s }, h));
     if (name === 'swipe') {
       A.w = bossWind(0.55);
@@ -309,13 +322,18 @@ class LibraryLevel extends CombatLevel {
         H({ shape: 'circle', r: 30, x: p.x + Math.cos(a) * rr, y: p.y + Math.sin(a) * rr, warn: A.w, dmg: bossDmg(16), life: 0.15 });
       }
     }
+    applyAttackTiming(this, s, A, from, chained);
     Sound.play('windup');
   }
   updateSkinnerAttack(dt) {
     const s = this.skinner, p = this.player, A = s.atk;
     A.t += dt;
     const toP = Math.atan2(p.y - s.y, p.x - s.x);
-    const done = rec => { s.state = 'recover'; s.t = 0; s.recoverT = rec; s.atk = null; };
+    const done = rec => {
+      const next = nextInChain(s, SKINNER_COMBO, Math.hypot(p.x - s.x, p.y - s.y), 'dash');
+      if (next) { this.skinnerAttack(next, true); return; }
+      s.state = 'recover'; s.t = 0; s.recoverT = rec; s.atk = null;
+    };
     if (A.stage === 'wind') {
       if (A.t < A.w * 0.65 && A.name !== 'shock') s.face = turnToward(s.face, toP, TUNING.bossNisanjenje * dt);
       if (A.t < A.w) return;
@@ -344,6 +362,7 @@ class LibraryLevel extends CombatLevel {
     const far = s.phase === 2 ? { cards: 2, dash: 2, shock: 3 } : { cards: 3, dash: 2 };
     let name = weightedPick(d < 75 ? near : far);
     if (name === s.last) name = weightedPick(d < 75 ? near : far);
+    rollChain(s);
     if (name === 'swipe' && d > 64) { s.state = 'approach'; s.t = 0; return; }
     this.skinnerAttack(name);
   }
@@ -355,6 +374,7 @@ class LibraryLevel extends CombatLevel {
     else if (s.trail > s.hp) s.trail = Math.max(s.hp, s.trail - s.maxHp * 0.35 * dt);
     if (!this.fight && s.state !== 'dying') return;
     s.t += dt;
+    updatePosture(s, dt);
     const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy), toP = Math.atan2(dy, dx);
     const spd = 52 * s.speedMul * TUNING.bossBrzinaKretanja;
     const step = sp => { s.x += Math.cos(s.face) * sp * dt; s.y += Math.sin(s.face) * sp * dt; };
@@ -381,6 +401,9 @@ class LibraryLevel extends CombatLevel {
         break;
       case 'recover':
         if (s.t >= s.recoverT) { s.state = 'idle'; s.t = 0; s.cd = rand(...TUNING.skinnerPauza); }
+        break;
+      case 'broken':
+        if (s.t >= TUNING.slomTraje) { s.state = 'recover'; s.t = 0; s.recoverT = 0.2; }
         break;
       case 'transition':
         if (s.t >= 0.9) s.phase = 2;
@@ -452,6 +475,7 @@ class LibraryLevel extends CombatLevel {
     this.drawEnemyHp(c, e, e.y - (e.type === 'book' ? 32 : 30));
   }
   skinnerFrame(s) {
+    if (s.state === 'broken') return 'kneel';
     if (s.state === 'attack' && s.atk) return s.atk.stage === 'wind' ? 'windup' : 'strike';
     if (s.state === 'transition') return 'windup';
     if (s.state === 'dying') return 'strike';
@@ -470,11 +494,11 @@ class LibraryLevel extends CombatLevel {
     }
     shadow(c, s.x, feetY - 3, 12, 4);
     const set = LIB_SPR.skinner[s.phase][s.flash > 0 ? 'flash' : 'normal'];
-    const img = set[dirFromAngle(s.face)][this.skinnerFrame(s)];
+    const dir = set[dirFromAngle(s.face)], img = dir[this.skinnerFrame(s)] || dir.windup;
     const jx = winding ? Math.round(rand(-1, 1)) : 0;
     c.drawImage(img, Math.round(s.x - img.width / 2) + jx, Math.round(feetY - img.height));
     c.restore();
-    if (s.state === 'recover') drawDizzyStars(c, s.x, s.y - 44, this.time);
+    if (s.state === 'recover' || s.state === 'broken') drawDizzyStars(c, s.x, s.y - 44, this.time);
   }
   // izvan granica u fazi kazne: električni pod
   drawArenaFx(c) {

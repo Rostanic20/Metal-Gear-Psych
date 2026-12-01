@@ -57,6 +57,10 @@ const PAVLOV_PHASE = {
   1: { name: 'Uvjetovanje', color: '226,184,74' },
   2: { name: 'Gašenje', color: '92,160,206' },
 };
+const PAVLOV_COMBO = {
+  1: { cane: ['cane', 'lunge'], lunge: ['cane'] },
+  2: { cane: ['cane', 'drool'], lunge: ['cane', 'drool'], drool: ['lunge'] },
+};
 
 const LAB_SPR = {};
 function buildLabSprites() {
@@ -65,7 +69,7 @@ function buildLabSprites() {
   LAB_SPR.tiles = Object.fromEntries(Object.entries(LAB_TILES).map(([k, rows]) => [k, gridToCanvas(rows, pal, false, 20)]));
   LAB_SPR.dog = sideFrames(DOG, 20);
   LAB_SPR.pavlov = {};
-  for (const ph of [1, 2]) LAB_SPR.pavlov[ph] = buildDirSet(PAVLOV_GRID, hexPal({ ...PAVLOV_PALETTE, z: phaseHex(PAVLOV_PHASE[ph].color) }), 32);
+  for (const ph of [1, 2]) LAB_SPR.pavlov[ph] = buildDirSet(withKneel(PAVLOV_GRID, PAVLOV_KNEEL),hexPal({ ...PAVLOV_PALETTE, z: phaseHex(PAVLOV_PHASE[ph].color) }), 32);
   LAB_SPR.bell = gridFrames(BELL, 12, false);
   LAB_SPR.bowl = gridFrames(BOWL, 12, false);
   LAB_SPR.drool = gridToCanvas(DROOL.grid, hexPal(DROOL.palette), false, 8);
@@ -153,14 +157,19 @@ class LabLevel extends CombatLevel {
     Music.set('boss');
     const s = this.pavlov; s.state = 'intro'; s.t = 0;
     this.banner = { title: 'I. P. PAVLOV', sub: '„Zvonce zvoni, slina teče.“', t: 0 };
-    Sound.play('gate'); Sound.play('phase');
+    Sound.play('gate'); Sound.play('roar'); this.shake = 10;
     radio('pavlov');
   }
   damageBoss(dmg) {
     const s = this.pavlov, p = this.player;
     if (s.state === 'intro' || s.state === 'transition') { this.parts.burst(s.x, s.y, 4, '#ffffff', 80, 0.2, 2); return; }
     const behind = Math.abs(angDiff(s.face, Math.atan2(p.y - s.y, p.x - s.x))) > 1.75;
-    if (behind) { dmg = Math.round(dmg * TUNING.udaracSLedja); this.addFloat(s.x, s.y - 34, 'S LEĐA!', '#ffe9a8', 10); }
+    const crit = s.state === 'broken';
+    if (crit) dmg = critDamage(this, s, dmg);
+    else {
+      if (behind) { dmg = Math.round(dmg * TUNING.udaracSLedja); this.addFloat(s.x, s.y - 34, 'S LEĐA!', '#ffe9a8', 10); }
+      punishHold(this, s);
+    }
     s.hp -= dmg; s.flash = 0.12; s.trailDelay = 0.7;
     s.dmgShown = s.dmgT < 1.5 ? s.dmgShown + dmg : dmg; s.dmgT = 0;
     Sound.play('hit');
@@ -169,6 +178,8 @@ class LabLevel extends CombatLevel {
     this.hitStop = behind ? 0.08 : 0.05;
     if (s.hp <= 0) { s.hp = 0; this.killPavlov(); }
     else if (s.phase === 1 && s.hp <= s.maxHp / 2) this.startExtinction();
+    else if (crit) { s.state = 'recover'; s.t = 0; s.recoverT = 0.5; }
+    else if (!addPosture(this, s, dmg, behind) && s.state === 'ring' && s.next) this.begin(s.next);
   }
   startExtinction() {
     const s = this.pavlov, p = this.player;
@@ -182,6 +193,7 @@ class LabLevel extends CombatLevel {
     this.shake = 12;
     this.parts.burst(s.x, s.y, 40, `rgb(${PAVLOV_PHASE[2].color})`, 260, 0.9, 4);
     Sound.play('phase');
+    Music.set('boss2');
     this.banner = { title: 'GAŠENJE', sub: '„Zvonce bez hrane brzo izgubi značenje.“', t: 0 };
   }
   killPavlov() {
@@ -223,15 +235,17 @@ class LabLevel extends CombatLevel {
     let name = weightedPick(d < 75 ? near : far);
     if (name === s.last) name = weightedPick(d < 75 ? near : far);
     if (name === 'summon' && this.arenaDogs().length >= 2) name = d < 75 ? 'cane' : 'lunge';
+    rollChain(s);
     if (s.phase === 1) { this.ring(name); return; }
     const r = Math.random();
     if (r < TUNING.gasenjePrazno) this.ring(null);
     else if (r < TUNING.gasenjePrazno + TUNING.gasenjeBezZvonca) this.begin(name);
     else this.ring(name);
   }
-  pavlovAttack(name) {
+  pavlovAttack(name, chained = false) {
     const s = this.pavlov, p = this.player, A = { name, t: 0, stage: 'wind', w: 0, hit: false, d: 0 };
     s.state = 'attack'; s.t = 0; s.atk = A; s.last = name;
+    const from = this.hazards.length;
     const H = h => this.hazards.push(Object.assign({ t: 0, life: 0.12, dmg: 0, x: s.x, y: s.y, ang: s.face, owner: s }, h));
     if (name === 'cane') {
       A.w = bossWind(0.55);
@@ -249,6 +263,7 @@ class LabLevel extends CombatLevel {
     } else if (name === 'summon') {
       A.w = bossWind(0.7);
     }
+    applyAttackTiming(this, s, A, from, chained);
     Sound.play('windup');
   }
   summonDogs() {
@@ -266,7 +281,11 @@ class LabLevel extends CombatLevel {
     const s = this.pavlov, p = this.player, A = s.atk;
     A.t += dt;
     const toP = Math.atan2(p.y - s.y, p.x - s.x);
-    const done = rec => { s.state = 'recover'; s.t = 0; s.recoverT = rec; s.atk = null; };
+    const done = rec => {
+      const next = nextInChain(s, PAVLOV_COMBO, Math.hypot(p.x - s.x, p.y - s.y), 'lunge');
+      if (next) { this.pavlovAttack(next, true); return; }
+      s.state = 'recover'; s.t = 0; s.recoverT = rec; s.atk = null;
+    };
     if (A.stage === 'wind') {
       if (A.t < A.w * 0.65 && A.name !== 'drool') s.face = turnToward(s.face, toP, TUNING.bossNisanjenje * dt);
       if (A.t < A.w) return;
@@ -292,6 +311,7 @@ class LabLevel extends CombatLevel {
     else if (s.trail > s.hp) s.trail = Math.max(s.hp, s.trail - s.maxHp * 0.35 * dt);
     if (!this.fight && s.state !== 'dying') return;
     s.t += dt;
+    updatePosture(s, dt);
     const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy), toP = Math.atan2(dy, dx);
     const spd = 50 * TUNING.bossBrzinaKretanja;
     const step = sp => { s.x += Math.cos(s.face) * sp * dt; s.y += Math.sin(s.face) * sp * dt; };
@@ -325,6 +345,9 @@ class LabLevel extends CombatLevel {
         break;
       case 'recover':
         if (s.t >= s.recoverT) { s.state = 'idle'; s.t = 0; s.cd = rand(...TUNING.pavlovPauza); }
+        break;
+      case 'broken':
+        if (s.t >= TUNING.slomTraje) { s.state = 'recover'; s.t = 0; s.recoverT = 0.2; }
         break;
       case 'transition':
         if (s.t >= 0.9) s.phase = 2;
@@ -369,6 +392,7 @@ class LabLevel extends CombatLevel {
     this.drawEnemyHp(c, e, e.y - 18);
   }
   pavlovFrame(s) {
+    if (s.state === 'broken') return 'kneel';
     if (s.state === 'ring') return 'ring';
     if (s.state === 'attack' && s.atk) return s.atk.stage === 'wind' ? 'windup' : 'strike';
     if (s.state === 'transition') return 'windup';
@@ -388,7 +412,7 @@ class LabLevel extends CombatLevel {
     }
     shadow(c, s.x, feetY - 3, 12, 4);
     const set = LAB_SPR.pavlov[s.phase][s.flash > 0 ? 'flash' : 'normal'];
-    const img = set[dirFromAngle(s.face)][this.pavlovFrame(s)];
+    const dir = set[dirFromAngle(s.face)], img = dir[this.pavlovFrame(s)] || dir.windup;
     const jx = winding ? Math.round(rand(-1, 1)) : 0;
     c.drawImage(img, Math.round(s.x - img.width / 2) + jx, Math.round(feetY - img.height));
     c.restore();
@@ -398,7 +422,7 @@ class LabLevel extends CombatLevel {
       c.beginPath(); c.arc(s.x, by + 6, 8 + (k % 1) * 14, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
       c.drawImage(LAB_SPR.bell[Math.floor(s.t * 10) % 2 ? 'ringL' : 'ringR'], Math.round(s.x - 6), Math.round(by));
     }
-    if (s.state === 'recover') drawDizzyStars(c, s.x, s.y - 44, this.time);
+    if (s.state === 'recover' || s.state === 'broken') drawDizzyStars(c, s.x, s.y - 44, this.time);
   }
   // slina pada s visine na mjesto udarca
   drawArenaFx(c) {
