@@ -55,8 +55,10 @@ function nextInChain(b, table, d, closer) {
 // Ravnoteža: svaki pogodak je puni (s leđa više); kad se napuni, boss padne na koljena
 // i prvi sljedeći udarac je kritičan. Prazni se sama ako ga se neko vrijeme ne udara.
 const postureMax = b => b.maxHp * (b.ravnoteza || TUNING.ravnoteza);
+// klasa oružja koje igrač drži: laka i srednja jače kritično i s leđa, teška i ogromna brže lome ravnotežu
+const weaponClass = L => TUNING.klaseOruzja[WEAPON_DEF[L.player.weaponKey].klasa];
 function addPosture(L, b, dmg, behind) {
-  b.posture = (b.posture || 0) + dmg * (behind ? 1.4 : 1);
+  b.posture = (b.posture || 0) + dmg * weaponClass(L).ravnoteza * (behind ? 1.4 : 1);
   b.postureT = 0;
   if (b.posture < postureMax(b)) return false;
   b.posture = 0; b.state = 'broken'; b.t = 0; b.atk = null; b.chain = 0;
@@ -78,7 +80,7 @@ function critDamage(L, b, dmg) {
   L.parts.burst(b.x, b.y - 10, 40, '#fff3c0', 240, 0.7, 4);
   L.addFloat(b.x, b.y - 56, 'KRITIČNO!', '#fff3c0', 16);
   Sound.play('slam');
-  return Math.round(dmg * TUNING.kriticni);
+  return Math.round(dmg * weaponClass(L).kriticni);
 }
 // Koliko se kamera nagne od igrača prema bossu: što je boss dalje, to više (do pola puta),
 // a dok se boss predstavlja, kamera klizne skoro do njega i glatko se vrati.

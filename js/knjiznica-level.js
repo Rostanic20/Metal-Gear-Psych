@@ -258,7 +258,7 @@ class LibraryLevel extends CombatLevel {
     const crit = s.state === 'broken';
     if (crit) dmg = critDamage(this, s, dmg);
     else {
-      if (behind) { dmg = Math.round(dmg * TUNING.udaracSLedja); this.addFloat(s.x, s.y - 34, 'S LEĐA!', '#ffe9a8', 10); }
+      if (behind) { dmg = Math.round(dmg * weaponClass(this).sLedja); this.addFloat(s.x, s.y - 34, 'S LEĐA!', '#ffe9a8', 10); }
       punishHold(this, s);
     }
     s.hp -= dmg; s.flash = 0.12; s.trailDelay = 0.7;

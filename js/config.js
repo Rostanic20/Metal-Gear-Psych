@@ -152,7 +152,14 @@ const TUNING = {
   bossOkretanje: 1.5,       // rad/s dok ne napada; više = teže mu doći iza leđa
   bossOkretanjeBlok: 1.2,   // rad/s dok blokira (Ego)
   bossNisanjenje: 5.0,      // rad/s kojim prati igrača tijekom wind-upa
-  udaracSLedja: 1.5,        // množitelj štete za udarac s leđa
+  // Svaka klasa oružja ima svoju prednost: laka i srednja jače kritično i s leđa (preciznost),
+  // teška i ogromna brže pune ravnotežu bossa (snaga). Šteta po udarcu je u WEAPON_DEF.
+  klaseOruzja: {
+    laka: { kriticni: 3.0, sLedja: 1.75, ravnoteza: 0.8 },
+    srednja: { kriticni: 2.75, sLedja: 1.6, ravnoteza: 1.0 },
+    'teška': { kriticni: 2.2, sLedja: 1.35, ravnoteza: 1.5 },
+    ogromna: { kriticni: 2.0, sLedja: 1.3, ravnoteza: 1.8 },
+  },
 
   // --- Souls mehanike svih bossova (js/bossovi.js) ---
   zadrska: { 1: [0, 0, 0.3, 0.55], 2: [0, 0.3, 0.55, 0.8], 3: [0, 0.3, 0.55, 0.8] }, // s koliko boss drži zamah, po fazi
@@ -162,7 +169,6 @@ const TUNING = {
   nizNajavaMin: 0.45,       // ...ali nikad kraću od ovoga (reakcija na mobitelu)
   ravnoteza: 0.3,           // dio max HP-a štete do loma ravnoteže
   slomTraje: 2.0,           // s na koljenima
-  kriticni: 2.5,            // množitelj kritičnog udarca
   // Freud je završni boss: teže gubi ravnotežu, u fazi 1 udara 2 ili 3 puta i češće nastavlja nizom
   freudRavnoteza: 0.45,
   freudUdarci: [2, 3],

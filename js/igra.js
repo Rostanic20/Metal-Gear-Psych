@@ -1792,10 +1792,10 @@ class Level1 {
 // "oklop" (udarac ih ne prekida usred zamaha). Vremena u sekundama, domet u px do ruba mete,
 // luk = pola širine zamaha u radijanima, korak = pomak naprijed tijekom udarca (px/s).
 const WEAPON_DEF = {
-  olovka: { ime: 'Crvena kemijska', klasa: 'laka', steta: 8, zamah: 0.06, aktivno: 0.08, oporavak: 0.14, stamina: 10, domet: 24, luk: 1.0, korak: 50, oklop: false, boja: '#d9382f', duljina: 10, debljina: 2 },
-  skripta: { ime: 'Smotana skripta', klasa: 'srednja', steta: 12, zamah: 0.1, aktivno: 0.1, oporavak: 0.22, stamina: 16, domet: 28, luk: 1.25, korak: 45, oklop: false, boja: '#f2ecd9', duljina: 13, debljina: 3 },
-  dsm5: { ime: 'DSM-5', klasa: 'teška', steta: 26, zamah: 0.34, aktivno: 0.12, oporavak: 0.4, stamina: 30, domet: 32, luk: 1.45, korak: 30, oklop: true, boja: '#6b4a8a', duljina: 15, debljina: 7 },
-  kutija: { ime: 'Skinnerova kutija', klasa: 'ogromna', steta: 42, zamah: 0.55, aktivno: 0.14, oporavak: 0.55, stamina: 42, domet: 38, luk: 1.7, korak: 20, oklop: true, boja: '#a77b4f', duljina: 18, debljina: 11 },
+  olovka: { ime: 'Crvena kemijska', klasa: 'laka', steta: 9, zamah: 0.06, aktivno: 0.08, oporavak: 0.14, stamina: 10, domet: 24, luk: 1.0, korak: 50, oklop: false, boja: '#d9382f', duljina: 10, debljina: 2 },
+  skripta: { ime: 'Smotana skripta', klasa: 'srednja', steta: 13, zamah: 0.1, aktivno: 0.1, oporavak: 0.22, stamina: 16, domet: 28, luk: 1.25, korak: 45, oklop: false, boja: '#f2ecd9', duljina: 13, debljina: 3 },
+  dsm5: { ime: 'DSM-5', klasa: 'teška', steta: 24, zamah: 0.34, aktivno: 0.12, oporavak: 0.4, stamina: 30, domet: 32, luk: 1.45, korak: 30, oklop: true, boja: '#6b4a8a', duljina: 15, debljina: 7 },
+  kutija: { ime: 'Skinnerova kutija', klasa: 'ogromna', steta: 36, zamah: 0.55, aktivno: 0.14, oporavak: 0.55, stamina: 42, domet: 38, luk: 1.7, korak: 20, oklop: true, boja: '#a77b4f', duljina: 18, debljina: 11 },
 };
 // Nabija se samo oružje čiji zamah traje bar CHARGE_START: kod kraćeg zamaha običan dodir
 // (100-200 ms na mobitelu) ne bi se razlikovao od držanja pa bi udarci kasnili
@@ -2668,7 +2668,7 @@ class FreudLevel {
     }
     if (crit) dmg = critDamage(this, b, dmg);
     else {
-      if (behind) { dmg = Math.round(dmg * TUNING.udaracSLedja); this.addFloat(b.x, b.y - 30, 'S LEĐA!', '#ffe9a8', 10); }
+      if (behind) { dmg = Math.round(dmg * weaponClass(this).sLedja); this.addFloat(b.x, b.y - 30, 'S LEĐA!', '#ffe9a8', 10); }
       punishHold(this, b);
     }
     b.hp -= dmg; b.flash = 0.12; b.trailDelay = 0.7;
