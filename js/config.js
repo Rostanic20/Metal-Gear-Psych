@@ -163,6 +163,10 @@ const TUNING = {
   ravnoteza: 0.3,           // dio max HP-a štete do loma ravnoteže
   slomTraje: 2.0,           // s na koljenima
   kriticni: 2.5,            // množitelj kritičnog udarca
+  // Freud je završni boss: teže gubi ravnotežu, u fazi 1 udara 2 ili 3 puta i češće nastavlja nizom
+  freudRavnoteza: 0.45,
+  freudUdarci: [2, 3],
+  freudNizovi: { 1: { 0: 1, 1: 3, 2: 1 }, 2: { 0: 2, 1: 3, 2: 1 }, 3: { 0: 1, 1: 3, 2: 2 } },
   igracHP: 100,
   igracStamina: 100,
   staminaRegen: 48,         // po sekundi

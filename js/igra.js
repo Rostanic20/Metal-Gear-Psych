@@ -2245,7 +2245,7 @@ const BOSS_ATTACKS = {
   // Id: dva kratka udarca; razmak od 0.25 s ostavlja vremena da se roll završi prije drugog
   jabs: {
     range: 62,
-    start(L, b, A) { A.n = 2; jabWindup(L, b, A); },
+    start(L, b, A) { A.n = pick(TUNING.freudUdarci); jabWindup(L, b, A); },
     update(L, b, A, dt) {
       if (A.stage === 'wind') { L.trackPlayer(A, 0.55, dt); if (A.t >= A.w) { A.stage = 'strike'; A.t = 0; Sound.play('swing'); } }
       else if (A.stage === 'strike') {
@@ -2553,6 +2553,7 @@ class FreudLevel {
       phase: 1, face: Math.PI / 2, state: 'dormant', t: 0, cd: 0.6, atk: null, flash: 0,
       greed: [], greedFlag: false, recoverT: 0, want: null, wantRange: 0, last: null, counter: false,
       dmgShown: 0, dmgT: 9, alpha: 1, smokeT: 0, moving: false, walkT: 0,
+      ravnoteza: TUNING.freudRavnoteza, nizovi: TUNING.freudNizovi,
     };
     this.fight = false; this.state = 'play'; this.deadT = 0; this.respawning = false;
     this.hazards = []; this.projs = []; this.parts = new Particles(); this.floats = [];

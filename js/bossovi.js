@@ -41,7 +41,7 @@ function punishHold(L, b) {
 }
 
 // Broj napada koji slijede odmah nakon prvoga; bira se kad boss odluči napasti.
-function rollChain(b) { b.chain = +weightedPick(TUNING.nizovi[b.phase]); }
+function rollChain(b) { b.chain = +weightedPick((b.nizovi || TUNING.nizovi)[b.phase]); }
 // Sljedeći napad u nizu ili null; daleko od igrača bira napad koji zatvara razmak.
 function nextInChain(b, table, d, closer) {
   const opts = b.atk && table[b.phase] && table[b.phase][b.atk.name];
@@ -54,7 +54,7 @@ function nextInChain(b, table, d, closer) {
 
 // Ravnoteža: svaki pogodak je puni (s leđa više); kad se napuni, boss padne na koljena
 // i prvi sljedeći udarac je kritičan. Prazni se sama ako ga se neko vrijeme ne udara.
-const postureMax = b => b.maxHp * TUNING.ravnoteza;
+const postureMax = b => b.maxHp * (b.ravnoteza || TUNING.ravnoteza);
 function addPosture(L, b, dmg, behind) {
   b.posture = (b.posture || 0) + dmg * (behind ? 1.4 : 1);
   b.postureT = 0;
