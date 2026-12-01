@@ -113,7 +113,7 @@ class LibraryLevel extends CombatLevel {
     buildLibSprites();
     super({
       map: MAP_LIB, roomWalls: LIB_ROOM_WALLS, saveKey: 'lib', dropKey: 'knjiznica', radioKey: 'knjiznica',
-      enemyTypes: LIB_ENEMY, enemyChars: { b: 'book', h: 'shusher', x: 'pile' }, solidChars: 'SLtpM',
+      enemyTypes: LIB_ENEMY, enemyChars: { b: 'book', h: 'shusher', x: 'pile' }, solidChars: 'SLtpM', bossPhases: SKINNER_PHASE,
       winTitle: 'POTKRIJEPLJENO', winSub: 'Vrata prema laboratoriju su otvorena.',
     });
   }
@@ -183,25 +183,12 @@ class LibraryLevel extends CombatLevel {
     radio('skinner');
   }
   damageBoss(dmg) {
-    const s = this.skinner, p = this.player;
-    if (s.state === 'intro' || s.state === 'transition') { this.parts.burst(s.x, s.y, 4, '#ffffff', 80, 0.2, 2); return; }
-    const behind = Math.abs(angDiff(s.face, Math.atan2(p.y - s.y, p.x - s.x))) > 1.75;
-    const crit = s.state === 'broken';
-    if (crit) dmg = critDamage(this, s, dmg);
-    else {
-      if (behind) { dmg = Math.round(dmg * weaponClass(this).sLedja); this.addFloat(s.x, s.y - 34, 'S LEĐA!', '#ffe9a8', 10); }
-      punishHold(this, s);
-    }
-    s.hp -= dmg; s.flash = 0.12; s.trailDelay = 0.7;
-    s.dmgShown = s.dmgT < 1.5 ? s.dmgShown + dmg : dmg; s.dmgT = 0;
-    Sound.play('hit');
-    this.parts.burst(s.x, s.y - 8, behind ? 14 : 8, `rgb(${SKINNER_PHASE[s.phase].color})`, 140, 0.35, 3);
-    this.shake = Math.max(this.shake, behind ? 4 : 2.5);
-    this.hitStop = Math.max(this.hitStop, behind ? 0.08 : 0.05);
+    const s = this.skinner, h = this.hitBoss(dmg);
+    if (!h) return;
     if (s.hp <= 0) { s.hp = 0; this.killSkinner(); }
     else if (s.phase === 1 && s.hp <= s.maxHp / 2) this.startPunishment();
-    else if (crit) { s.state = 'recover'; s.t = 0; s.recoverT = 0.5; }
-    else addPosture(this, s, dmg, behind);
+    else if (h.crit) { s.state = 'recover'; s.t = 0; s.recoverT = 0.5; }
+    else addPosture(this, s, h.dmg, h.behind);
   }
   startPunishment() {
     const s = this.skinner, p = this.player;
@@ -299,10 +286,7 @@ class LibraryLevel extends CombatLevel {
   }
   updateBoss(dt) {
     const s = this.skinner, p = this.player;
-    s.flash = Math.max(0, s.flash - dt);
-    s.dmgT += dt;
-    if (s.trailDelay > 0) s.trailDelay -= dt;
-    else if (s.trail > s.hp) s.trail = Math.max(s.hp, s.trail - s.maxHp * 0.35 * dt);
+    this.tickBoss(dt);
     if (!this.fight && s.state !== 'dying') return;
     s.t += dt;
     updatePosture(s, dt);
@@ -341,17 +325,10 @@ class LibraryLevel extends CombatLevel {
         if (s.t >= 1.6) { s.state = 'idle'; s.t = 0; s.cd = 0.5; }
         break;
       case 'dying':
-        s.alpha = Math.max(0, 1 - s.t / 2);
-        if (Math.random() < 40 * dt) this.parts.add(s.x + rand(-14, 14), s.y + rand(-24, 6), rand(-20, 20), rand(-60, -20), 1.2, pick(['#f08aa8', '#ffffff', '#e03a3a']), 3, 0.5);
-        if (s.t > 2) { s.state = 'gone'; this.fight = false; }
+        this.dyingBoss(dt, ['#f08aa8', '#ffffff', '#e03a3a']);
         break;
     }
-    if (this.bossAlive()) {
-      this.collide(s, false, false);
-      this.clampToArena(s);
-    }
-    s.moving = Math.hypot(s.x - x0, s.y - y0) > 0.01;
-    if (s.moving) s.walkT += dt;
+    this.settleBoss(x0, y0, dt);
   }
 
   // --- crtanje ---
@@ -405,32 +382,7 @@ class LibraryLevel extends CombatLevel {
     }
     this.drawEnemyHp(c, e, e.y - (e.type === 'book' ? 32 : 30));
   }
-  skinnerFrame(s) {
-    if (s.state === 'broken') return 'kneel';
-    if (s.state === 'attack' && s.atk) return s.atk.stage === 'wind' ? 'windup' : 'strike';
-    if (s.state === 'transition') return 'windup';
-    if (s.state === 'dying') return 'strike';
-    if (s.moving) return ['walkA', 'stand', 'walkB', 'stand'][Math.floor(s.walkT / 0.14) % 4];
-    return 'stand';
-  }
-  drawBoss(c, s) {
-    const feetY = s.y + 10, winding = s.state === 'attack' && s.atk && s.atk.stage === 'wind';
-    c.save();
-    c.globalAlpha = s.alpha;
-    if (winding || s.state === 'transition') {
-      const col = SKINNER_PHASE[s.phase].color;
-      const ag = c.createRadialGradient(s.x, s.y - 8, 6, s.x, s.y - 8, 38);
-      ag.addColorStop(0, `rgba(${col},0.5)`); ag.addColorStop(1, `rgba(${col},0)`);
-      c.fillStyle = ag; c.beginPath(); c.arc(s.x, s.y - 8, 38, 0, TAU); c.fill();
-    }
-    shadow(c, s.x, feetY - 3, 12, 4);
-    const set = LIB_SPR.skinner[s.phase][s.flash > 0 ? 'flash' : 'normal'];
-    const dir = set[dirFromAngle(s.face)], img = dir[this.skinnerFrame(s)] || dir.windup;
-    const jx = winding ? Math.round(rand(-1, 1)) : 0;
-    c.drawImage(img, Math.round(s.x - img.width / 2) + jx, Math.round(feetY - img.height));
-    c.restore();
-    if (s.state === 'recover' || s.state === 'broken') drawDizzyStars(c, s.x, s.y - 44, this.time);
-  }
+  drawBoss(c, s) { this.drawBossSprite(c, s, LIB_SPR.skinner[s.phase], this.bossFrame(s)); }
   // izvan granica u fazi kazne: električni pod
   drawArenaFx(c) {
     if (!this.fight || this.shrink <= 0) return;

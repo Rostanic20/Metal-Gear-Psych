@@ -257,6 +257,70 @@ class CombatLevel {
     this.collide(e, !!e.def.fly, true);
     if (e.room === 0 && this.fight) this.clampToArena(e);
   }
+  // --- zajedničko bossovima borbenih levela (boje faza su u this.bossPhases) ---
+  // pogodak: kritični, s leđa, kazna za udarac u zadržani zamah i efekti; null dok je boss nedodirljiv
+  hitBoss(dmg) {
+    const s = this.boss, p = this.player;
+    if (s.state === 'intro' || s.state === 'transition') { this.parts.burst(s.x, s.y, 4, '#ffffff', 80, 0.2, 2); return null; }
+    const behind = Math.abs(angDiff(s.face, Math.atan2(p.y - s.y, p.x - s.x))) > 1.75, crit = s.state === 'broken';
+    if (crit) dmg = critDamage(this, s, dmg);
+    else {
+      if (behind) { dmg = Math.round(dmg * weaponClass(this).sLedja); this.addFloat(s.x, s.y - 34, 'S LEĐA!', '#ffe9a8', 10); }
+      punishHold(this, s);
+    }
+    s.hp -= dmg; s.flash = 0.12; s.trailDelay = 0.7;
+    s.dmgShown = s.dmgT < 1.5 ? s.dmgShown + dmg : dmg; s.dmgT = 0;
+    Sound.play('hit');
+    this.parts.burst(s.x, s.y - 8, behind ? 14 : 8, `rgb(${this.bossPhases[s.phase].color})`, 140, 0.35, 3);
+    this.shake = Math.max(this.shake, behind ? 4 : 2.5);
+    this.hitStop = Math.max(this.hitStop, behind ? 0.08 : 0.05);
+    return { dmg, behind, crit };
+  }
+  tickBoss(dt) {
+    const s = this.boss;
+    s.flash = Math.max(0, s.flash - dt);
+    s.dmgT += dt;
+    if (s.trailDelay > 0) s.trailDelay -= dt;
+    else if (s.trail > s.hp) s.trail = Math.max(s.hp, s.trail - s.maxHp * 0.35 * dt);
+  }
+  dyingBoss(dt, colors) {
+    const s = this.boss;
+    s.alpha = Math.max(0, 1 - s.t / 2);
+    if (Math.random() < 40 * dt) this.parts.add(s.x + rand(-14, 14), s.y + rand(-24, 6), rand(-20, 20), rand(-60, -20), 1.2, pick(colors), 3, 0.5);
+    if (s.t > 2) { s.state = 'gone'; this.fight = false; }
+  }
+  settleBoss(x0, y0, dt) {
+    const s = this.boss;
+    if (this.bossAlive()) { this.collide(s, false, false); this.clampToArena(s); }
+    s.moving = Math.hypot(s.x - x0, s.y - y0) > 0.01;
+    if (s.moving) s.walkT += dt;
+  }
+  bossFrame(s) {
+    if (s.state === 'broken') return 'kneel';
+    if (s.state === 'attack' && s.atk) return s.atk.stage === 'wind' ? 'windup' : 'strike';
+    if (s.state === 'transition') return 'windup';
+    if (s.state === 'dying') return 'strike';
+    if (s.moving) return ['walkA', 'stand', 'walkB', 'stand'][Math.floor(s.walkT / 0.14) % 4];
+    return 'stand';
+  }
+  drawBossSprite(c, s, sets, frame) {
+    const feetY = s.y + 10, winding = s.state === 'attack' && s.atk && s.atk.stage === 'wind';
+    c.save();
+    c.globalAlpha = s.alpha;
+    if (winding || s.state === 'transition') {
+      const col = this.bossPhases[s.phase].color;
+      const ag = c.createRadialGradient(s.x, s.y - 8, 6, s.x, s.y - 8, 38);
+      ag.addColorStop(0, `rgba(${col},0.5)`); ag.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = ag; c.beginPath(); c.arc(s.x, s.y - 8, 38, 0, TAU); c.fill();
+    }
+    shadow(c, s.x, feetY - 3, 12, 4);
+    const dir = sets[s.flash > 0 ? 'flash' : 'normal'][dirFromAngle(s.face)], img = dir[frame] || dir.windup;
+    const jx = winding ? Math.round(rand(-1, 1)) : 0;
+    c.drawImage(img, Math.round(s.x - img.width / 2) + jx, Math.round(feetY - img.height));
+    c.restore();
+    if (s.state === 'recover' || s.state === 'broken') drawDizzyStars(c, s.x, s.y - 44, this.time);
+  }
+
   // Ponašanja neprijatelja; neprijatelj bira jedno s def.ai, a brojke u def-u mijenjaju zadane vrijednosti.
   updateEnemyAI(e, dt, d, toP, walk) {
     ({ orbitDive: this.aiOrbitDive, silence: this.aiSilence, slam: this.aiSlam, lunge: this.aiLunge })[e.def.ai].call(this, e, dt, d, toP, walk);

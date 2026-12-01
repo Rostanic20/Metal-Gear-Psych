@@ -81,7 +81,7 @@ class LabLevel extends CombatLevel {
     buildLabSprites();
     super({
       map: MAP_LAB, roomWalls: LAB_ROOM_WALLS, saveKey: 'lab', dropKey: 'laboratorij', radioKey: 'laboratorij',
-      enemyTypes: LAB_ENEMY, enemyChars: { g: 'dog' }, solidChars: 'tkCnM',
+      enemyTypes: LAB_ENEMY, enemyChars: { g: 'dog' }, solidChars: 'tkCnM', bossPhases: PAVLOV_PHASE,
       winTitle: 'UGAŠENO', winSub: 'Vrata prema dvorani za ispit su otvorena.',
     });
   }
@@ -133,25 +133,12 @@ class LabLevel extends CombatLevel {
     radio('pavlov');
   }
   damageBoss(dmg) {
-    const s = this.pavlov, p = this.player;
-    if (s.state === 'intro' || s.state === 'transition') { this.parts.burst(s.x, s.y, 4, '#ffffff', 80, 0.2, 2); return; }
-    const behind = Math.abs(angDiff(s.face, Math.atan2(p.y - s.y, p.x - s.x))) > 1.75;
-    const crit = s.state === 'broken';
-    if (crit) dmg = critDamage(this, s, dmg);
-    else {
-      if (behind) { dmg = Math.round(dmg * weaponClass(this).sLedja); this.addFloat(s.x, s.y - 34, 'S LEĐA!', '#ffe9a8', 10); }
-      punishHold(this, s);
-    }
-    s.hp -= dmg; s.flash = 0.12; s.trailDelay = 0.7;
-    s.dmgShown = s.dmgT < 1.5 ? s.dmgShown + dmg : dmg; s.dmgT = 0;
-    Sound.play('hit');
-    this.parts.burst(s.x, s.y - 8, behind ? 14 : 8, `rgb(${PAVLOV_PHASE[s.phase].color})`, 140, 0.35, 3);
-    this.shake = Math.max(this.shake, behind ? 4 : 2.5);
-    this.hitStop = Math.max(this.hitStop, behind ? 0.08 : 0.05);
+    const s = this.pavlov, h = this.hitBoss(dmg);
+    if (!h) return;
     if (s.hp <= 0) { s.hp = 0; this.killPavlov(); }
     else if (s.phase === 1 && s.hp <= s.maxHp / 2) this.startExtinction();
-    else if (crit) { s.state = 'recover'; s.t = 0; s.recoverT = 0.5; }
-    else if (!addPosture(this, s, dmg, behind) && s.state === 'ring' && s.next) this.begin(s.next);
+    else if (h.crit) { s.state = 'recover'; s.t = 0; s.recoverT = 0.5; }
+    else if (!addPosture(this, s, h.dmg, h.behind) && s.state === 'ring' && s.next) this.begin(s.next);
   }
   startExtinction() {
     const s = this.pavlov, p = this.player;
@@ -278,10 +265,7 @@ class LabLevel extends CombatLevel {
   }
   updateBoss(dt) {
     const s = this.pavlov, p = this.player;
-    s.flash = Math.max(0, s.flash - dt);
-    s.dmgT += dt;
-    if (s.trailDelay > 0) s.trailDelay -= dt;
-    else if (s.trail > s.hp) s.trail = Math.max(s.hp, s.trail - s.maxHp * 0.35 * dt);
+    this.tickBoss(dt);
     if (!this.fight && s.state !== 'dying') return;
     s.t += dt;
     updatePosture(s, dt);
@@ -327,17 +311,10 @@ class LabLevel extends CombatLevel {
         if (s.t >= 1.6) { s.state = 'idle'; s.t = 0; s.cd = 0.5; }
         break;
       case 'dying':
-        s.alpha = Math.max(0, 1 - s.t / 2);
-        if (Math.random() < 40 * dt) this.parts.add(s.x + rand(-14, 14), s.y + rand(-24, 6), rand(-20, 20), rand(-60, -20), 1.2, pick(['#e2b84a', '#ffffff', '#cfe8f6']), 3, 0.5);
-        if (s.t > 2) { s.state = 'gone'; this.fight = false; }
+        this.dyingBoss(dt, ['#e2b84a', '#ffffff', '#cfe8f6']);
         break;
     }
-    if (this.bossAlive()) {
-      this.collide(s, false, false);
-      this.clampToArena(s);
-    }
-    s.moving = Math.hypot(s.x - x0, s.y - y0) > 0.01;
-    if (s.moving) s.walkT += dt;
+    this.settleBoss(x0, y0, dt);
   }
 
   // --- crtanje ---
@@ -364,38 +341,14 @@ class LabLevel extends CombatLevel {
     c.drawImage(LAB_SPR.dog[flash][side][frame], Math.round(e.x - 10) + jx, Math.round(e.y + 6 - 16));
     this.drawEnemyHp(c, e, e.y - 18);
   }
-  pavlovFrame(s) {
-    if (s.state === 'broken') return 'kneel';
-    if (s.state === 'ring') return 'ring';
-    if (s.state === 'attack' && s.atk) return s.atk.stage === 'wind' ? 'windup' : 'strike';
-    if (s.state === 'transition') return 'windup';
-    if (s.state === 'dying') return 'strike';
-    if (s.moving) return ['walkA', 'stand', 'walkB', 'stand'][Math.floor(s.walkT / 0.14) % 4];
-    return 'stand';
-  }
   drawBoss(c, s) {
-    const feetY = s.y + 10, winding = s.state === 'attack' && s.atk && s.atk.stage === 'wind';
-    c.save();
-    c.globalAlpha = s.alpha;
-    if (winding || s.state === 'transition') {
-      const col = PAVLOV_PHASE[s.phase].color;
-      const ag = c.createRadialGradient(s.x, s.y - 8, 6, s.x, s.y - 8, 38);
-      ag.addColorStop(0, `rgba(${col},0.5)`); ag.addColorStop(1, `rgba(${col},0)`);
-      c.fillStyle = ag; c.beginPath(); c.arc(s.x, s.y - 8, 38, 0, TAU); c.fill();
-    }
-    shadow(c, s.x, feetY - 3, 12, 4);
-    const set = LAB_SPR.pavlov[s.phase][s.flash > 0 ? 'flash' : 'normal'];
-    const dir = set[dirFromAngle(s.face)], img = dir[this.pavlovFrame(s)] || dir.windup;
-    const jx = winding ? Math.round(rand(-1, 1)) : 0;
-    c.drawImage(img, Math.round(s.x - img.width / 2) + jx, Math.round(feetY - img.height));
-    c.restore();
+    this.drawBossSprite(c, s, LAB_SPR.pavlov[s.phase], s.state === 'ring' ? 'ring' : this.bossFrame(s));
     if (s.state === 'ring') {
       const by = s.y - 52, k = s.t * 6;
       c.strokeStyle = `rgba(255,226,140,${0.8 - (k % 1) * 0.8})`; c.lineWidth = 1.5;
       c.beginPath(); c.arc(s.x, by + 6, 8 + (k % 1) * 14, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
       c.drawImage(LAB_SPR.bell[Math.floor(s.t * 10) % 2 ? 'ringL' : 'ringR'], Math.round(s.x - 6), Math.round(by));
     }
-    if (s.state === 'recover' || s.state === 'broken') drawDizzyStars(c, s.x, s.y - 44, this.time);
   }
   // slina pada s visine na mjesto udarca
   drawArenaFx(c) {
