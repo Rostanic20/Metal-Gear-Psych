@@ -250,7 +250,15 @@ class CombatLevel {
     const here = this.roomOf(p.y) === e.room && this.state === 'play';
     e.t += dt; e.flash = Math.max(0, e.flash - dt); e.hitShown = Math.max(0, e.hitShown - dt);
     e.moving = false;
-    const walk = (ang, sp) => { e.x += Math.cos(ang) * sp * dt; e.y += Math.sin(ang) * sp * dt; e.face = ang; e.moving = true; e.walkT += dt; };
+    // neprijatelji idu ravno prema Marinu; kad zapnu na namještaju, kratko skrenu u stranu i zaobiđu ga
+    const x0 = e.x, y0 = e.y;
+    let want = 0;
+    e.detourT = Math.max(0, (e.detourT || 0) - dt);
+    const walk = (ang, sp) => {
+      if (e.detourT > 0) ang += e.detourSide * 1.3;
+      e.x += Math.cos(ang) * sp * dt; e.y += Math.sin(ang) * sp * dt; e.face = ang; e.moving = true; e.walkT += dt;
+      want = sp * dt;
+    };
     if (e.state === 'stagger') {
       if (e.t > 0.3) { e.state = 'chase'; e.t = 0; e.cd = Math.max(e.cd, 0.6); }
     } else if (e.state === 'idle') {
@@ -264,6 +272,9 @@ class CombatLevel {
     const k = Math.exp(-9 * dt); e.kvx *= k; e.kvy *= k;
     this.collide(e, !!e.def.fly, true);
     if (e.room === 0 && this.fight) this.clampToArena(e);
+    if (want > 0 && Math.hypot(e.x - x0, e.y - y0) < want * 0.3) e.stuckT = (e.stuckT || 0) + dt;
+    else e.stuckT = Math.max(0, (e.stuckT || 0) - dt);
+    if (e.stuckT > 0.3) { e.stuckT = 0; e.detourT = 0.7; e.detourSide = -(e.detourSide || 1); }
   }
   // --- zajedničko bossovima borbenih levela (boje faza su u this.bossPhases) ---
   // pogodak: kritični, s leđa, kazna za udarac u zadržani zamah i efekti; null dok je boss nedodirljiv

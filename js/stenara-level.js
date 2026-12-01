@@ -16,7 +16,7 @@ const MAP_STEN = [
   '##...dddddddddddddddd...##',
   '##...dddddddddddddddd...##',
   '##...dddddddddddddddd...##',
-  '##.sts..............sts.##',
+  '##......................##',
   '##......................##',
   '############DD############',
   '##BBBBBB.........f..f..f##',
@@ -157,7 +157,8 @@ class StenaraLevel extends CombatLevel {
   summonPack() {
     const types = ['punk', 'chihuahua', 'goth', 'metal'];
     for (let i = 0; i < 2 && this.arenaDogs().length < 2; i++) {
-      const x = i ? 22 * T : 4 * T, y = 2.5 * T;
+      // sa strana ispred bine, na čistom podu (uz zvučnike u kutovima su zapinjali)
+      const x = (i ? 19.5 : 5.5) * T, y = 3.5 * T;
       const e = this.makeEnemy(pick(types), x, y);
       // pozvani čukovi ne daju novčiće, inače bi se borba mogla farmati
       e.def = { ...e.def, coins: 0 }; e.room = 0; e.state = 'chase'; e.cd = rand(0.8, 1.4);
