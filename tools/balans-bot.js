@@ -40,12 +40,14 @@ function weaponRows() {
   for (const [k, w] of Object.entries(WEAPON_DEF)) for (const str of [0, 2, 3]) for (const wl of [0, 1]) {
     const dmg = Math.round(w.steta * (1 + TUNING.snagaPoRazini * str) * (1 + TUNING.oruzjePoRazini * wl));
     const cls = TUNING.klaseOruzja[w.klasa];
-    const back = Math.round(dmg * cls.sLedja), crit = Math.round(dmg * cls.kriticni), charged = w.zamah >= CHARGE_START ? Math.round(dmg * (1 + CHARGE_BONUS)) : '-';
+    const back = Math.round(dmg * cls.sLedja), crit = Math.round(dmg * cls.kriticni);
+    const heavy = Math.round(dmg * HEAVY.steta), charged = Math.round(dmg * (HEAVY.steta + CHARGE_BONUS));
     const cycle = w.zamah + w.aktivno + w.oporavak;
-    rows.push([`${w.ime} +${wl}`, str, dmg, back, crit, charged, r2(w.zamah + w.aktivno), r2(cycle), r1(dmg / cycle), w.stamina,
+    const hWind = w.zamah * HEAVY.zamah + HEAVY.zamahPlus, hCycle = hWind + w.aktivno + w.oporavak * HEAVY.oporavak;
+    rows.push([`${w.ime} +${wl}`, str, dmg, back, crit, heavy, charged, r2(w.zamah + w.aktivno), r2(cycle), r1(dmg / cycle), r2(hWind + w.aktivno), r1(heavy / hCycle), w.stamina,
       Math.ceil(sHP / dmg) + ' / ' + Math.ceil(sHP / back), Math.ceil(fHP / dmg) + ' / ' + Math.ceil(fHP / back)]);
   }
-  table('Oružja', ['oružje', 'snaga', 'šteta', 's leđa', 'kritično', 'nabijeno', 'do pogotka (s)', 'cijeli udarac (s)', 'šteta/s', 'stamina',
+  table('Oružja', ['oružje', 'snaga', 'šteta', 's leđa', 'kritično', 'jaki', 'jaki nabijeni', 'do pogotka (s)', 'cijeli udarac (s)', 'šteta/s', 'jaki do pogotka (s)', 'jaki šteta/s', 'stamina',
     `udaraca Skinner (${sHP} HP) sprijeda / s leđa`, `udaraca Freud (${fHP} HP) sprijeda / s leđa`], rows,
   'Šteta/s je bez pauza; "do pogotka" je koliko traje od pritiska do udarca, to mora stati u otvor nakon bossova napada. Roll smije prekinuti oporavak (laka nakon 0.1 s, teška na pola), pa je stvarni ciklus kraći.');
 }

@@ -236,7 +236,7 @@ const Input = {
   stick: { x: 0, y: 0, active: false },
 };
 const KEYMAP = {
-  KeyJ: 'attack', KeyK: 'attack', Space: 'roll', KeyE: 'act', Enter: 'confirm',
+  KeyJ: 'attack', KeyK: 'heavy', Space: 'roll', KeyE: 'act', Enter: 'confirm',
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
 };
 const advancePressed = () => ['attack', 'act', 'roll', 'confirm', 'tap'].some(a => Input.pressed.has(a));
@@ -399,12 +399,17 @@ canvas.addEventListener('pointerdown', e => {
   const r = canvas.getBoundingClientRect();
   Input.taps.push({ x: (e.clientX - r.left) / view.scale, y: (e.clientY - r.top) / view.scale });
   Input.pressed.add('tap'); Input.pressed.add('any');
-  // lijevi klik mišem u levelu je napad (držanje = nabijeni udarac); u izborniku, dijalogu i pauzi ostaje klik
-  if (e.pointerType === 'mouse' && e.button === 0 && isLevel(scene) && !scene.menu && !Pause.on && !Dialog.cur) {
-    Input.pressed.add('attack'); Input.held.add('attack');
+  // lijevi klik mišem u levelu je napad, desni jaki napad (držanje = nabijeni); u izborniku, dijalogu i pauzi ostaje klik
+  const mouseAct = e.pointerType === 'mouse' && { 0: 'attack', 2: 'heavy' }[e.button];
+  if (mouseAct && isLevel(scene) && !scene.menu && !Pause.on && !Dialog.cur) {
+    Input.pressed.add(mouseAct); Input.held.add(mouseAct);
   }
 });
-window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) Input.held.delete('attack'); });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('pointerup', e => {
+  const mouseAct = e.pointerType === 'mouse' && { 0: 'attack', 2: 'heavy' }[e.button];
+  if (mouseAct) Input.held.delete(mouseAct);
+});
 
 const isPortrait = () => view.h > view.w;
 const isTouch = () => document.body.classList.contains('touch');
@@ -834,6 +839,7 @@ function setScene(s) {
   document.body.classList.remove('menu');
   document.getElementById('btnAtk').textContent = s instanceof Level1 ? 'KUCNI' : 'NAPAD';
   document.getElementById('btnAct').textContent = s instanceof Level1 ? 'KUTIJA' : 'KAVA';
+  document.getElementById('btnHeavy').style.display = s instanceof Level1 ? 'none' : '';
   Pause.on = false;
   Input.pressed.clear();
   resetStick();
@@ -1824,11 +1830,11 @@ const WEAPON_DEF = {
   dsm5: { ime: 'DSM-5', klasa: 'teška', steta: 24, zamah: 0.34, aktivno: 0.12, oporavak: 0.4, stamina: 30, domet: 32, luk: 1.45, korak: 30, oklop: true, boja: '#6b4a8a', duljina: 15, debljina: 7 },
   kutija: { ime: 'Skinnerova kutija', klasa: 'ogromna', steta: 36, zamah: 0.55, aktivno: 0.14, oporavak: 0.55, stamina: 42, domet: 38, luk: 1.7, korak: 20, oklop: true, boja: '#a77b4f', duljina: 18, debljina: 11 },
 };
-// Nabija se samo oružje čiji zamah traje bar CHARGE_START: kod kraćeg zamaha običan dodir
-// (100-200 ms na mobitelu) ne bi se razlikovao od držanja pa bi udarci kasnili
-const CHARGE_START = 0.25;
-const CHARGE_MAX = 0.7;    // s držanja tipke NAPAD za puni nabijeni udarac
-const CHARGE_BONUS = 0.8;  // puni nabijeni udarac radi +80 % štete
+// Jaki napad (desni klik / K / JAKI): dulji zamah i oporavak, više štete i stamine; držanjem se nabija.
+// Zamah je dulji razmjerno oružju, pa jaki napad nije bolji od običnog po šteti u sekundi, nego po jednom pogotku.
+const HEAVY = { steta: 1.4, zamah: 1.3, zamahPlus: 0.2, oporavak: 1.25, stamina: 1.5 };
+const CHARGE_MAX = 0.7;    // s držanja tipke za puni nabijeni jaki udarac
+const CHARGE_BONUS = 0.5;  // puni nabijeni jaki udarac: 1.4 + 0.5 = 1.9x štete
 
 // "1 novčić, 2 novčića, 5 novčića, 21 novčić"
 const novcici = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'novčić' : 'novčića'}`;
@@ -1907,7 +1913,7 @@ class Hero {
   constructor(scene, x, y) {
     this.scene = scene; this.x = x; this.y = y; this.r = 8; this.face = -Math.PI / 2;
     this.kvx = 0; this.kvy = 0; this.stDelay = 0; this.state = 'idle'; this.t = 0; this.invuln = 0;
-    this.atkDir = 0; this.atkHit = false; this.phase = null; this.charge = 0; this.rollDir = 0; this.armorT = 0;
+    this.atkDir = 0; this.atkHit = false; this.phase = null; this.charge = 0; this.heavy = false; this.rollDir = 0; this.armorT = 0;
     this.buffer = null; this.bufferT = 0; this.healed = false; this.walking = false; this.walkT = 0;
     this.silenceT = 0;   // knjižničarka te ušutkala: dok traje, nema napada
     this.restore();
@@ -1931,16 +1937,22 @@ class Hero {
     this.state = 'hurt'; this.t = 0; this.phase = null;
     return true;
   }
-  attackHeld() { return Input.keys.has('KeyJ') || Input.keys.has('KeyK') || Input.held.has('attack'); }
+  heavyHeld() { return Input.keys.has('KeyK') || Input.held.has('heavy'); }
+  get windupTime() { const w = this.weapon; return this.heavy ? w.zamah * HEAVY.zamah + HEAVY.zamahPlus : w.zamah; }
+  get recoverTime() { return this.weapon.oporavak * (this.heavy ? HEAVY.oporavak : 1); }
   lockAngle() { const tg = this.scene.lockTarget(); return tg ? Math.atan2(tg.y - this.y, tg.x - this.x) : this.face; }
   inReach(tx, ty, tr) {
     const w = this.weapon, d = Math.hypot(tx - this.x, ty - this.y), a = Math.atan2(ty - this.y, tx - this.x);
     return d - tr < w.domet && Math.abs(angDiff(this.atkDir, a)) < w.luk;
   }
-  strikeDamage() { return Math.round(Progress.damage(this.weaponKey) * (1 + CHARGE_BONUS * Math.min(1, this.charge / CHARGE_MAX))); }
+  strikeDamage() {
+    const mul = this.heavy ? HEAVY.steta + CHARGE_BONUS * Math.min(1, this.charge / CHARGE_MAX) : 1;
+    return Math.round(Progress.damage(this.weaponKey) * mul);
+  }
   update(dt) {
     const S = this.scene, mv = moveVector();
     if (Input.pressed.has('attack')) { this.buffer = 'attack'; this.bufferT = 0.3; }
+    else if (Input.pressed.has('heavy')) { this.buffer = 'heavy'; this.bufferT = 0.3; }
     else if (Input.pressed.has('roll')) { this.buffer = 'roll'; this.bufferT = 0.3; }
     else if (Input.pressed.has('act')) { this.buffer = 'act'; this.bufferT = 0.2; }
     // roll pritisnut za vrijeme udarca ili primanja udarca čeka da se smije izvesti, inače bi se izgubio
@@ -1984,16 +1996,18 @@ class Hero {
   }
   updateIdle(dt, mv) {
     const w = this.weapon;
-    if (this.buffer === 'attack' && this.silenceT > 0) {
+    const swing = this.buffer === 'attack' || this.buffer === 'heavy';
+    if (swing && this.silenceT > 0) {
       this.buffer = null;
       this.scene.addFloat(this.x, this.y - 24, 'Pssst!', '#c9b8ff', 10);
       Sound.play('empty');
     }
-    if (this.buffer === 'attack' && this.st > 0) {
+    if (swing && this.buffer && this.st > 0) {
+      this.heavy = this.buffer === 'heavy';
       this.buffer = null; this.state = 'attack'; this.phase = 'windup'; this.t = 0; this.atkHit = false; this.charge = 0;
-      this.st = Math.max(0, this.st - w.stamina); this.stDelay = 0.6;
+      this.st = Math.max(0, this.st - w.stamina * (this.heavy ? HEAVY.stamina : 1)); this.stDelay = 0.6;
       this.atkDir = this.lockAngle(); this.face = this.atkDir;
-      if (w.oklop) Sound.play('windup');
+      if (w.oklop || this.heavy) Sound.play('windup');
       return;
     }
     if (this.buffer === 'roll' && this.st > 0) { this.startRoll(mv); return; }
@@ -2015,11 +2029,11 @@ class Hero {
     this.face = this.rollDir;
     Sound.play('roll');
   }
-  // zamah -> (nabijanje dok se drži NAPAD) -> udarac -> oporavak
+  // zamah -> (nabijanje dok se drži JAKI) -> udarac -> oporavak
   updateAttack(dt, mv) {
     const w = this.weapon;
-    // roll smije prekinuti oporavak: lako i srednje oružje skoro odmah, teško tek na pola (ostaje rizičnije)
-    if (this.phase === 'recover' && this.buffer === 'roll' && this.st > 0 && this.t >= (w.oklop ? w.oporavak * 0.5 : 0.1)) {
+    // roll smije prekinuti oporavak: lako i srednje oružje skoro odmah, teško i jaki napad tek na pola (ostaje rizičnije)
+    if (this.phase === 'recover' && this.buffer === 'roll' && this.st > 0 && this.t >= (w.oklop || this.heavy ? this.recoverTime * 0.5 : 0.1)) {
       this.startRoll(mv);
       return;
     }
@@ -2027,8 +2041,8 @@ class Hero {
       this.x += Math.cos(this.atkDir) * w.korak * dt; this.y += Math.sin(this.atkDir) * w.korak * dt;
     }
     if (this.phase === 'windup') {
-      if (this.t >= w.zamah) {
-        if (w.zamah >= CHARGE_START && this.attackHeld() && this.st > 0) { this.phase = 'charge'; this.t = 0; Sound.play('charge'); }
+      if (this.t >= this.windupTime) {
+        if (this.heavy && this.heavyHeld() && this.st > 0) { this.phase = 'charge'; this.t = 0; Sound.play('charge'); }
         else this.release();
       }
     } else if (this.phase === 'charge') {
@@ -2039,14 +2053,14 @@ class Hero {
         this.scene.parts.add(this.x + Math.cos(a) * r, this.y - 8 + Math.sin(a) * r, -Math.cos(a) * 80, -Math.sin(a) * 80, 0.3, '#ffb347', 2);
       }
       if (this.t >= CHARGE_MAX) Sound.play('chargeFull');
-      if (!this.attackHeld() || this.t >= CHARGE_MAX) this.release();
+      if (!this.heavyHeld() || this.t >= CHARGE_MAX) this.release();
     } else if (this.phase === 'active') {
       if (!this.atkHit && this.scene.heroStrike(this, this.strikeDamage())) {
         this.atkHit = true;
         if (this.chargedF >= 0.4) this.chargedImpact();
       }
       if (this.t >= w.aktivno) { this.phase = 'recover'; this.t = 0; }
-    } else if (this.t >= w.oporavak) {
+    } else if (this.t >= this.recoverTime) {
       this.state = 'idle'; this.t = 0; this.phase = null;
     }
   }
@@ -2064,14 +2078,15 @@ class Hero {
     if (this.charge > 0.05) { this.st = Math.max(0, this.st - w.stamina * 0.5); this.stDelay = 0.6; }
     this.atkDir = this.lockAngle(); this.face = this.atkDir;
     this.phase = 'active'; this.t = 0;
-    Sound.play(this.charge > 0.3 || w.oklop ? 'slam' : 'swing');
+    Sound.play(this.heavy || w.oklop ? 'slam' : 'swing');
   }
   // kut oružja u odnosu na smjer napada; udarac završava dijagonalno naprijed, uz ispruženu ruku
+  // jaki napad zamahuje dalje iza leđa, da se vidi razlika i prije udarca
   weaponAngle() {
-    const w = this.weapon;
-    if (this.phase === 'windup') return -1.3 * Math.min(1, this.t / Math.max(w.zamah, 0.01));
-    if (this.phase === 'charge') return -1.5 + Math.sin(this.t * 40) * 0.05;
-    if (this.phase === 'active') return lerp(-1.3, 0.9, Math.min(1, this.t / w.aktivno));
+    const w = this.weapon, back = this.heavy ? 1.7 : 1.3;
+    if (this.phase === 'windup') return -back * Math.min(1, this.t / Math.max(this.windupTime, 0.01));
+    if (this.phase === 'charge') return -1.7 + Math.sin(this.t * 40) * 0.05;
+    if (this.phase === 'active') return lerp(-back, 0.9, Math.min(1, this.t / w.aktivno));
     return 0.9;
   }
   draw(c) {
@@ -2110,7 +2125,7 @@ class Hero {
       }
       c.restore();
       if (this.phase === 'active') {
-        c.strokeStyle = `rgba(255,255,255,${0.8 - Math.min(1, this.t / w.aktivno) * 0.6})`; c.lineWidth = w.oklop ? 5 : 3;
+        c.strokeStyle = `rgba(255,255,255,${0.8 - Math.min(1, this.t / w.aktivno) * 0.6})`; c.lineWidth = w.oklop || this.heavy ? 5 : 3;
         c.beginPath(); c.arc(this.x, this.y, w.domet, this.atkDir - w.luk * 0.9, this.atkDir + w.luk * 0.9); c.stroke();
       }
     }
@@ -2589,7 +2604,7 @@ function drawDizzyStars(c, x, y, time) {
 }
 // Kontrole na računalu: redak pri dnu na početku levela i popis na ekranu pauze
 const CONTROLS_FAKS = [['WASD', 'kretanje'], ['E', 'kutija'], ['Klik / J', 'kucni'], ['Space', 'roll'], ['P', 'pauza'], ['M', 'zvuk']];
-const CONTROLS_BORBA = [['WASD', 'kretanje'], ['Klik / J', 'napad · teško oružje: drži za jači udarac'], ['Space', 'roll'], ['E', 'kava'], ['P', 'pauza'], ['M', 'zvuk']];
+const CONTROLS_BORBA = [['WASD', 'kretanje'], ['Klik / J', 'napad'], ['Desni klik / K', 'jaki napad · drži za nabijeni'], ['Space', 'roll'], ['E', 'kava'], ['P', 'pauza'], ['M', 'zvuk']];
 const CONTROLS_HINT_TIME = 20;
 // tipka kao na tipkovnici; x je lijevi rub, y sredina; vraća širinu
 function drawKeycap(c, x, y, label, a) {

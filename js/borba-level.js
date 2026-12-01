@@ -505,7 +505,7 @@ class CombatLevel {
       c.font = font(8, FONT_UI, '800'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,233,168,0.85)';
       c.fillText('LUTKA ZA VJEŽBU', dm.x, dm.y - 20);
       c.font = font(7.5, FONT_UI, '700'); c.fillStyle = 'rgba(255,255,255,0.75)';
-      c.fillText(isTouch() ? 'NAPAD udara · ROLL kroz zamah' : 'Klik/J udara · Space roll kroz zamah', dm.x, dm.y + 24);
+      c.fillText(isTouch() ? 'NAPAD · JAKI (drži) · ROLL kroz zamah' : 'Klik napad · desni klik jaki · Space roll', dm.x, dm.y + 24);
     }
   }
   separate(o) {
@@ -551,6 +551,8 @@ class CombatLevel {
     this.gateHint(p);
     if (p.hp < p.maxHp * 0.45 && p.flasks > 0) savjet('kava');
     if (Progress.d.coins >= TUNING.razinaCijena[0]) savjet('novcici');
+    const dm = this.dummy;
+    if (this.time > 8 || (dm && Math.hypot(dm.x - p.x, dm.y - p.y) < 90)) savjet(isTouch() ? 'jakiDodir' : 'jaki');
     tryPickupDrop(this.dropKey, p);
     this.updatePickups(p);
     if (!this.fight && !this.bossDead && p.y < this.fogRow * T - 2) this.startFight();

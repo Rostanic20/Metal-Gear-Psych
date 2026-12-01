@@ -78,6 +78,8 @@ const CONFIG = {
     pssst: 'Ušutkan: par sekundi ne možeš udarati',
     smrt: 'Novčići su ostali gdje si pao. Vrati se po njih',
     zadrska: 'Drži zamah: rollaj tek kad se crveno napuni',
+    jaki: 'Desni klik / K: jaki napad. Drži za nabijeni',
+    jakiDodir: 'JAKI: sporiji, jači udarac. Drži za nabijeni',
     slom: 'Na koljenima je! Udari za kritični udarac',
     sline: 'Psi sline na zvonce: sad ih udari!',
     pas: 'Pas spušta glavu: sad će skočiti',
