@@ -378,7 +378,12 @@ canvas.addEventListener('pointerdown', e => {
   const r = canvas.getBoundingClientRect();
   Input.taps.push({ x: (e.clientX - r.left) / view.scale, y: (e.clientY - r.top) / view.scale });
   Input.pressed.add('tap'); Input.pressed.add('any');
+  // lijevi klik mišem u levelu je napad (držanje = nabijeni udarac); u izborniku, dijalogu i pauzi ostaje klik
+  if (e.pointerType === 'mouse' && e.button === 0 && isLevel(scene) && !scene.menu && !Pause.on && !Dialog.cur) {
+    Input.pressed.add('attack'); Input.held.add('attack');
+  }
 });
+window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && e.button === 0) Input.held.delete('attack'); });
 
 const isPortrait = () => view.h > view.w;
 const isTouch = () => document.body.classList.contains('touch');
@@ -1776,7 +1781,7 @@ class Level1 {
       c.fillText('UZBUNA!', view.w / 2, view.safeTop + 26);
     }
     if (!isTouch()) {
-      const hint = 'WASD kretanje · E kutija · J kucni (odvlači pažnju) · Space roll · P pauza · M zvuk';
+      const hint = 'WASD kretanje · E kutija · klik/J kucni (odvlači pažnju) · Space roll · P pauza · M zvuk';
       c.textAlign = 'center'; fitFont(c, hint, view.w - 20, 10, FONT_UI, '600'); spaced(c, 0);
       c.fillStyle = 'rgba(255,255,255,0.4)';
       c.fillText(hint, view.w / 2, view.h - 8);
@@ -2542,7 +2547,7 @@ function drawDizzyStars(c, x, y, time) {
     c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 1; c.stroke();
   }
 }
-const COMBAT_HINT ='WASD · J napad (teško oružje: drži = nabijeni) · Space roll · E kava · P pauza · M zvuk';
+const COMBAT_HINT ='WASD · klik/J napad (teško oružje: drži = nabijeni) · Space roll · E kava · P pauza · M zvuk';
 
 class FreudLevel {
   constructor() {

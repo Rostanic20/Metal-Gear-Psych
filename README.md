@@ -16,13 +16,13 @@ zaslonu i bez interneta nakon prvog pokretanja.
 
 ## Kontrole
 
-| | Tipkovnica | Dodir |
+| | Tipkovnica i miš | Dodir |
 |---|---|---|
 | Kretanje | WASD / strelice | joystick lijevo |
-| Napad (teško oružje: drži za nabijeni udarac) | J | NAPAD |
+| Napad (teško oružje: drži za nabijeni udarac) | lijevi klik / J | NAPAD |
 | Roll (kratko nepobjediv) | Space | ROLL |
 | Kutija na faksu / kava i aparat u borbi | E | KUTIJA / KAVA |
-| Kucanje (odvlači asistente) | J na faksu | KUCNI |
+| Kucanje (odvlači asistente) | lijevi klik / J na faksu | KUCNI |
 | Pauza / zvuk | P / M | tipke gore desno |
 
 ## Tijek igre
