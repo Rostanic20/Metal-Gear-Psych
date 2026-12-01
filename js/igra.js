@@ -136,30 +136,37 @@ const Sound = {
   // Zavijanje: ton se polako digne, zadrži s vibratom pa padne; viši harmonik i malo daha da ne zvuči kao sirena
   howl() {
     if (!this.ctx || this.muted) return;
-    const ctx = this.ctx, t = ctx.currentTime, dur = 1.6, base = rand(300, 340);
+    // glas "a-uuu": formant klizi s otvorenog na zatvoreni samoglasnik; ton samo lagano pliva, jak pravilni vibrato zvuči kao sirena
+    const ctx = this.ctx, t = ctx.currentTime, dur = 1.5, f = rand(470, 540);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.15, t + 0.25);
-    g.gain.setValueAtTime(0.15, t + 1.05);
+    g.gain.exponentialRampToValueAtTime(0.23, t + 0.12);
+    g.gain.setValueAtTime(0.23, t + 0.85);
     g.gain.linearRampToValueAtTime(0.0001, t + dur);
     g.connect(this.master);
-    const lfo = ctx.createOscillator(), depth = ctx.createGain();
-    lfo.frequency.value = 5.5;
-    depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(14, t + 0.6);
-    lfo.connect(depth);
-    for (const [mul, vol, type] of [[1, 1, 'sine'], [2, 0.2, 'triangle'], [3, 0.06, 'sine']]) {
+    const vowel = ctx.createBiquadFilter(), soft = ctx.createBiquadFilter();
+    vowel.type = 'bandpass'; vowel.Q.value = 2.5;
+    vowel.frequency.setValueAtTime(1400, t); vowel.frequency.exponentialRampToValueAtTime(700, t + 0.5);
+    soft.type = 'lowpass'; soft.frequency.value = 2400;
+    vowel.connect(soft); soft.connect(g);
+    const voice = [['sawtooth', 0.55, vowel], ['sine', 0.5, g]].map(([type, vol, to]) => {
       const o = ctx.createOscillator(), og = ctx.createGain();
       o.type = type; og.gain.value = vol;
-      o.frequency.setValueAtTime(base * mul, t);
-      o.frequency.exponentialRampToValueAtTime(base * 1.9 * mul, t + 0.45);
-      o.frequency.setValueAtTime(base * 1.9 * mul, t + 1.05);
-      o.frequency.exponentialRampToValueAtTime(base * 1.3 * mul, t + dur);
-      depth.connect(o.frequency);
-      o.connect(og); og.connect(g);
-      o.start(t); o.stop(t + dur + 0.05);
-    }
-    lfo.start(t); lfo.stop(t + dur + 0.05);
-    this.noise(dur * 0.8, { vol: 0.05, freq: 900, type: 'bandpass', q: 1.2 });
+      o.frequency.setValueAtTime(f * 0.8, t);
+      o.frequency.exponentialRampToValueAtTime(f, t + 0.25);
+      o.frequency.linearRampToValueAtTime(f * 1.04, t + 0.85);
+      o.frequency.exponentialRampToValueAtTime(f * 0.76, t + dur);
+      o.connect(og); og.connect(to);
+      return o;
+    });
+    const lfos = [[0.9, 0.012], [2.7, 0.006]].map(([rate, amt]) => {
+      const l = ctx.createOscillator(), d = ctx.createGain();
+      l.frequency.value = rate; d.gain.value = f * amt;
+      l.connect(d); for (const o of voice) d.connect(o.frequency);
+      return l;
+    });
+    for (const o of [...voice, ...lfos]) { o.start(t); o.stop(t + dur + 0.05); }
+    this.noise(0.25, { vol: 0.04, freq: 1200, type: 'bandpass', q: 1 });
   },
   play(n) {
     if (!this.ctx || this.muted) return;
