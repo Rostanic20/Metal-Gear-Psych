@@ -199,9 +199,10 @@ const TUNING = {
   staminaPoRazini: 10,
   snagaPoRazini: 0.07,          // +7 % štete po razini snage
   oruzjePoRazini: 0.15,         // +15 % štete po nadogradnji oružja
-  novciciAlfa: 30,
-  novciciSkinner: 80,           // nagrada za pobjedu nad Skinnerom
-  novciciPavlov: 80,
+  // novčići se ne mogu farmati, pa nagrade bossova moraju do Freuda dati ~700: 4 razine i oružje +2
+  novciciAlfa: 60,
+  novciciSkinner: 150,          // nagrada za pobjedu nad Skinnerom
+  novciciPavlov: 160,
   novciciFreud: 300,            // nagrada za pobjedu nad Freudom
   // za svaku fazu bossa koju srušiš: i neuspjeli pokušaj ostavi nešto za nadogradnju kod aparata
   novciciFazaAlfa: 10,
