@@ -25,6 +25,7 @@ function applyAttackTiming(L, b, A, from, chained) {
   if (!hold) return;
   A.hold = hold; A.w += hold;
   for (const h of mine) { h.warn += hold; h.hold = hold; }
+  savjet('zadrska');
 }
 
 // Udarac u bossa dok drži zamah ne donosi besplatne udarce: zamah se odmah pusti.
@@ -65,6 +66,7 @@ function addPosture(L, b, dmg, behind) {
   L.parts.burst(b.x, b.y - 10, 24, '#ffe9a8', 160, 0.6, 3);
   L.addFloat(b.x, b.y - 50, 'SLOMLJEN!', '#ffe9a8', 13);
   Sound.play('block'); Sound.play('slam');
+  savjet('slom');
   return true;
 }
 function updatePosture(b, dt) {

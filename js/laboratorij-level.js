@@ -135,6 +135,7 @@ class LabLevel extends CombatLevel {
         e.state = 'crouch'; e.t = 0;
         this.hazards.push({ shape: 'rect', x: e.x, y: e.y, ang: toP, len: 92, w: 14, warn: 0.5, life: 0, dmg: 0, t: 0, owner: e });
         Sound.play('bark');
+        savjet('pas');
       }
     } else if (e.state === 'crouch') {
       if (e.t >= 0.5) { e.state = 'lunge'; e.t = 0; e.hit = false; Sound.play('dash'); }
@@ -222,6 +223,7 @@ class LabLevel extends CombatLevel {
       this.hazards = this.hazards.filter(h => h.owner !== e);
     }
     if (s.phase === 2 && dogs.length) this.addFloat(s.x, s.y - 52, 'Spontani oporavak!', '#ffe9a8', 10);
+    if (dogs.length) savjet('sline');
   }
   begin(name) {
     const s = this.pavlov, p = this.player;

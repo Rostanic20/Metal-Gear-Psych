@@ -426,6 +426,14 @@ const Fade = {
   draw(c) { if (this.a > 0) { c.fillStyle = `rgba(0,0,0,${this.a})`; c.fillRect(0, 0, view.w, view.h); } },
 };
 
+// savjet iz CONFIG.savjeti pokaže se samo prvi put; zapamćeno u saveu, pa se ne ponavlja nakon smrti
+function savjet(key) {
+  const seen = Save.data.savjeti || (Save.data.savjeti = {});
+  if (seen[key] || !CONFIG.savjeti[key]) return;
+  seen[key] = true;
+  Save.write();
+  Toast.push(CONFIG.savjeti[key], '#bfe9ff', 4);
+}
 const Toast = {
   list: [],
   push(text, color = '#fff', dur = 2.2) { this.list.push({ text, color, t: 0, dur }); if (this.list.length > 3) this.list.shift(); },
@@ -1022,7 +1030,7 @@ class EndingScene {
     if (act === 'ng') {
       const prog = Progress.d;
       prog.ng += 1; prog.drop = null;
-      Save.data = { v: 2, level: 1, caught: 0, deaths: 0, time: 0, muted: Save.data.muted, prog };
+      Save.data = { v: 2, level: 1, caught: 0, deaths: 0, time: 0, muted: Save.data.muted, prog, savjeti: Save.data.savjeti };
       Save.write();
       Fade.start(() => setScene(level1Card(false)));
     } else {

@@ -87,7 +87,7 @@ tools/sprites.html       listovi svih sprite-ova; PNG-ovi u sprites/ su njihove 
 
 Sve što se mijenja bez diranja koda je u `js/config.js`:
 
-- `CONFIG`: ime slavljenika, radio pozivi, povici, poruke na podu, čestitka
+- `CONFIG`: ime slavljenika, radio pozivi, kratki savjeti (pokažu se jednom, kad se nešto prvi put dogodi), povici, poruke na podu, čestitka
 - `TUNING`: HP bossova (`skinnerHP`, `pavlovHP`, `bossHP`), šteta i brzina, roll, kava, cijene nadogradnji i nagrade u novčićima
 
 Nakon izmjene težine otvori `tools/balans.html` (preko servera, vidi dolje) i pritisni *Pokreni*: izmjeri oružja,

@@ -62,6 +62,7 @@ class CombatLevel {
     this.shake = 0; this.slowT = 0; this.hitStop = 0; this.banner = null; this.leaving = false; this.restT = 0;
     this.winT = null;
     this.resetBoss();
+    if (Progress.d.drop && Progress.d.drop.scene === this.dropKey) savjet('smrt');
   }
   resetEnemies() {
     const hpMul = ngScale(TUNING.ngBossHP);
@@ -283,7 +284,7 @@ class CombatLevel {
         if (p.isIframe()) h.hit = true;
         else if (this.hurtPlayer(h.dmg, h.x, h.y)) {
           h.hit = true;
-          if (h.silence && p.state !== 'dead') { p.silenceT = h.silence; this.addFloat(p.x, p.y - 30, 'PSSST!', '#c9b8ff', 12); }
+          if (h.silence && p.state !== 'dead') { p.silenceT = h.silence; this.addFloat(p.x, p.y - 30, 'PSSST!', '#c9b8ff', 12); savjet('pssst'); }
         }
       }
     }
@@ -370,6 +371,8 @@ class CombatLevel {
     const p = this.player;
     p.update(dt);
     this.gateHint(p);
+    if (p.hp < p.maxHp * 0.45 && p.flasks > 0) savjet('kava');
+    if (Progress.d.coins >= TUNING.razinaCijena[0]) savjet('novcici');
     tryPickupDrop(this.dropKey, p);
     this.updatePickups(p);
     if (!this.fight && !this.bossDead && p.y < this.fogRow * T - 2) this.startFight();
