@@ -185,7 +185,8 @@ class StenaraLevel extends CombatLevel {
       H({ shape: 'ring', r0: s.r + 6, speed: 150, rw: 14, gap: rand(0, TAU), gapHalf: 0.5, warn: A.w, life: 2.2, dmg: bossDmg(16) });
     }
     applyAttackTiming(this, s, A, from, chained);
-    Sound.play('windup');
+    // poza zavijanja traje cijeli zamah, pa i zvuk kreće s njom
+    Sound.play(name === 'howl' ? 'howl' : 'windup');
   }
   updateAlfaAttack(dt) {
     const s = this.alfa, p = this.player, A = s.atk;
@@ -200,7 +201,7 @@ class StenaraLevel extends CombatLevel {
       if (A.t < A.w * 0.65) s.face = turnToward(s.face, toP, TUNING.bossNisanjenje * dt);
       if (A.t < A.w) return;
       A.stage = 'go'; A.t = 0;
-      if (A.name === 'howl') { Sound.play('howl'); this.summonPack(); }
+      if (A.name === 'howl') this.summonPack();
       else if (A.name === 'pogo') { Sound.play('slam'); this.shake = Math.max(this.shake, 8); }
       else if (A.name === 'dash') Sound.play('dash');
       else Sound.play('swing');
