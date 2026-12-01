@@ -5,7 +5,7 @@
 // # zid, . parket, , tepih, S polica (stupac polica: gornje pločice su vrh, zadnja je dno),
 // L polica s naslonjenim ljestvama, t stol, c stolica, p hrpa knjiga, D magla prema Skinneru, E vrata prema Freudu,
 // M aparat za kavu, @ početak, b leteća knjiga, h knjižničarka, x hrpa bilješki, K DSM-5,
-// v poluga, O Skinner
+// v poluga, O Skinner, u lutka za vježbu
 const MAP_LIB = [
   '############EE############',
   '##p,,,,,,,,,,,,,,,,,,,,p##',
@@ -31,6 +31,26 @@ const MAP_LIB = [
   '##..p.......,,.......p..##',
   '############,,############',
   '##..........,,..........##',
+  '##.tt..tt...,,...tt..tt.##',
+  '##.cc..cc...,,...cc..cc.##',
+  '##....h.....,,.....b....##',
+  '##..b.......,,.......x..##',
+  '##.tt..tt...,,...tt..tt.##',
+  '##.cc..cc...,,...cc..cc.##',
+  '##......h...,,..b.......##',
+  '##p.........,,.........p##',
+  '############,,############',
+  '##..........,,..........##',
+  '##SSSS.SSSS.,,.SSSS.SSSS##',
+  '##SSSS.SSSS.,,.SSSS.SSSS##',
+  '##..x.......,,.......x..##',
+  '##.....h....,,....h.....##',
+  '##SS.SSSS.S.,,.S.SSSS.SS##',
+  '##SS.SSSS.S.,,.S.SSSS.SS##',
+  '##..b.......,,.......b..##',
+  '##..........,,..........##',
+  '############,,############',
+  '##..........,,..........##',
   '##SSSSSS....,,....SSSSSS##',
   '##SSSSLS....,,....SSSSSS##',
   '##K....S....,,..h.......##',
@@ -47,13 +67,13 @@ const MAP_LIB = [
   '##..........,,..........##',
   '##.SSS......,,......SSS.##',
   '##.SSS......,,......SSS.##',
-  '##..........,,..........##',
+  '##.......u..,,..........##',
   '##..........,,..........##',
   '##..........M@..........##',
   '##########################',
 ];
 // granice prostorija (redak zida ispod svake); neprijatelj se budi samo kad si u njegovoj sobi
-const LIB_ROOM_WALLS = [12, 22, 33];
+const LIB_ROOM_WALLS = [12, 22, 32, 42, 53];
 const LIB_SKINNER_ROOM = { x0: 2 * T, x1: 24 * T, y0: 1 * T, y1: 12 * T };
 // u fazi kazne zidovi se primiču do ovog pravokutnika; poluga ostaje izvan njega
 const LIB_SKINNER_SHRUNK = { x0: 5.5 * T, x1: 20.5 * T, y0: 2.5 * T, y1: 10.5 * T };
@@ -103,7 +123,8 @@ class LibraryLevel {
     this.radioPending = 'knjiznica';
     this.skinnerDead = !!(Save.data.lib && Save.data.lib.skinner);
     // sobe kojima je izlaz otvoren; ostaju otvorene i nakon smrti i odmora, kao prečaci u soulsu
-    this.open = new Set((Save.data.lib && Save.data.lib.open) || []);
+    const lib = Save.data.lib;
+    this.open = new Set((lib && lib.rooms === LIB_ROOM_WALLS.length && lib.open) || []);
     this.gateHintT = 0;
     this.reset();
   }
@@ -120,6 +141,7 @@ class LibraryLevel {
         else if (ch === 'M') this.machine = { x: cx, y: cy + 4 };
         else if (ch === 'K') { this.dsm = { x: cx, y: cy }; this.grid[y][x] = floor; }
         else if (ch === 'v') this.leverPos = { x: cx, y: cy };
+        else if (ch === 'u') { this.dummyPos = { x: cx, y: cy }; this.grid[y][x] = floor; }
         else if (ch === 'O') { this.skinnerHome = { x: cx - T / 2, y: cy }; this.grid[y][x] = floor; }
         else if (ch === 'b' || ch === 'h' || ch === 'x') {
           this.enemyDefs.push({ type: { b: 'book', h: 'shusher', x: 'pile' }[ch], x: cx, y: cy });
@@ -133,7 +155,7 @@ class LibraryLevel {
     this.menu = null;
     Music.set(null);
     // lutka za vježbu kraj ulaza: prima udarce i povremeno "zamahne" bez štete da se uvježba roll
-    this.dummy = { x: 190, y: 810, r: 10, flash: 0, cd: 1.5 };
+    this.dummy = { ...this.dummyPos, r: 10, flash: 0, cd: 1.5 };
     this.resetEnemies();
     this.lever = { cd: 0, downT: 0, pulls: 0 };
     this.fight = false; this.shrink = 0; this.state = 'play'; this.deadT = 0; this.respawning = false;
@@ -167,7 +189,7 @@ class LibraryLevel {
   }
   openGate(room) {
     this.open.add(room);
-    Save.data.lib = { ...Save.data.lib, open: [...this.open] };
+    Save.data.lib = { ...Save.data.lib, open: [...this.open], rooms: LIB_ROOM_WALLS.length };
     Save.write();
     const gx = 13 * T, gy = LIB_ROOM_WALLS[room - 1] * T + T / 2;
     this.parts.burst(gx, gy, 20, '#ff8a70', 120, 0.6, 3);
