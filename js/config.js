@@ -34,7 +34,7 @@ const CONFIG = {
 
   // Radio pozivi. "kada" određuje trenutak:
   // start | skripta1..skripta6 | uhvacen (prvi put kad te uhvate) | knjiznica (ulazak u knjižnicu)
-  // skinner (početak borbe sa Skinnerom) | boss (ulazak kod Freuda)
+  // skinner (početak borbe sa Skinnerom) | laboratorij (ulazak) | pavlov (početak borbe) | boss (ulazak kod Freuda)
   // dugaKosa: true crta portret s dugom kosom, kosa: '#rrggbb' zadaje boju kose (inače ovisi o imenu)
   radioPozivi: [
     { kada: 'start', ime: 'Robert',
@@ -50,17 +50,21 @@ const CONFIG = {
     { kada: 'skripta5', ime: 'Marko',
       tekst: 'Peta! Znaš da studentska služba radi od deset do jedanaest, a pauza im je od deset do jedanaest? Još jedna i gotov si.' },
     { kada: 'skripta6', ime: 'Marko',
-      tekst: 'Imaš svih šest! Vrata dvorane gore u predvorju su otvorena, a do dvorane za ispit ide se kroz knjižnicu. Kažu da danas ispituje osobno... ne, ne smijem reći tko. Samo ponesi kavu. Puno kave.' },
+      tekst: 'Imaš svih šest! Vrata dvorane gore u predvorju su otvorena, a do dvorane za ispit ide se kroz knjižnicu i laboratorij. Kažu da danas ispituje osobno... ne, ne smijem reći tko. Samo ponesi kavu. Puno kave.' },
     { kada: 'skripta6', ime: 'Klara', dugaKosa: true, kosa: '#5e3b22',
       tekst: 'Marine?! Konačno! Freud me zaključao u dvoranu za ispit i posjeo na svoj kauč. Kaže da je moja analiza tek počela i da traje sedam godina. Dođi po mene, molim te!' },
     { kada: 'uhvacen', ime: 'Robert',
       tekst: 'Uhvatili su te? Sreća da su te samo upisali na popis prisutnih. Vraćaš se na zadnji checkpoint. Ovaj put manje samopouzdanja, više kartona.' },
     { kada: 'knjiznica', ime: 'Robert',
-      tekst: 'Marine, do dvorane za ispit, gdje Freud drži Klaru, ide se samo kroz knjižnicu. Ovdje se više ne skrivaš, ovdje se tučeš. NAPAD (J) udara, a s leđa udaraš jače. ROLL (Space) te provede kroz napad bez štete. KAVA (E) liječi, imaš tri šalice. Crveno na podu znači da nešto upravo udara. Kraj aparata je lutka za vježbu, isprobaj roll na njoj. I nema protrčavanja: prolaz u iduću prostoriju otvori se tek kad srušiš sve u ovoj.' },
+      tekst: 'Marine, do dvorane za ispit, gdje Freud drži Klaru, ide se samo kroz knjižnicu i laboratorij. Ovdje se više ne skrivaš, ovdje se tučeš. NAPAD (J) udara, a s leđa udaraš jače. ROLL (Space) te provede kroz napad bez štete. KAVA (E) liječi, imaš tri šalice. Crveno na podu znači da nešto upravo udara. Kraj aparata je lutka za vježbu, isprobaj roll na njoj. I nema protrčavanja: prolaz u iduću prostoriju otvori se tek kad srušiš sve u ovoj.' },
     { kada: 'knjiznica', ime: 'Robert',
       tekst: 'Sve što srušiš ispusti novčiće. Trošiš ih kod aparata za kavu na ulazu: više HP-a, stamine, snage i jače oružje. Aparat ti je i checkpoint. Ako padneš, novčići ostaju gdje si pao (u borbi s bossom ispred magle), pa se vrati po njih prije nego opet padneš. Kad knjižničarka kaže "pssst", par sekundi ne možeš udarati. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
     { kada: 'skinner', ime: 'Marko',
-      tekst: 'Skinner! Vidiš onu polugu? Povuci je tipkom KAVA (E) i dobiješ pelet koji liječi. Ali svaki put kad je povučeš, on postaje brži. Operantno uvjetovanje, samo što si ovaj put ti štakor.' },
+      tekst: 'Skinner! Vidiš onu polugu? Povuci je tipkom KAVA (E): ispadne kuglica hrane, pokupi je i dobiješ heal. Ali svaki put kad je povučeš, on postaje brži. Operantno uvjetovanje, samo što si ovaj put ti štakor.' },
+    { kada: 'laboratorij', ime: 'Robert',
+      tekst: 'Laboratorij profesora Pavlova, zadnja prepreka prije dvorane. Psi su brzi: kad spuste glavu i podignu rep, sad će skočiti, pa rollaj u stranu. I čuvaj se zvonca. Ovdje je svatko uvjetovan, možda i ti.' },
+    { kada: 'pavlov', ime: 'Marko',
+      tekst: 'Pavlov! Dok zvonce zvoni, sigurno slijedi napad, a psi na zvuk sjednu i sline, pa ih tad lako srušiš. Ali kad mu padne pola zdravlja, kreće gašenje: zvonce više ništa ne znači. Gledaj njega, ne zvonce. Zdjele s hranom liječe.' },
     { kada: 'boss', ime: 'Marko',
       tekst: 'Ispred dvorane je još jedan aparat za kavu, potroši novčiće dok možeš. Unutra je Freud, Gospodar Nesvjesnog, a Klara je zarobljena na njegovu kauču. Tri faze, kao tvoje raspoloženje u ispitnom roku. Kad mu se zavrte zvjezdice oko glave, otvoren je: udri. Idi po nju.' },
   ],
@@ -94,7 +98,7 @@ const CONFIG = {
 
   tekstSmrti: 'PAO SI ROK',
 
-  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), u knjižnici nadmudrio Skinnera, na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
+  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), u knjižnici nadmudrio Skinnera, u laboratoriju ugasio Pavlovljevo zvonce, na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
 };
 
 /* =====================================================================
@@ -119,6 +123,17 @@ const TUNING = {
   skinnerUbrzanje: 0.15,    // koliko je Skinner brži nakon svakog povlačenja poluge
   peletLijeci: 30,
 
+  // --- Laboratorij: mini-boss Pavlov (psi su u js/laboratorij-level.js, LAB_ENEMY) ---
+  pavlovHP: 620,
+  pavlovOkretanje: 2.0,
+  pavlovPauza: [0.5, 1.0],
+  zvonceNajava: 0.5,        // s zvonjave prije napada; u fazi 1 zvonce uvijek najavljuje napad
+  gasenjePrazno: 0.35,      // faza 2: udio zvonjava bez napada
+  gasenjeBezZvonca: 0.3,    // faza 2: udio napada bez zvonca
+  psiSline: 1.4,            // s koliko psi sjede i sline na zvonce
+  zdjelaLijeci: 30,
+  zdjelaPunjenje: 18,       // s dok se prazna zdjela ponovno napuni
+
   // --- Freud ---
   bossHP: 900,
   bossSteta: 1.3,           // množitelj štete koju nanose bossovi i neprijatelji u knjižnici
@@ -140,17 +155,19 @@ const TUNING = {
   // šteta, brzina i stamina pojedinog oružja su u WEAPON_DEF
 
   // --- napredak: novčići i nadogradnja kod aparata za kavu ---
-  novciciPoSkripti: 15,
+  novciciPoSkripti: 10,
   razinaCijena: [60, 30],       // prva razina stoji 60 novčića, svaka iduća 30 više
   oruzjeCijena: [100, 180, 280], // nadogradnja oružja na +1, +2, +3
   hpPoRazini: 12,
   staminaPoRazini: 10,
   snagaPoRazini: 0.07,          // +7 % štete po razini snage
   oruzjePoRazini: 0.15,         // +15 % štete po nadogradnji oružja
-  novciciSkinner: 150,          // nagrada za pobjedu nad Skinnerom
+  novciciSkinner: 80,           // nagrada za pobjedu nad Skinnerom
+  novciciPavlov: 80,
   novciciFreud: 300,            // nagrada za pobjedu nad Freudom
   // za svaku fazu bossa koju srušiš: i neuspjeli pokušaj ostavi nešto za nadogradnju kod aparata
-  novciciFazaSkinner: 30,
+  novciciFazaSkinner: 20,
+  novciciFazaPavlov: 20,
   novciciFazaFreud: 40,
 
   // --- New Game+: svaki novi krug množi ove vrijednosti (NG+1 = 1 + x, NG+2 = 1 + 2x ...) ---

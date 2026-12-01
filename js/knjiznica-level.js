@@ -80,9 +80,9 @@ const LIB_SKINNER_SHRUNK = { x0: 5.5 * T, x1: 20.5 * T, y0: 2.5 * T, y1: 10.5 * 
 
 // šteta je osnovna vrijednost, skalira se kao bossova (TUNING.bossSteta, New Game+)
 const LIB_ENEMY = {
-  book: { hp: 18, r: 7, coins: 8, dmg: 10, fly: true, stagger: true, hitColor: '#b8362f', dieColor: '#f2e8cc' },
-  shusher: { hp: 40, r: 7, coins: 15, dmg: 6, speed: 42, stagger: true, hitColor: '#c2c5d0', dieColor: '#efe5c6' },
-  pile: { hp: 70, r: 11, coins: 20, dmg: 22, speed: 24, stagger: false, hitColor: '#efe5c6', dieColor: '#efe5c6' },
+  book: { hp: 18, r: 7, coins: 4, dmg: 10, fly: true, stagger: true, hitColor: '#b8362f', dieColor: '#f2e8cc' },
+  shusher: { hp: 40, r: 7, coins: 7, dmg: 6, speed: 42, stagger: true, hitColor: '#c2c5d0', dieColor: '#efe5c6' },
+  pile: { hp: 70, r: 11, coins: 10, dmg: 22, speed: 24, stagger: false, hitColor: '#efe5c6', dieColor: '#efe5c6' },
 };
 const SKINNER_PHASE = {
   1: { name: 'Potkrepljenje', color: '224,58,58' },
@@ -95,24 +95,13 @@ function buildLibSprites() {
   if (LIB_SPR.tiles) return;
   const libPal = hexPal(LIB_PALETTE);
   LIB_SPR.tiles = Object.fromEntries(Object.entries(LIB_TILES).map(([k, rows]) => [k, gridToCanvas(rows, libPal, false, 20)]));
-  const frames = (P, w, white) => {
-    const pal = hexPal(P.palette), out = {};
-    for (const [f, rows] of Object.entries(P)) if (Array.isArray(rows)) out[f] = gridToCanvas(rows, pal, white, w);
-    return out;
-  };
-  const mirrored = set => Object.fromEntries(Object.entries(set).map(([k, cv]) => [k, mirrorCanvas(cv)]));
-  // knjiga gleda lijevo, desno je zrcalo
-  const book = frames(BOOK, 16, false), bookW = frames(BOOK, 16, true);
-  LIB_SPR.book = { normal: { left: book, right: mirrored(book) }, flash: { left: bookW, right: mirrored(bookW) } };
-  LIB_SPR.pile = { normal: frames(PILE, 24, false), flash: frames(PILE, 24, true) };
+  LIB_SPR.book = sideFrames(BOOK, 16);
+  LIB_SPR.pile = { normal: gridFrames(PILE, 24, false), flash: gridFrames(PILE, 24, true) };
   LIB_SPR.shusher = buildDirSet(SHUSHER, hexPal(SHUSHER.palette), 16);
   LIB_SPR.skinner = {};
-  for (const ph of [1, 2]) {
-    const z = '#' + SKINNER_PHASE[ph].color.split(',').map(n => (+n).toString(16).padStart(2, '0')).join('');
-    LIB_SPR.skinner[ph] = buildDirSet(SKINNER_GRID, hexPal({ ...SKINNER_PALETTE, z }), 32);
-  }
+  for (const ph of [1, 2]) LIB_SPR.skinner[ph] = buildDirSet(SKINNER_GRID, hexPal({ ...SKINNER_PALETTE, z: phaseHex(SKINNER_PHASE[ph].color) }), 32);
   LIB_SPR.pellet = gridToCanvas(PELLET.grid, hexPal(PELLET.palette), false, 8);
-  LIB_SPR.lever = frames(LEVER, 12, false);
+  LIB_SPR.lever = gridFrames(LEVER, 12, false);
 }
 
 class LibraryLevel extends CombatLevel {
@@ -121,7 +110,7 @@ class LibraryLevel extends CombatLevel {
     super({
       map: MAP_LIB, roomWalls: LIB_ROOM_WALLS, saveKey: 'lib', dropKey: 'knjiznica', radioKey: 'knjiznica',
       enemyTypes: LIB_ENEMY, enemyChars: { b: 'book', h: 'shusher', x: 'pile' }, solidChars: 'SLtpM',
-      winTitle: 'POTKRIJEPLJENO', winSub: 'Vrata prema dvorani za ispit su otvorena.',
+      winTitle: 'POTKRIJEPLJENO', winSub: 'Vrata prema laboratoriju su otvorena.',
     });
   }
   floorChar(x, y) { return y < 12 || x === 12 || x === 13 ? ',' : '.'; }
@@ -177,7 +166,7 @@ class LibraryLevel extends CombatLevel {
   }
   leave() {
     Save.data.level = 3; delete Save.data.lib; Save.write();
-    Fade.start(() => setScene(freudCard()), 1.2);
+    Fade.start(() => setScene(labCard()), 1.2);
   }
 
   // --- neprijatelji ---

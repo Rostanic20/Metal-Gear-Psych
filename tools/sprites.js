@@ -33,7 +33,7 @@ function collect(node, path, rows) {
     return;
   }
   for (const [k, v] of Object.entries(node)) {
-    if (k === 'flash' || k === 'right') continue;
+    if (k === 'flash' || (k === 'right' && typeof v.getContext !== 'function')) continue;
     collect(v, k === 'normal' ? path : [...path, k], rows);
   }
 }

@@ -1,7 +1,7 @@
 # Metal Gear Psych: Kontratransfer
 
 Mala rođendanska igra u pregledniku: stealth na faksu u stilu Metal Gear Solida, pa soulslike borbe s
-B. F. Skinnerom u knjižnici i Freudom na usmenom ispitu. Sva grafika je pixel art nacrtan u kodu kao
+B. F. Skinnerom u knjižnici, Pavlovom u laboratoriju i Freudom na usmenom ispitu. Sva grafika je pixel art nacrtan u kodu kao
 tekstualne mreže, bez slika i bez vanjskih biblioteka.
 
 **Igraj:** https://rostanic20.github.io/Metal-Gear-Psych/
@@ -29,7 +29,8 @@ zaslonu i bez interneta nakon prvog pokretanja.
 
 1. **Fakultet:** skupi 6 skripti, a da te asistenti ne vide.
 2. **Knjižnica:** leteće knjige, knjižničarke koje ušutkaju i hrpe bilježaka, a na kraju Skinner sa svojom polugom. Prolaz u iduću prostoriju otvori se tek kad je ova očišćena.
-3. **Dvorana za ispit:** Freud u tri faze (Id, Ego, Superego).
+3. **Laboratorij:** psi koji se pritaje pa skoče, a na kraju Pavlov sa zvoncem. U prvoj fazi zvonce uvijek najavljuje napad i psi na njega sjednu i sline; u drugoj (gašenje) zvonce više ništa ne znači.
+4. **Dvorana za ispit:** Freud u tri faze (Id, Ego, Superego).
 
 Neprijatelji i bossevi daju novčiće koji se kod aparata za kavu troše na HP, staminu, snagu i jača oružja.
 Nakon pobjede postoji New Game+.
@@ -47,6 +48,9 @@ Listove ispod crta `tools/sprites.html` istim kodom kao igra (uvećano 4x, bez z
 
 ### Knjižnica i Skinner
 ![Knjižnica](sprites/knjiznica.png)
+
+### Laboratorij i Pavlov
+![Laboratorij](sprites/laboratorij.png)
 
 ### Freud
 ![Freud](sprites/freud.png)
@@ -66,7 +70,9 @@ Listove ispod crta `tools/sprites.html` istim kodom kao igra (uvećano 4x, bez z
 index.html               ljuska: canvas, kontrole na dodir, učitavanje skripti
 js/config.js             CONFIG (svi tekstovi) i TUNING (sva težina)
 js/igra.js               motor, faks, Freud, junak, izbornik, scene
+js/borba-level.js        zajednička osnova borbenih levela (sobe, vrata, aparat, neprijatelji, kamera)
 js/knjiznica-level.js    knjižnica i Skinner
+js/laboratorij-level.js  laboratorij i Pavlov
 js/glazba.js             glazba izbornika i borbe s bossom (Web Audio, bez datoteka)
 js/art/*.js              pixel art kao tekstualne mreže (slovo = boja iz palete)
 sw.js, manifest.webmanifest, icons/   instalacija na početni zaslon
@@ -79,10 +85,10 @@ tools/sprites.html       listovi svih sprite-ova; PNG-ovi u sprites/ su njihove 
 Sve što se mijenja bez diranja koda je u `js/config.js`:
 
 - `CONFIG`: ime slavljenika, radio pozivi, povici, poruke na podu, čestitka
-- `TUNING`: HP bossova (`skinnerHP`, `bossHP`), šteta i brzina, roll, kava, cijene nadogradnji i nagrade u novčićima
+- `TUNING`: HP bossova (`skinnerHP`, `pavlovHP`, `bossHP`), šteta i brzina, roll, kava, cijene nadogradnji i nagrade u novčićima
 
 Nakon izmjene težine otvori `tools/balans.html` (preko servera, vidi dolje) i pritisni *Pokreni*: izmjeri oružja,
-napade bossova, ekonomiju novčića i pusti bota na Skinnera i Freuda s raznim buildovima. Spremljeni napredak ne dira.
+napade bossova, ekonomiju novčića i pusti bota na Skinnera, Pavlova i Freuda s raznim buildovima. Spremljeni napredak ne dira.
 
 ## Lokalno pokretanje
 

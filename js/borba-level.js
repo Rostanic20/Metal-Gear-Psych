@@ -7,6 +7,18 @@
    Podklasa daje kartu, neprijatelje i bossa (resetBoss, updateBoss, drawBoss, damageBoss...).
    ===================================================================== */
 const availHalf = () => (view.h - controlsInset()) * 0.28;
+function gridFrames(P, w, white) {
+  const pal = hexPal(P.palette), out = {};
+  for (const [f, rows] of Object.entries(P)) if (Array.isArray(rows)) out[f] = gridToCanvas(rows, pal, white, w);
+  return out;
+}
+// sličice koje gledaju lijevo; desno je zrcalo
+function sideFrames(P, w) {
+  const mirrored = set => Object.fromEntries(Object.entries(set).map(([k, cv]) => [k, mirrorCanvas(cv)]));
+  const normal = gridFrames(P, w, false), flash = gridFrames(P, w, true);
+  return { normal: { left: normal, right: mirrored(normal) }, flash: { left: flash, right: mirrored(flash) } };
+}
+const phaseHex = rgb => '#' + rgb.split(',').map(n => (+n).toString(16).padStart(2, '0')).join('');
 class CombatLevel {
   constructor(o) {
     Object.assign(this, { gateX: 12, solidChars: '', dummyPos: null }, o);
