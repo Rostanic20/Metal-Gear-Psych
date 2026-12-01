@@ -92,6 +92,10 @@ const SKINNER_COMBO = {
   1: { swipe: ['swipe', 'cards'], dash: ['swipe'] },
   2: { swipe: ['swipe', 'shock'], dash: ['swipe', 'shock'] },
 };
+const SKINNER_PATTERNS = {
+  1: { near: { swipe: 4, cards: 1 }, far: { cards: 3, dash: 2 } },
+  2: { near: { swipe: 3, shock: 2 }, far: { cards: 2, dash: 2, shock: 3 } },
+};
 
 // sličice Knjižnice grade se pri prvom ulasku, igra.js za njih ne mora znati
 const LIB_SPR = {};
@@ -120,19 +124,14 @@ class LibraryLevel extends CombatLevel {
   floorChar(x, y) { return y < 12 || x === 12 || x === 13 ? ',' : '.'; }
   parseChar(ch, x, y, cx, cy) {
     if (ch === 'K') { this.dsm = { x: cx, y: cy }; return true; }
-    if (ch === 'O') { this.skinnerHome = { x: cx - T / 2, y: cy }; return true; }
+    if (ch === 'O') { this.bossHome = { x: cx - T / 2, y: cy }; return true; }
     if (ch === 'v') this.leverPos = { x: cx, y: cy };
     return false;
   }
   resetBoss() {
     this.lever = { cd: 0, downT: 0, pulls: 0 };
     this.shrink = 0;
-    const maxHp = Math.round(TUNING.skinnerHP * ngScale(TUNING.ngBossHP));
-    this.boss = this.skinner = {
-      x: this.skinnerHome.x, y: this.skinnerHome.y, r: 16, hp: maxHp, maxHp, trail: maxHp, trailDelay: 0,
-      phase: 1, face: Math.PI / 2, state: this.bossDead ? 'gone' : 'dormant', t: 0, cd: 0.6, atk: null, flash: 0,
-      dmgShown: 0, dmgT: 9, alpha: 1, moving: false, walkT: 0, speedMul: 1, recoverT: 0,
-    };
+    super.resetBoss();
   }
   get arenaBounds() {
     const A = LIB_SKINNER_ROOM, B = LIB_SKINNER_SHRUNK, k = this.shrink;
@@ -141,7 +140,7 @@ class LibraryLevel extends CombatLevel {
   tick(dt) {
     const L = this.lever;
     L.cd = Math.max(0, L.cd - dt); L.downT = Math.max(0, L.downT - dt);
-    if (this.skinner.phase === 2 && this.fight) this.shrink = Math.min(1, this.shrink + dt / 2.5);
+    if (this.boss.phase === 2 && this.fight) this.shrink = Math.min(1, this.shrink + dt / 2.5);
   }
   interactFight(p) {
     const L = this.lever, lp = this.leverPos;
@@ -152,7 +151,7 @@ class LibraryLevel extends CombatLevel {
   }
   // poluga daje pelet koji liječi, ali Skinnera svaki put ubrza
   pullLever() {
-    const L = this.lever, lp = this.leverPos, s = this.skinner;
+    const L = this.lever, lp = this.leverPos, s = this.boss;
     L.cd = 6; L.downT = 0.6; L.pulls++;
     s.speedMul += TUNING.skinnerUbrzanje;
     // ispada prema sredini sobe, dovoljno daleko da se ne pokupi samim stajanjem kod poluge
@@ -173,66 +172,31 @@ class LibraryLevel extends CombatLevel {
     Fade.start(() => setScene(labCard()), 1.2);
   }
 
-  // --- Skinner ---
-  startFight() {
-    this.fight = true;
-    Music.set('boss');
-    const s = this.skinner; s.state = 'intro'; s.t = 0;
-    this.banner = { title: 'B. F. SKINNER', sub: '„Ponašanje je funkcija posljedica.“', t: 0 };
-    Sound.play('gate'); Sound.play('roar'); this.shake = 10;
-    radio('skinner');
+  get bossSpec() {
+    return {
+      hp: TUNING.skinnerHP, home: this.bossHome, radio: 'skinner', reward: TUNING.novciciSkinner,
+      intro: { title: 'B. F. SKINNER', sub: '„Ponašanje je funkcija posljedica.“' },
+      phaseTwo: { coins: TUNING.novciciFazaSkinner, banner: { title: 'KAZNA', sub: '„Struja je pozitivna kazna. Bez peleta, negativna.“' } },
+      turn: TUNING.skinnerOkretanje, pause: TUNING.skinnerPauza, speed: s => 52 * s.speedMul,
+      patterns: SKINNER_PATTERNS, combo: SKINNER_COMBO, melee: 'swipe', closer: 'dash',
+      rush: { speed: 480, dmg: 16, recover: 0.85 }, recovery: { shock: 0.7, other: 0.6 }, groundTargeted: ['shock'],
+      dieColors: ['#f08aa8', '#ffffff', '#e03a3a'],
+    };
   }
-  damageBoss(dmg) {
-    const s = this.skinner, h = this.hitBoss(dmg);
-    if (!h) return;
-    if (s.hp <= 0) { s.hp = 0; this.killSkinner(); }
-    else if (s.phase === 1 && s.hp <= s.maxHp / 2) this.startPunishment();
-    else if (h.crit) { s.state = 'recover'; s.t = 0; s.recoverT = 0.5; }
-    else addPosture(this, s, h.dmg, h.behind);
-  }
-  startPunishment() {
-    const s = this.skinner, p = this.player;
-    s.state = 'transition'; s.t = 0; s.atk = null;
-    Progress.add(TUNING.novciciFazaSkinner);
-    Sound.play('coin');
-    this.addFloat(p.x, p.y - 30, `+${novcici(TUNING.novciciFazaSkinner)}`, COIN_COLOR, 11);
-    this.hazards = []; this.projs = [];
-    const a = Math.atan2(p.y - s.y, p.x - s.x);
-    if (Math.hypot(p.x - s.x, p.y - s.y) < 100) { p.kvx = Math.cos(a) * 300; p.kvy = Math.sin(a) * 300; }
-    this.shake = 12;
-    this.parts.burst(s.x, s.y, 40, `rgb(${SKINNER_PHASE[2].color})`, 260, 0.9, 4);
-    Sound.play('phase');
-    Music.set('boss2');
-    this.banner = { title: 'KAZNA', sub: '„Struja je pozitivna kazna. Bez peleta, negativna.“', t: 0 };
-  }
-  killSkinner() {
-    const s = this.skinner;
-    s.state = 'dying'; s.t = 0; s.atk = null;
-    Music.set(null);
-    this.hazards = []; this.projs = [];
-    this.slowT = 1.2; this.shake = 14;
-    this.bossDead = true; this.winT = 0;
-    Save.data.lib = { ...Save.data.lib, boss: true };
+  onBossKilled() {
     Progress.own('kutija');
-    Progress.add(TUNING.novciciSkinner);
-    Toast.push(`+${novcici(TUNING.novciciSkinner)}`, COIN_COLOR, 3);
     Toast.push('Novo oružje: Skinnerova kutija (aparat za kavu)', '#ffd9a0', 4);
-    Sound.play('bossdie');
   }
-  skinnerAttack(name, chained = false) {
-    const s = this.skinner, p = this.player, A = { name, t: 0, stage: 'wind', w: 0, hit: false, d: 0 };
-    s.state = 'attack'; s.t = 0; s.atk = A; s.last = name;
-    const from = this.hazards.length;
-    const H = h => this.hazards.push(Object.assign({ t: 0, life: 0.12, dmg: 0, x: s.x, y: s.y, ang: s.face, owner: s }, h));
-    if (name === 'swipe') {
+  setupAttack(A, H) {
+    const s = this.boss, p = this.player;
+    if (A.name === 'swipe') {
       A.w = bossWind(0.55);
       H({ shape: 'arc', r: 54, half: 1.05, warn: A.w, dmg: bossDmg(18), track: s, lockFrac: 0.6 });
-    } else if (name === 'cards') {
+    } else if (A.name === 'cards') {
       A.w = bossWind(0.6);
-    } else if (name === 'dash') {
-      A.w = bossWind(0.6); A.len = clamp(Math.hypot(p.x - s.x, p.y - s.y) + 60, 120, 260);
-      H({ shape: 'rect', w: 2 * (s.r + 5), len: A.len, warn: A.w, life: 0, track: s, lockFrac: 0.7 });
-    } else if (name === 'shock') {
+    } else if (A.name === 'dash') {
+      this.rushHazard(A, H);
+    } else if (A.name === 'shock') {
       A.w = bossWind(0.95);
       H({ shape: 'circle', r: 30, x: p.x, y: p.y, warn: A.w, dmg: bossDmg(16), life: 0.15 });
       for (let i = 0; i < 2; i++) {
@@ -240,95 +204,17 @@ class LibraryLevel extends CombatLevel {
         H({ shape: 'circle', r: 30, x: p.x + Math.cos(a) * rr, y: p.y + Math.sin(a) * rr, warn: A.w, dmg: bossDmg(16), life: 0.15 });
       }
     }
-    applyAttackTiming(this, s, A, from, chained);
-    Sound.play('windup');
   }
-  updateSkinnerAttack(dt) {
-    const s = this.skinner, p = this.player, A = s.atk;
-    A.t += dt;
-    const toP = Math.atan2(p.y - s.y, p.x - s.x);
-    const done = rec => {
-      const next = nextInChain(s, SKINNER_COMBO, Math.hypot(p.x - s.x, p.y - s.y), 'dash');
-      if (next) { this.skinnerAttack(next, true); return; }
-      s.state = 'recover'; s.t = 0; s.recoverT = rec; s.atk = null;
-    };
-    if (A.stage === 'wind') {
-      if (A.t < A.w * 0.65 && A.name !== 'shock') s.face = turnToward(s.face, toP, TUNING.bossNisanjenje * dt);
-      if (A.t < A.w) return;
-      A.stage = 'go'; A.t = 0;
-      if (A.name === 'cards') {
-        Sound.play('proj');
-        for (let i = -2; i <= 2; i++) {
-          const a = s.face + i * 0.22;
-          this.projs.push({ x: s.x + Math.cos(a) * 14, y: s.y - 6 + Math.sin(a) * 14, vx: Math.cos(a) * 165, vy: Math.sin(a) * 165, r: 4, dmg: bossDmg(9), life: 2.2, ang: a });
-        }
-      } else if (A.name === 'dash') Sound.play('dash');
-      else if (A.name === 'swipe') Sound.play('swing');
-      return;
-    }
-    if (A.name === 'dash') {
-      const st = 480 * dt;
-      s.x += Math.cos(s.face) * st; s.y += Math.sin(s.face) * st; A.d += st;
-      if (!A.hit && Math.hypot(p.x - s.x, p.y - s.y) < s.r + p.r * 0.6 && this.hurtPlayer(bossDmg(16), s.x, s.y)) A.hit = true;
-      const b = this.arenaBounds;
-      if (A.d >= A.len || s.x < b.x0 + s.r || s.x > b.x1 - s.r || s.y < b.y0 + s.r || s.y > b.y1 - s.r) done(0.85);
-    } else if (A.t >= 0.15) done(A.name === 'shock' ? 0.7 : 0.6);
-  }
-  decideSkinner(d) {
-    const s = this.skinner;
-    const near = s.phase === 2 ? { swipe: 3, shock: 2 } : { swipe: 4, cards: 1 };
-    const far = s.phase === 2 ? { cards: 2, dash: 2, shock: 3 } : { cards: 3, dash: 2 };
-    let name = weightedPick(d < 75 ? near : far);
-    if (name === s.last) name = weightedPick(d < 75 ? near : far);
-    rollChain(s);
-    if (name === 'swipe' && d > 64) { s.state = 'approach'; s.t = 0; return; }
-    this.skinnerAttack(name);
-  }
-  updateBoss(dt) {
-    const s = this.skinner, p = this.player;
-    this.tickBoss(dt);
-    if (!this.fight && s.state !== 'dying') return;
-    s.t += dt;
-    updatePosture(s, dt);
-    const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy), toP = Math.atan2(dy, dx);
-    const spd = 52 * s.speedMul * TUNING.bossBrzinaKretanja;
-    const step = sp => { s.x += Math.cos(s.face) * sp * dt; s.y += Math.sin(s.face) * sp * dt; };
-    const x0 = s.x, y0 = s.y;
-    switch (s.state) {
-      case 'intro':
-        s.face = turnToward(s.face, toP, 3 * dt);
-        if (s.t > 1.3) { s.state = 'idle'; s.t = 0; s.cd = 0.5; }
-        break;
-      case 'idle':
-        s.face = turnToward(s.face, toP, TUNING.skinnerOkretanje * dt);
-        if (d > 70) step(spd * 0.6);
-        s.cd -= dt * s.speedMul;
-        if (s.cd <= 0) this.decideSkinner(d);
-        break;
-      case 'approach':
-        s.face = turnToward(s.face, toP, TUNING.skinnerOkretanje * 1.5 * dt);
-        step(spd * 1.3);
-        if (d <= 60) this.skinnerAttack('swipe');
-        else if (s.t > 1.8) this.skinnerAttack('dash');
-        break;
-      case 'attack':
-        this.updateSkinnerAttack(dt);
-        break;
-      case 'recover':
-        if (s.t >= s.recoverT) { s.state = 'idle'; s.t = 0; s.cd = rand(...TUNING.skinnerPauza); }
-        break;
-      case 'broken':
-        if (s.t >= TUNING.slomTraje) { s.state = 'recover'; s.t = 0; s.recoverT = 0.2; }
-        break;
-      case 'transition':
-        if (s.t >= 0.9) s.phase = 2;
-        if (s.t >= 1.6) { s.state = 'idle'; s.t = 0; s.cd = 0.5; }
-        break;
-      case 'dying':
-        this.dyingBoss(dt, ['#f08aa8', '#ffffff', '#e03a3a']);
-        break;
-    }
-    this.settleBoss(x0, y0, dt);
+  releaseAttack(A) {
+    const s = this.boss;
+    if (A.name === 'cards') {
+      Sound.play('proj');
+      for (let i = -2; i <= 2; i++) {
+        const a = s.face + i * 0.22;
+        this.projs.push({ x: s.x + Math.cos(a) * 14, y: s.y - 6 + Math.sin(a) * 14, vx: Math.cos(a) * 165, vy: Math.sin(a) * 165, r: 4, dmg: bossDmg(9), life: 2.2, ang: a });
+      }
+    } else if (A.name === 'dash') Sound.play('dash');
+    else if (A.name === 'swipe') Sound.play('swing');
   }
 
   // --- crtanje ---
@@ -407,7 +293,7 @@ class LibraryLevel extends CombatLevel {
     c.restore();
   }
   drawBossBar(c) {
-    const s = this.skinner, ph = SKINNER_PHASE[s.phase];
+    const s = this.boss, ph = SKINNER_PHASE[s.phase];
     drawBossBar(c, 'B. F. Skinner, Gospodar Kutije', `Faza ${s.phase} · ${ph.name}`, ph.color, s, [0.5]);
   }
   fightHint(p) {

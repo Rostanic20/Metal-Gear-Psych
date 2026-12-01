@@ -31,7 +31,6 @@ function enterFight(boss) {
   quiet();
   return scene;
 }
-const bossOf = L => L.boss || L.skinner;
 
 // --- 1) oružja ---
 function weaponRows() {
@@ -55,7 +54,7 @@ function weaponRows() {
 // --- 2) napadi bossova, izmjereni pokretanjem u igri ---
 function measureAttack(boss, name, phase) {
   setBuild({});
-  const L = enterFight(boss), b = bossOf(L), p = L.player;
+  const L = enterFight(boss), b = L.boss, p = L.player;
   step(200); quiet();
   if (boss === 'freud') { b.phase = phase; b.r = phase === 3 ? 23 : 20; } else { b.phase = phase; if (phase === 2) L.shrink = 1; }
   b.x = 0 + (boss === 'freud' ? 0 : 260); b.y = boss === 'freud' ? 0 : 120; b.face = Math.PI / 2; b.state = 'idle';
@@ -160,7 +159,7 @@ function runFight(boss, build, o) {
   let traded = 0, total = 0;
   const hurt0 = L.hurtPlayer.bind(L);
   L.hurtPlayer = (dmg, sx, sy) => {
-    const B = bossOf(L), attacking = p.state === 'attack', ok = hurt0(dmg, sx, sy);
+    const B = L.boss, attacking = p.state === 'attack', ok = hurt0(dmg, sx, sy);
     if (ok) { const k = B.atk ? B.atk.name : 'projektil'; dmgLog[k] = (dmgLog[k] || 0) + Math.round(dmg); total += dmg; if (attacking) traded += dmg; }
     return ok;
   };
@@ -169,7 +168,7 @@ function runFight(boss, build, o) {
   const press = (a, vx, vy) => { S.active = true; S.x = vx; S.y = vy; Input.pressed.add(a); };
   while (t < 240) {
     quiet();
-    const B = bossOf(L);
+    const B = L.boss;
     if (B.state === 'dying' || B.state === 'gone' || L.state === 'dead') break;
     const dx = B.x - p.x, dy = B.y - p.y, dist = Math.hypot(dx, dy);
     let threat = null;
@@ -242,12 +241,12 @@ function runFight(boss, build, o) {
         }
       }
     }
-    const hp = bossOf(L).hp;
+    const hp = L.boss.hp;
     step(); t += STEP;
-    if (bossOf(L).hp < hp) landed++;
+    if (L.boss.hp < hp) landed++;
   }
   S.active = false; S.x = 0; S.y = 0;
-  const B = bossOf(L);
+  const B = L.boss;
   return { win: B.state === 'dying' || B.state === 'gone', t, hpLost: total, traded, flasks: flasks0 - p.flasks, hits: landed, dmgLog, hp0 };
 }
 const BUILDS_SKINNER = [

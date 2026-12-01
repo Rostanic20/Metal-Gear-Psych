@@ -59,6 +59,10 @@ const ALFA_COMBO = {
   1: { bite: ['bite', 'dash'], dash: ['bite'] },
   2: { bite: ['bite', 'pogo'], dash: ['bite', 'pogo'], pogo: ['dash'] },
 };
+const ALFA_PATTERNS = {
+  1: { near: { bite: 4, howl: 1 }, far: { dash: 3, howl: 2 } },
+  2: { near: { bite: 3, pogo: 2, howl: 1 }, far: { dash: 3, pogo: 2, howl: 1 } },
+};
 
 const STEN_SPR = {};
 function buildStenSprites() {
@@ -89,188 +93,58 @@ class StenaraLevel extends CombatLevel {
   }
   floorChar(x, y) { const D = STEN_DANCE; return x >= D.x0 && x <= D.x1 && y >= D.y0 && y <= D.y1 ? 'd' : '.'; }
   parseChar(ch, x, y, cx, cy) {
-    if (ch === 'A') { this.alfaHome = { x: cx, y: cy }; return true; }
+    if (ch === 'A') { this.bossHome = { x: cx, y: cy }; return true; }
     if (ch === 'N') this.signPos = { x: cx, y: y * T };
     return false;
   }
-  resetBoss() {
-    const maxHp = Math.round(TUNING.alfaHP * ngScale(TUNING.ngBossHP));
-    this.boss = this.alfa = {
-      x: this.alfaHome.x, y: this.alfaHome.y, r: 16, hp: maxHp, maxHp, trail: maxHp, trailDelay: 0,
-      phase: 1, face: Math.PI / 2, state: this.bossDead ? 'gone' : 'dormant', t: 0, cd: 0.6, atk: null, flash: 0,
-      dmgShown: 0, dmgT: 9, alpha: 1, moving: false, walkT: 0, recoverT: 0,
-    };
-  }
   get arenaBounds() { return STEN_ALFA_ROOM; }
-  arenaDogs() { return this.enemies.filter(e => !e.dead && e.room === 0); }
   leave() {
     Save.data.level = 3; delete Save.data.sten; Save.write();
     Fade.start(() => setScene(libraryCard()), 1.2);
   }
 
-  // --- Alfa čuko ---
-  startFight() {
-    this.fight = true;
-    Music.set('boss');
-    const s = this.alfa; s.state = 'intro'; s.t = 0;
-    this.banner = { title: 'ALFA ČUKO', sub: '„Ovo je naš stol.“', t: 0 };
-    Sound.play('gate'); Sound.play('roar'); this.shake = 10;
-    radio('alfa');
+  get bossSpec() {
+    return {
+      hp: TUNING.alfaHP, home: this.bossHome, radio: 'alfa', reward: TUNING.novciciAlfa,
+      intro: { title: 'ALFA ČUKO', sub: '„Ovo je naš stol.“' },
+      phaseTwo: { coins: TUNING.novciciFazaAlfa, banner: { title: 'POGO', sub: '„Svi u krug!“' } },
+      turn: TUNING.alfaOkretanje, pause: TUNING.alfaPauza, speed: s => (s.phase === 2 ? 62 : 52),
+      patterns: ALFA_PATTERNS, combo: ALFA_COMBO, melee: 'bite', closer: 'dash',
+      rush: { speed: 460, dmg: 14, recover: 0.9 }, recovery: { howl: 0.8, pogo: 0.7, other: 0.65 },
+      // poza zavijanja traje cijeli zamah, pa i zvuk kreće s njom
+      windSound: { howl: 'howl' },
+      dieColors: ['#f05ac8', '#3fd16b', '#ffffff'],
+    };
   }
-  damageBoss(dmg) {
-    const s = this.alfa, h = this.hitBoss(dmg);
-    if (!h) return;
-    if (s.hp <= 0) { s.hp = 0; this.killAlfa(); }
-    else if (s.phase === 1 && s.hp <= s.maxHp / 2) this.startPogo();
-    else if (h.crit) { s.state = 'recover'; s.t = 0; s.recoverT = 0.5; }
-    else addPosture(this, s, h.dmg, h.behind);
+  adjustAttack(name, d) {
+    if (name === 'howl' && this.arenaDogs().length >= 2) return d < 75 ? 'bite' : 'dash';
+    return name;
   }
-  startPogo() {
-    const s = this.alfa, p = this.player;
-    s.state = 'transition'; s.t = 0; s.atk = null;
-    Progress.add(TUNING.novciciFazaAlfa);
-    Sound.play('coin');
-    this.addFloat(p.x, p.y - 30, `+${novcici(TUNING.novciciFazaAlfa)}`, COIN_COLOR, 11);
-    this.hazards = [];
-    const a = Math.atan2(p.y - s.y, p.x - s.x);
-    if (Math.hypot(p.x - s.x, p.y - s.y) < 100) { p.kvx = Math.cos(a) * 300; p.kvy = Math.sin(a) * 300; }
-    this.shake = 12;
-    this.parts.burst(s.x, s.y, 40, `rgb(${ALFA_PHASE[2].color})`, 260, 0.9, 4);
-    Sound.play('phase');
-    Music.set('boss2');
-    this.banner = { title: 'POGO', sub: '„Svi u krug!“', t: 0 };
-  }
-  killAlfa() {
-    const s = this.alfa;
-    s.state = 'dying'; s.t = 0; s.atk = null;
-    Music.set(null);
-    this.hazards = [];
-    for (const e of this.arenaDogs()) { e.dead = true; this.parts.burst(e.x, e.y - 6, 12, e.def.dieColor, 120, 0.5, 3); }
-    this.slowT = 1.2; this.shake = 14;
-    this.bossDead = true; this.winT = 0;
-    Save.data.sten = { ...Save.data.sten, boss: true };
-    Progress.add(TUNING.novciciAlfa);
-    Toast.push(`+${novcici(TUNING.novciciAlfa)}`, COIN_COLOR, 3);
-    Sound.play('bossdie');
-  }
-  // zavija: oko sebe ušutka, a u čopor dozove dva čuka (najviše dva u areni)
-  summonPack() {
-    const types = ['punk', 'chihuahua', 'goth', 'metal'];
-    for (let i = 0; i < 2 && this.arenaDogs().length < 2; i++) {
-      // sa strana ispred bine, na čistom podu (uz zvučnike u kutovima su zapinjali)
-      const x = (i ? 19.5 : 5.5) * T, y = 3.5 * T;
-      const e = this.makeEnemy(pick(types), x, y);
-      // pozvani čukovi ne daju novčiće, inače bi se borba mogla farmati
-      e.def = { ...e.def, coins: 0 }; e.room = 0; e.state = 'chase'; e.cd = rand(0.8, 1.4);
-      this.enemies.push(e);
-      this.parts.burst(e.x, e.y, 10, e.def.hitColor, 90, 0.4, 3);
-    }
-  }
-  alfaAttack(name, chained = false) {
-    const s = this.alfa, p = this.player, A = { name, t: 0, stage: 'wind', w: 0, hit: false, d: 0 };
-    s.state = 'attack'; s.t = 0; s.atk = A; s.last = name;
-    const from = this.hazards.length;
-    const H = h => this.hazards.push(Object.assign({ t: 0, life: 0.12, dmg: 0, x: s.x, y: s.y, ang: s.face, owner: s }, h));
-    if (name === 'bite') {
+  setupAttack(A, H) {
+    const s = this.boss;
+    if (A.name === 'bite') {
       A.w = bossWind(0.55);
       H({ shape: 'arc', r: 50, half: 1.0, warn: A.w, dmg: bossDmg(15), track: s, lockFrac: 0.6 });
-    } else if (name === 'dash') {
-      A.w = bossWind(0.6); A.len = clamp(Math.hypot(p.x - s.x, p.y - s.y) + 60, 120, 260);
-      H({ shape: 'rect', w: 2 * (s.r + 5), len: A.len, warn: A.w, life: 0, track: s, lockFrac: 0.7 });
-    } else if (name === 'howl') {
+    } else if (A.name === 'dash') {
+      this.rushHazard(A, H);
+    } else if (A.name === 'howl') {
       A.w = bossWind(0.8);
       H({ shape: 'circle', r: 70, warn: A.w, dmg: bossDmg(4), life: 0.15, silence: 2, silenceText: 'AUUUU!', track: s });
-    } else if (name === 'pogo') {
+    } else if (A.name === 'pogo') {
       A.w = bossWind(0.8);
       H({ shape: 'ring', r0: s.r + 6, speed: 150, rw: 14, gap: rand(0, TAU), gapHalf: 0.5, warn: A.w, life: 2.2, dmg: bossDmg(16) });
     }
-    applyAttackTiming(this, s, A, from, chained);
-    // poza zavijanja traje cijeli zamah, pa i zvuk kreće s njom
-    Sound.play(name === 'howl' ? 'howl' : 'windup');
   }
-  updateAlfaAttack(dt) {
-    const s = this.alfa, p = this.player, A = s.atk;
-    A.t += dt;
-    const toP = Math.atan2(p.y - s.y, p.x - s.x);
-    const done = rec => {
-      const next = nextInChain(s, ALFA_COMBO, Math.hypot(p.x - s.x, p.y - s.y), 'dash');
-      if (next) { this.alfaAttack(next, true); return; }
-      s.state = 'recover'; s.t = 0; s.recoverT = rec; s.atk = null;
-    };
-    if (A.stage === 'wind') {
-      if (A.t < A.w * 0.65) s.face = turnToward(s.face, toP, TUNING.bossNisanjenje * dt);
-      if (A.t < A.w) return;
-      A.stage = 'go'; A.t = 0;
-      if (A.name === 'howl') this.summonPack();
-      else if (A.name === 'pogo') { Sound.play('slam'); this.shake = Math.max(this.shake, 8); }
-      else if (A.name === 'dash') Sound.play('dash');
-      else Sound.play('swing');
-      return;
-    }
-    if (A.name === 'dash') {
-      const st = 460 * dt;
-      s.x += Math.cos(s.face) * st; s.y += Math.sin(s.face) * st; A.d += st;
-      if (!A.hit && Math.hypot(p.x - s.x, p.y - s.y) < s.r + p.r * 0.6 && this.hurtPlayer(bossDmg(14), s.x, s.y)) A.hit = true;
-      const b = this.arenaBounds;
-      if (A.d >= A.len || s.x < b.x0 + s.r || s.x > b.x1 - s.r || s.y < b.y0 + s.r || s.y > b.y1 - s.r) done(0.9);
-    } else if (A.t >= 0.15) done(A.name === 'howl' ? 0.8 : A.name === 'pogo' ? 0.7 : 0.65);
+  releaseAttack(A) {
+    if (A.name === 'howl') this.summonPack();
+    else if (A.name === 'pogo') { Sound.play('slam'); this.shake = Math.max(this.shake, 8); }
+    else if (A.name === 'dash') Sound.play('dash');
+    else Sound.play('swing');
   }
-  decideAlfa(d) {
-    const s = this.alfa;
-    const near = s.phase === 2 ? { bite: 3, pogo: 2, howl: 1 } : { bite: 4, howl: 1 };
-    const far = s.phase === 2 ? { dash: 3, pogo: 2, howl: 1 } : { dash: 3, howl: 2 };
-    let name = weightedPick(d < 75 ? near : far);
-    if (name === s.last) name = weightedPick(d < 75 ? near : far);
-    if (name === 'howl' && this.arenaDogs().length >= 2) name = d < 75 ? 'bite' : 'dash';
-    rollChain(s);
-    if (name === 'bite' && d > 64) { s.state = 'approach'; s.t = 0; return; }
-    this.alfaAttack(name);
-  }
-  updateBoss(dt) {
-    const s = this.alfa, p = this.player;
-    this.tickBoss(dt);
-    if (!this.fight && s.state !== 'dying') return;
-    s.t += dt;
-    updatePosture(s, dt);
-    const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy), toP = Math.atan2(dy, dx);
-    const spd = (s.phase === 2 ? 62 : 52) * TUNING.bossBrzinaKretanja;
-    const step = sp => { s.x += Math.cos(s.face) * sp * dt; s.y += Math.sin(s.face) * sp * dt; };
-    const x0 = s.x, y0 = s.y;
-    switch (s.state) {
-      case 'intro':
-        s.face = turnToward(s.face, toP, 3 * dt);
-        if (s.t > 1.3) { s.state = 'idle'; s.t = 0; s.cd = 0.5; }
-        break;
-      case 'idle':
-        s.face = turnToward(s.face, toP, TUNING.alfaOkretanje * dt);
-        if (d > 70) step(spd * 0.6);
-        s.cd -= dt;
-        if (s.cd <= 0) this.decideAlfa(d);
-        break;
-      case 'approach':
-        s.face = turnToward(s.face, toP, TUNING.alfaOkretanje * 1.5 * dt);
-        step(spd * 1.3);
-        if (d <= 60) this.alfaAttack('bite');
-        else if (s.t > 1.8) this.alfaAttack('dash');
-        break;
-      case 'attack':
-        this.updateAlfaAttack(dt);
-        break;
-      case 'recover':
-        if (s.t >= s.recoverT) { s.state = 'idle'; s.t = 0; s.cd = rand(...TUNING.alfaPauza); }
-        break;
-      case 'broken':
-        if (s.t >= TUNING.slomTraje) { s.state = 'recover'; s.t = 0; s.recoverT = 0.2; }
-        break;
-      case 'transition':
-        if (s.t >= 0.9) s.phase = 2;
-        if (s.t >= 1.6) { s.state = 'idle'; s.t = 0; s.cd = 0.5; }
-        break;
-      case 'dying':
-        this.dyingBoss(dt, ['#f05ac8', '#3fd16b', '#ffffff']);
-        break;
-    }
-    this.settleBoss(x0, y0, dt);
+  summonPack() {
+    const types = ['punk', 'chihuahua', 'goth', 'metal'];
+    // uz rub bine, ne uz zvučnike u kutovima: tamo su zapinjali
+    for (let i = 0; i < 2 && this.arenaDogs().length < 2; i++) this.spawnArenaDog(pick(types), (i ? 19.5 : 5.5) * T, 3.5 * T);
   }
 
   // --- crtanje ---
@@ -320,7 +194,7 @@ class StenaraLevel extends CombatLevel {
     this.drawBossSprite(c, s, STEN_SPR.alfa[s.phase], howling ? 'howl' : this.bossFrame(s));
   }
   drawBossBar(c) {
-    const s = this.alfa, ph = ALFA_PHASE[s.phase];
+    const s = this.boss, ph = ALFA_PHASE[s.phase];
     drawBossBar(c, 'Alfa čuko, Vođa Čopora', `Faza ${s.phase} · ${ph.name}`, ph.color, s, [0.5]);
   }
 }
