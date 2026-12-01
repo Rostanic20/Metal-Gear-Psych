@@ -204,11 +204,11 @@ const TUNING = {
   novciciSkinner: 150,          // nagrada za pobjedu nad Skinnerom
   novciciPavlov: 160,
   novciciFreud: 300,            // nagrada za pobjedu nad Freudom
-  // za svaku fazu bossa koju srušiš: i neuspjeli pokušaj ostavi nešto za nadogradnju kod aparata
-  novciciFazaAlfa: 10,
-  novciciFazaSkinner: 20,
-  novciciFazaPavlov: 20,
-  novciciFazaFreud: 40,
+  // plaća se na svakom pokušaju, pa i poraz nakon srušene faze donese nešto za nadogradnju kod aparata
+  novciciFazaAlfa: 25,
+  novciciFazaSkinner: 40,
+  novciciFazaPavlov: 40,
+  novciciFazaFreud: 60,
 
   // --- New Game+: svaki novi krug množi ove vrijednosti (NG+1 = 1 + x, NG+2 = 1 + 2x ...) ---
   ngBossHP: 0.5,                // +50 % HP-a bossa po krugu
