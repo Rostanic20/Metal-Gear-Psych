@@ -38,7 +38,7 @@
   /* Kontrole na dodir: vidljive samo na touch uređaju i samo tijekom levela */
   #touch { position: absolute; inset: 0; pointer-events: none; display: none; }
   body.touch.playing #touch { display: block; }
-  body.touch.playing.menu #touch { display: none; }
+  body.touch.playing.menu #touch, body.touch.playing.paused #touch { display: none; }
   #stickZone { position: absolute; left: 0; bottom: 0; width: 55%; height: 42%; pointer-events: auto; touch-action: none; }
   #stickBase {
     position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%;

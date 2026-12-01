@@ -26,12 +26,14 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => Input.keys.delete(e.code));
 window.addEventListener('blur', () => setPaused(true));
 
-const Pause = { on: false };
+const Pause = { on: false, sel: 0 };
 function setPaused(on) {
   Input.keys.clear(); Input.pressed.clear(); Input.held.clear(); Input.taps.length = 0; resetStick();
   if (on && !isLevel(scene)) on = false;
   if (Pause.on === on) return;
-  Pause.on = on;
+  Pause.on = on; Pause.sel = 0;
+  // kontrole na dodir bi inače prekrile gumbe pauze i pojele dodire
+  document.body.classList.toggle('paused', on);
   if (on) Save.write();
 }
 
