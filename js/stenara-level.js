@@ -60,21 +60,6 @@ const ALFA_COMBO = {
   2: { bite: ['bite', 'pogo'], dash: ['bite', 'pogo'], pogo: ['dash'] },
 };
 
-// tanki svijetli obrub oko sličice, da se tamni čukovi vide na tamnom podu kafića
-function outlineCanvas(src) {
-  const w = src.width + 2, h = src.height + 2, cv = document.createElement('canvas');
-  cv.width = w; cv.height = h;
-  const g = cv.getContext('2d'), a = src.getContext('2d').getImageData(0, 0, src.width, src.height).data;
-  const img = g.createImageData(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const sx = x - 1, sy = y - 1, solid = (px, py) => px >= 0 && py >= 0 && px < src.width && py < src.height && a[(py * src.width + px) * 4 + 3] > 0;
-    if (solid(sx, sy)) continue;
-    if (solid(sx - 1, sy) || solid(sx + 1, sy) || solid(sx, sy - 1) || solid(sx, sy + 1)) img.data.set([255, 236, 214, 110], (y * w + x) * 4);
-  }
-  g.putImageData(img, 0, 0);
-  g.drawImage(src, 1, 1);
-  return cv;
-}
 const STEN_SPR = {};
 function buildStenSprites() {
   if (STEN_SPR.tiles) return;
@@ -88,8 +73,7 @@ function buildStenSprites() {
   STEN_SPR.stage = Object.fromEntries(Object.entries(STAGE_TILES).map(([k, rows]) => [k, gridToCanvas(rows, k.startsWith('dance') ? dancePal : stagePal, false, 20)]));
   STEN_SPR.props = Object.fromEntries(Object.entries({ drums: DRUM_KIT, mic: MIC_STAND, amp: AMP_STACK }).map(([k, P]) => [k, gridToCanvas(P.img, hexPal(P.palette), false, P.img[0].length)]));
   const art = { punk: PUNK_DOG, metal: METAL_DOG, goth: GOTH_DOG, chihuahua: CHIHUAHUA };
-  const outlined = set => Object.fromEntries(Object.entries(set).map(([k, v]) => [k, typeof v.getContext === 'function' ? outlineCanvas(v) : outlined(v)]));
-  STEN_SPR.dogs = Object.fromEntries(Object.entries(art).map(([type, P]) => [type, outlined(sideFrames(P, 20))]));
+  STEN_SPR.dogs = Object.fromEntries(Object.entries(art).map(([type, P]) => [type, sideFrames(P, 20)]));
   STEN_SPR.alfa = {};
   for (const ph of [1, 2]) STEN_SPR.alfa[ph] = buildDirSet(ALFA_GRID, hexPal({ ...ALFA_PALETTE, z: phaseHex(ALFA_PHASE[ph].color) }), 32);
 }
@@ -326,7 +310,7 @@ class StenaraLevel extends CombatLevel {
     const frame = wind ? 'windup' : strike ? 'attack' : e.moving ? (Math.floor(e.walkT / 0.1) % 2 ? 'runA' : 'runB') : 'stand';
     shadow(c, e.x, e.y + 3, e.type === 'chihuahua' ? 5 : 8, 3);
     const jx = wind && e.t > 0.25 ? Math.round(rand(-1, 1)) : 0;
-    c.drawImage(STEN_SPR.dogs[e.type][flash][side][frame], Math.round(e.x - 11) + jx, Math.round(e.y + 5 - 16));
+    c.drawImage(STEN_SPR.dogs[e.type][flash][side][frame], Math.round(e.x - 10) + jx, Math.round(e.y + 6 - 16));
     this.drawEnemyHp(c, e, e.y - 18);
   }
   drawBoss(c, s) {
