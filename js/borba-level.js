@@ -326,7 +326,7 @@ class CombatLevel {
       c.font = font(8, FONT_UI, '800'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,233,168,0.85)';
       c.fillText('LUTKA ZA VJEŽBU', dm.x, dm.y - 20);
       c.font = font(7.5, FONT_UI, '700'); c.fillStyle = 'rgba(255,255,255,0.75)';
-      c.fillText(isTouch() ? 'NAPAD udara · ROLL kroz zamah' : 'J udara · Space roll kroz zamah', dm.x, dm.y + 24);
+      c.fillText(isTouch() ? 'NAPAD udara · ROLL kroz zamah' : 'Klik/J udara · Space roll kroz zamah', dm.x, dm.y + 24);
     }
   }
   separate(o) {
@@ -482,10 +482,7 @@ class CombatLevel {
       c.textAlign = 'center'; c.font = font(12, FONT_UI, '700'); c.fillStyle = '#ffd9a0';
       c.fillText(hint, view.w / 2, by);
     }
-    if (!isTouch()) {
-      c.textAlign = 'center'; c.font = font(10, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.35)';
-      c.fillText(COMBAT_HINT, view.w / 2, view.h - 6);
-    }
+    drawControlsHint(c, CONTROLS_BORBA, this.time);
     if (this.banner && this.state === 'play') drawBanner(c, this.banner);
     if (this.state === 'dead') drawDeathOverlay(c, this.deadT);
     // pobjeda nad bossom: kratki natpis, vrata dalje se otvaraju

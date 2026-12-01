@@ -1780,12 +1780,7 @@ class Level1 {
       c.fillStyle = Math.floor(this.t * 4) % 2 ? '#ff3b30' : '#ffb4ae';
       c.fillText('UZBUNA!', view.w / 2, view.safeTop + 26);
     }
-    if (!isTouch()) {
-      const hint = 'WASD kretanje · E kutija · klik/J kucni (odvlači pažnju) · Space roll · P pauza · M zvuk';
-      c.textAlign = 'center'; fitFont(c, hint, view.w - 20, 10, FONT_UI, '600'); spaced(c, 0);
-      c.fillStyle = 'rgba(255,255,255,0.4)';
-      c.fillText(hint, view.w / 2, view.h - 8);
-    }
+    drawControlsHint(c, CONTROLS_FAKS, this.t);
   }
 }
 
@@ -2547,7 +2542,45 @@ function drawDizzyStars(c, x, y, time) {
     c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 1; c.stroke();
   }
 }
-const COMBAT_HINT ='WASD · klik/J napad (teško oružje: drži = nabijeni) · Space roll · E kava · P pauza · M zvuk';
+// Kontrole na računalu: redak pri dnu na početku levela i popis na ekranu pauze
+const CONTROLS_FAKS = [['WASD', 'kretanje'], ['E', 'kutija'], ['Klik / J', 'kucni'], ['Space', 'roll'], ['P', 'pauza'], ['M', 'zvuk']];
+const CONTROLS_BORBA = [['WASD', 'kretanje'], ['Klik / J', 'napad, drži za nabijeni'], ['Space', 'roll'], ['E', 'kava'], ['P', 'pauza'], ['M', 'zvuk']];
+const CONTROLS_HINT_TIME = 20;
+// tipka kao na tipkovnici; x je lijevi rub, y sredina; vraća širinu
+function drawKeycap(c, x, y, label, a) {
+  c.font = font(10, FONT_UI, '800');
+  const w = Math.max(20, c.measureText(label).width + 12), h = 18;
+  c.fillStyle = `rgba(12,14,20,${0.9 * a})`; rrect(c, x, y - h / 2 + 2, w, h, 4); c.fill();
+  c.fillStyle = `rgba(52,58,72,${a})`; rrect(c, x, y - h / 2, w, h - 2, 4); c.fill();
+  c.strokeStyle = `rgba(255,255,255,${0.35 * a})`; c.lineWidth = 1; c.stroke();
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = `rgba(255,255,255,${a})`;
+  c.fillText(label, x + w / 2, y);
+  c.textBaseline = 'alphabetic';
+  return w;
+}
+const keycapWidth = (c, label) => { c.font = font(10, FONT_UI, '800'); return Math.max(20, c.measureText(label).width + 12); };
+function drawControlsRow(c, items, y, a) {
+  const gap = 16, inner = 6;
+  c.font = font(10, FONT_UI, '600');
+  const parts = items.map(([k, l]) => { const kw = keycapWidth(c, k); c.font = font(10, FONT_UI, '600'); return { k, l, kw, lw: c.measureText(l).width }; });
+  const total = parts.reduce((s, p) => s + p.kw + inner + p.lw, 0) + gap * (parts.length - 1);
+  const sc = Math.min(1, (view.w - 16) / total);
+  c.save(); c.translate(view.w / 2, y); c.scale(sc, sc);
+  let x = -total / 2;
+  for (const p of parts) {
+    x += drawKeycap(c, x, 0, p.k, a) + inner;
+    c.font = font(10, FONT_UI, '600'); c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillStyle = `rgba(255,255,255,${0.75 * a})`; c.fillText(p.l, x, 0);
+    x += p.lw + gap;
+  }
+  c.textBaseline = 'alphabetic';
+  c.restore();
+}
+// pri dnu ekrana prvih CONTROLS_HINT_TIME sekundi levela, pa nestane (puni popis je na pauzi)
+function drawControlsHint(c, items, t) {
+  if (isTouch() || t > CONTROLS_HINT_TIME + 1.5) return;
+  drawControlsRow(c, items, view.h - 14, clamp((CONTROLS_HINT_TIME + 1.5 - t) / 1.5, 0, 1));
+}
 
 class FreudLevel {
   constructor() {
@@ -3131,10 +3164,7 @@ class FreudLevel {
       c.textAlign = 'center'; c.font = font(12, FONT_UI, '700'); c.fillStyle = '#ffd9a0';
       c.fillText(isTouch() ? 'KAVA: odmor i nadogradnja' : 'E: odmor i nadogradnja (checkpoint)', view.w / 2, by2);
     }
-    if (!isTouch()) {
-      c.textAlign = 'center'; c.font = font(10, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.35)';
-      c.fillText(COMBAT_HINT, view.w / 2, view.h - 6);
-    }
+    drawControlsHint(c, CONTROLS_BORBA, this.time);
   }
   drawOverlays(c) {
     // naslovi faza
@@ -3171,13 +3201,23 @@ function update(dt) {
 }
 function drawPause(c) {
   c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(0, 0, view.w, view.h);
-  const cy = (view.h - controlsInset()) * 0.42;
+  // na računalu ispod naslova ide popis kontrola: tipke desno poravnate, opis lijevo od sredine
+  const items = isTouch() ? [] : scene instanceof Level1 ? CONTROLS_FAKS : CONTROLS_BORBA, rowH = 26;
+  const block = 64 + items.length * rowH;
+  const cy = items.length ? Math.max(view.safeTop + 50, (view.h - block) / 2 + 24) : (view.h - controlsInset()) * 0.42;
   c.textAlign = 'center';
   fitFont(c, 'PAUZA', view.w - 40, 34, FONT_UI, '900', 6);
-  c.fillStyle = '#fff'; c.fillText('PAUZA', view.w / 2, cy);
+  c.fillStyle = '#fff'; c.fillText('PAUZA', view.w / 2 + 3, cy);
   spaced(c, 0);
   c.font = font(12, FONT_UI, '600'); c.fillStyle = 'rgba(255,255,255,0.7)';
   c.fillText(isTouch() ? 'Tapni za nastavak' : 'Enter, klik ili P za nastavak', view.w / 2, cy + 30);
+  items.forEach(([k, l], i) => {
+    const y = cy + 64 + i * rowH, kw = keycapWidth(c, k);
+    drawKeycap(c, view.w / 2 - 8 - kw, y, k, 1);
+    c.font = font(12, FONT_UI, '600'); c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillText(l, view.w / 2 + 8, y);
+    c.textBaseline = 'alphabetic';
+  });
 }
 function render() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
