@@ -33,3 +33,8 @@ pixel art nacrtan u kodu.
 
 ### Radio portreti
 ![Portreti](sprites/portreti.png)
+
+## Zvuk
+
+Zavijanje je snimka vuka iz Nacionalnog parka Denali (National Park Service, javno vlasništvo),
+prerađena u 8-bitni zvuk. Ostali zvukovi i glazba sintetizirani su u kodu.
