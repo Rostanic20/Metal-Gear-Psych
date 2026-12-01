@@ -57,10 +57,11 @@ function sanitizeProg(p) {
 // New Game+ množitelj: 1 u prvom prolazu, 1 + x u NG+1, 1 + 2x u NG+2 ...
 const ngScale = per => 1 + per * Progress.d.ng;
 
-// Smrt ostavlja novčiće na mjestu pogibije; tko pogine opet prije nego ih pokupi, gubi ih zauvijek
+// Smrt ostavlja novčiće na mjestu pogibije. Nepokupljena stara hrpa pridruži se novoj: neprijatelji
+// novčiće daju samo jednom, pa bi svaki trajno izgubljeni novčić značio manje nadogradnji do kraja igre.
 function dropCoins(sceneKey, x, y) {
-  const d = Progress.d;
-  d.drop = d.coins > 0 ? { scene: sceneKey, x, y, coins: d.coins } : null;
+  const d = Progress.d, coins = d.coins + (d.drop ? d.drop.coins : 0);
+  d.drop = coins > 0 ? { scene: sceneKey, x, y, coins } : null;
   d.coins = 0;
   Save.write();
 }

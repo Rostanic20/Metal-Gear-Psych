@@ -13,28 +13,39 @@ class CombatLevel {
     this.bossDead = !!(sv && sv.boss);
     // sobe kojima je izlaz otvoren; ostaju otvorene i nakon smrti i odmora, kao prečaci u soulsu
     this.open = new Set(sv && sv.rooms === this.roomWalls.length && Array.isArray(sv.open) ? sv.open : []);
+    this.restAt = sv && this.machines[sv.rest] ? sv.rest : -1;
     this.gateHintT = 0;
     this.reset();
   }
   parse() {
     this.grid = this.map.map(r => r.split(''));
     this.h = this.grid.length; this.w = this.grid[0].length;
-    this.enemyDefs = [];
+    this.enemyDefs = []; this.machines = [];
     for (let y = 0; y < this.h; y++) {
       if (this.grid[y].length !== this.w) console.warn('karta: red ' + y + ' ima krivu duljinu');
       for (let x = 0; x < this.w; x++) {
         const ch = this.grid[y][x], cx = (x + 0.5) * T, cy = (y + 0.5) * T, floor = this.floorChar(x, y);
         if (ch === '@') { this.spawn = { x: cx, y: cy }; this.grid[y][x] = floor; }
-        else if (ch === 'M') this.machine = { x: cx, y: cy + 4 };
+        else if (ch === 'M') this.machines.push({ x: cx, y: cy + 4, spawn: { x: cx, y: cy + T } });
         else if (ch === 'u') { this.dummyPos = { x: cx, y: cy }; this.grid[y][x] = floor; }
         else if (this.enemyChars[ch]) { this.enemyDefs.push({ type: this.enemyChars[ch], x: cx, y: cy }); this.grid[y][x] = floor; }
         else if (this.parseChar(ch, x, y, cx, cy)) this.grid[y][x] = floor;
       }
     }
+    const start = this.nearestMachine(this.spawn);
+    start.spawn = this.spawn;
+  }
+  nearestMachine(p) {
+    return this.machines.reduce((a, b) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a));
+  }
+  machineInReach(p) {
+    const m = this.nearestMachine(p);
+    return Math.hypot(p.x - m.x, p.y - m.y) < 30 ? m : null;
   }
   parseChar() { return false; }
   reset() {
-    this.player = new Hero(this, this.spawn.x, this.spawn.y);
+    const at = this.restAt >= 0 ? this.machines[this.restAt].spawn : this.spawn;
+    this.player = new Hero(this, at.x, at.y);
     this.menu = null;
     Music.set(null);
     // lutka za vježbu: prima udarce i povremeno "zamahne" bez štete da se uvježba roll
@@ -47,9 +58,14 @@ class CombatLevel {
     this.resetBoss();
     if (Progress.d.drop && Progress.d.drop.scene === this.dropKey) savjet('smrt');
   }
+  // neprijatelji se vraćaju samo u sobe koje još nisu očišćene, pa je aparat ispred arene siguran
   resetEnemies() {
     const hpMul = ngScale(TUNING.ngBossHP);
-    this.enemies = this.enemyDefs.map((d, i) => Object.assign(this.makeEnemy(d.type, d.x, d.y, hpMul), { idx: i }));
+    this.enemies = this.enemyDefs.map((d, i) => {
+      const e = Object.assign(this.makeEnemy(d.type, d.x, d.y, hpMul), { idx: i });
+      e.dead = this.open.has(e.room);
+      return e;
+    });
   }
   makeEnemy(type, x, y, hpMul = ngScale(TUNING.ngBossHP)) {
     const def = this.enemyTypes[type];
@@ -176,8 +192,8 @@ class CombatLevel {
     return any;
   }
   interact() {
-    const p = this.player, m = this.machine;
-    if (!this.fight && Math.hypot(p.x - m.x, p.y - m.y) < 30) {
+    const p = this.player, m = this.machineInReach(p);
+    if (!this.fight && m) {
       // kao lomača u soulsu: nema odmora dok te netko u sobi napada
       const room = this.roomOf(p.y);
       if (this.enemies.some(e => !e.dead && e.room === room && e.state !== 'idle')) {
@@ -188,6 +204,9 @@ class CombatLevel {
       p.restore();
       this.resetEnemies();
       this.hazards = []; this.projs = [];
+      this.restAt = this.machines.indexOf(m);
+      Save.data[this.saveKey] = { ...Save.data[this.saveKey], rest: this.restAt };
+      Save.write();
       this.restT = 1.2;
       Sound.play('rest');
       this.parts.burst(m.x, m.y - 14, 16, '#ffd9a0', 50, 0.8, 3);
@@ -537,9 +556,9 @@ class CombatLevel {
     const x0 = Math.max(0, Math.floor(cx / T)), x1 = Math.min(this.w - 1, Math.floor((cx + vw) / T));
     const y0 = Math.max(0, Math.floor(cy / T)), y1 = Math.min(this.h - 1, Math.floor((cy + view.h / Z) / T));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.drawTile(c, x, y);
-    const m = this.machine;
-    if (this.restT > 0) { c.fillStyle = `rgba(255,200,120,${this.restT * 0.3})`; circle(c, m.x, m.y - 10, 40); }
-    drawProp(c, 'COFFEE_MACHINE', 'img', m.x, m.y + 6);
+    const rested = this.machines[this.restAt];
+    if (this.restT > 0 && rested) { c.fillStyle = `rgba(255,200,120,${this.restT * 0.3})`; circle(c, rested.x, rested.y - 10, 40); }
+    for (const m of this.machines) drawProp(c, 'COFFEE_MACHINE', 'img', m.x, m.y + 6);
     this.drawFog(c);
     this.drawArenaFx(c);
     for (const h of this.hazards) drawHazard(c, h);
@@ -567,12 +586,12 @@ class CombatLevel {
   }
   fightHint() { return null; }
   drawHUD(c) {
-    const p = this.player, m = this.machine;
+    const p = this.player;
     drawHeroHUD(c, p);
     if (this.fight && this.bossAlive()) this.drawBossBar(c);
     const by = combatUiBottom() - (this.fight ? 52 : 20);
     let hint = null;
-    if (this.state === 'play' && !this.fight && Math.hypot(p.x - m.x, p.y - m.y) < 30) hint = isTouch() ? 'KAVA: odmor i nadogradnja' : 'E: odmor i nadogradnja (checkpoint)';
+    if (this.state === 'play' && !this.fight && this.machineInReach(p)) hint = isTouch() ? 'KAVA: odmor i nadogradnja' : 'E: odmor i nadogradnja (checkpoint)';
     else if (this.state === 'play' && this.fight && this.bossAlive()) hint = this.fightHint(p);
     if (hint) {
       c.textAlign = 'center'; c.font = font(12, FONT_UI, '700'); c.fillStyle = '#ffd9a0';
