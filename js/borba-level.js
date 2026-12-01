@@ -156,15 +156,19 @@ class CombatLevel {
     }
     return true;
   }
+  // cilja onog tko je najbliži (po rubu tijela), a ne uvijek bossa: pozvani psi uz Marina idu prvi
   lockTarget() {
     const p = this.player, s = this.boss;
-    if (this.fight && this.bossAlive() && Math.hypot(s.x - p.x, s.y - p.y) < 200) return s;
-    let best = null, bd = 110;
+    let best = null, bd = Infinity;
+    if (this.fight && this.bossAlive()) {
+      const d = Math.hypot(s.x - p.x, s.y - p.y);
+      if (d < 200) { bd = d - s.r; best = s; }
+    }
     const room = this.roomOf(p.y);
     for (const e of this.enemies) {
       if (e.dead || e.room !== room) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y);
-      if (d < bd) { bd = d; best = e; }
+      if (d < 110 && d - e.r < bd) { bd = d - e.r; best = e; }
     }
     const dm = this.dummy;
     if (!best && dm && Math.hypot(dm.x - p.x, dm.y - p.y) < 60) return dm;
