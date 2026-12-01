@@ -257,6 +257,102 @@ class CombatLevel {
     this.collide(e, !!e.def.fly, true);
     if (e.room === 0 && this.fight) this.clampToArena(e);
   }
+  // Ponašanja neprijatelja; neprijatelj bira jedno s def.ai, a brojke u def-u mijenjaju zadane vrijednosti.
+  updateEnemyAI(e, dt, d, toP, walk) {
+    ({ orbitDive: this.aiOrbitDive, silence: this.aiSilence, slam: this.aiSlam, lunge: this.aiLunge })[e.def.ai].call(this, e, dt, d, toP, walk);
+  }
+  // kruži oko Marina, pa se nacilja (crvena traka) i zaleti ravno (leteća knjiga, čivava)
+  aiOrbitDive(e, dt, d, toP) {
+    const p = this.player, D = e.def, warn = D.warn || 0.5, dive = D.diveSpeed || 280;
+    if (e.state === 'chase') {
+      e.orbit += 1.5 * e.spin * dt;
+      const R = D.orbitR || 58, tx = p.x + Math.cos(e.orbit) * R, ty = p.y + Math.sin(e.orbit) * R;
+      const td = Math.hypot(tx - e.x, ty - e.y);
+      if (td > 2) { const s = Math.min(td, (D.speed || 95) * dt); e.x += (tx - e.x) / td * s; e.y += (ty - e.y) / td * s; e.moving = true; e.walkT += dt; }
+      e.face = toP;
+      e.cd -= dt;
+      if (e.cd <= 0 && d < (D.range || 110)) {
+        e.state = 'aim'; e.t = 0; e.face = toP;
+        this.hazards.push({ shape: 'rect', x: e.x, y: e.y, ang: toP, len: D.len || 120, w: 14, warn, life: 0, dmg: 0, t: 0, owner: e });
+        Sound.play('windup');
+      }
+    } else if (e.state === 'aim') {
+      if (e.t >= warn) { e.state = 'dive'; e.t = 0; e.hit = false; Sound.play('dash'); }
+    } else if (e.state === 'dive') {
+      const x0 = e.x, y0 = e.y;
+      e.x += Math.cos(e.face) * dive * dt; e.y += Math.sin(e.face) * dive * dt;
+      if (!e.hit && Math.hypot(p.x - e.x, p.y - e.y) < e.r + p.r * 0.7 && this.hurtPlayer(bossDmg(D.dmg), e.x, e.y)) e.hit = true;
+      this.collide(e, !!D.fly, true);
+      const blocked = Math.hypot(e.x - x0, e.y - y0) < dive * dt * 0.5;
+      if (e.t >= 0.42 || blocked) { e.state = 'tired'; e.t = 0; }
+    } else if (e.state === 'tired') {
+      if (e.t >= 0.9) { e.state = 'chase'; e.t = 0; e.cd = rand(1.6, 2.6); e.orbit = Math.atan2(e.y - p.y, e.x - p.x); }
+    }
+  }
+  // prilazi i ušutka: krug oko sebe, pogodak = par sekundi bez napada (knjižničarka, got)
+  aiSilence(e, dt, d, toP, walk) {
+    const D = e.def;
+    e.cd -= dt;
+    if (e.state === 'chase') {
+      if (d > 30) walk(toP, D.speed); else e.face = toP;
+      if (d < 62 && e.cd <= 0) {
+        e.state = 'shush'; e.t = 0;
+        this.hazards.push({ shape: 'circle', x: e.x, y: e.y, r: D.radius || 56, warn: 0.8, life: 0.15, dmg: bossDmg(D.dmg), silence: 2.5, silenceText: D.silenceText, t: 0, owner: e, track: e });
+        Sound.play('shush');
+      }
+    } else if (e.state === 'shush') {
+      if (e.t >= 1.1) { e.state = 'recover'; e.t = 0; }
+    } else if (e.state === 'recover') {
+      if (e.t >= 0.7) { e.state = 'chase'; e.t = 0; e.cd = 2.2; }
+    }
+  }
+  // spor, ne posrće; udarac po podu s dugom najavom (hrpa bilješki, metalac)
+  aiSlam(e, dt, d, toP, walk) {
+    const D = e.def, warn = D.warn || 0.95;
+    e.cd -= dt;
+    if (e.state === 'chase') {
+      if (d > 26) walk(toP, D.speed); else e.face = toP;
+      if (d < 48 && e.cd <= 0) {
+        e.state = 'windup'; e.t = 0;
+        this.hazards.push({ shape: 'circle', x: e.x, y: e.y, r: D.radius || 44, warn, life: 0.15, dmg: bossDmg(D.dmg), t: 0, owner: e });
+        Sound.play('windup');
+      }
+    } else if (e.state === 'windup') {
+      if (e.t >= warn) { e.state = 'slam'; e.t = 0; this.shake = Math.max(this.shake, 5); Sound.play('slam'); this.parts.burst(e.x, e.y, 14, D.hitColor, 140, 0.5, 3); }
+    } else if (e.state === 'slam') {
+      if (e.t >= 0.25) { e.state = 'recover'; e.t = 0; }
+    } else if (e.state === 'recover') {
+      if (e.t >= 1.0) { e.state = 'chase'; e.t = 0; e.cd = 1.4; }
+    }
+  }
+  // prilazi ukoso, pritaji se (crvena traka) pa skoči ravno (psi)
+  aiLunge(e, dt, d, toP, walk) {
+    const p = this.player, D = e.def, warn = D.warn || 0.5, jump = D.lungeSpeed || 270;
+    e.cd -= dt;
+    if (e.state === 'chase') {
+      if (d > 46) walk(toP + e.spin * 0.45, D.speed);
+      else walk(toP + e.spin * Math.PI / 2, D.speed * 0.6);
+      e.face = toP;
+      if (d < 82 && e.cd <= 0) {
+        e.state = 'crouch'; e.t = 0;
+        this.hazards.push({ shape: 'rect', x: e.x, y: e.y, ang: toP, len: jump * 0.34, w: 14, warn, life: 0, dmg: 0, t: 0, owner: e });
+        Sound.play('bark');
+        savjet('pas');
+      }
+    } else if (e.state === 'crouch') {
+      if (e.t >= warn) { e.state = 'lunge'; e.t = 0; e.hit = false; Sound.play('dash'); }
+    } else if (e.state === 'lunge') {
+      const x0 = e.x, y0 = e.y;
+      e.x += Math.cos(e.face) * jump * dt; e.y += Math.sin(e.face) * jump * dt;
+      if (!e.hit && Math.hypot(p.x - e.x, p.y - e.y) < e.r + p.r * 0.7 && this.hurtPlayer(bossDmg(D.dmg), e.x, e.y)) e.hit = true;
+      this.collide(e, false, true);
+      if (e.t >= 0.34 || Math.hypot(e.x - x0, e.y - y0) < jump * dt * 0.5) { e.state = 'recover'; e.t = 0; }
+    } else if (e.state === 'recover') {
+      if (e.t >= 0.7) { e.state = 'chase'; e.t = 0; e.cd = rand(1.2, 2.0); }
+    } else if (e.state === 'drool') {
+      if (e.t >= TUNING.psiSline) { e.state = 'chase'; e.t = 0; e.cd = rand(0.4, 0.9); }
+    }
+  }
   drawEnemyHp(c, e, y) {
     if (e.hitShown <= 0 || e.hp >= e.maxHp) return;
     const w = 18;
@@ -283,7 +379,7 @@ class CombatLevel {
         if (p.isIframe()) h.hit = true;
         else if (this.hurtPlayer(h.dmg, h.x, h.y)) {
           h.hit = true;
-          if (h.silence && p.state !== 'dead') { p.silenceT = h.silence; this.addFloat(p.x, p.y - 30, 'PSSST!', '#c9b8ff', 12); savjet('pssst'); }
+          if (h.silence && p.state !== 'dead') { p.silenceT = h.silence; this.addFloat(p.x, p.y - 30, h.silenceText || 'PSSST!', '#c9b8ff', 12); savjet('pssst'); }
         }
       }
     }

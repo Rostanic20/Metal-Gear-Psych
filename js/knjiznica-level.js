@@ -80,9 +80,9 @@ const LIB_SKINNER_SHRUNK = { x0: 5.5 * T, x1: 20.5 * T, y0: 2.5 * T, y1: 10.5 * 
 
 // šteta je osnovna vrijednost, skalira se kao bossova (TUNING.bossSteta, New Game+)
 const LIB_ENEMY = {
-  book: { hp: 18, r: 7, coins: 4, dmg: 10, fly: true, stagger: true, hitColor: '#b8362f', dieColor: '#f2e8cc' },
-  shusher: { hp: 40, r: 7, coins: 7, dmg: 6, speed: 42, stagger: true, hitColor: '#c2c5d0', dieColor: '#efe5c6' },
-  pile: { hp: 70, r: 11, coins: 10, dmg: 22, speed: 24, stagger: false, hitColor: '#efe5c6', dieColor: '#efe5c6' },
+  book: { ai: 'orbitDive', hp: 18, r: 7, coins: 4, dmg: 10, fly: true, stagger: true, hitColor: '#b8362f', dieColor: '#f2e8cc' },
+  shusher: { ai: 'silence', hp: 40, r: 7, coins: 7, dmg: 6, speed: 42, stagger: true, hitColor: '#c2c5d0', dieColor: '#efe5c6' },
+  pile: { ai: 'slam', hp: 70, r: 11, coins: 10, dmg: 22, speed: 24, stagger: false, hitColor: '#efe5c6', dieColor: '#efe5c6' },
 };
 const SKINNER_PHASE = {
   1: { name: 'Potkrepljenje', color: '224,58,58' },
@@ -171,75 +171,6 @@ class LibraryLevel extends CombatLevel {
   leave() {
     Save.data.level = 3; delete Save.data.lib; Save.write();
     Fade.start(() => setScene(labCard()), 1.2);
-  }
-
-  // --- neprijatelji ---
-  updateEnemyAI(e, dt, d, toP, walk) {
-    if (e.type === 'book') this.updateBook(e, dt, d, toP);
-    else if (e.type === 'shusher') this.updateShusher(e, dt, d, toP, walk);
-    else this.updatePile(e, dt, d, toP, walk);
-  }
-  // kruži oko Marina, pa se nacilja (crvena traka) i zaleti ravno
-  updateBook(e, dt, d, toP) {
-    const p = this.player;
-    if (e.state === 'chase') {
-      e.orbit += 1.5 * e.spin * dt;
-      const tx = p.x + Math.cos(e.orbit) * 58, ty = p.y + Math.sin(e.orbit) * 58;
-      const td = Math.hypot(tx - e.x, ty - e.y);
-      if (td > 2) { const s = Math.min(td, 95 * dt); e.x += (tx - e.x) / td * s; e.y += (ty - e.y) / td * s; }
-      e.face = toP;
-      e.cd -= dt;
-      if (e.cd <= 0 && d < 110) {
-        e.state = 'aim'; e.t = 0; e.face = toP;
-        this.hazards.push({ shape: 'rect', x: e.x, y: e.y, ang: toP, len: 120, w: 14, warn: 0.5, life: 0, dmg: 0, t: 0, owner: e });
-        Sound.play('windup');
-      }
-    } else if (e.state === 'aim') {
-      if (e.t >= 0.5) { e.state = 'dive'; e.t = 0; e.hit = false; Sound.play('dash'); }
-    } else if (e.state === 'dive') {
-      const x0 = e.x, y0 = e.y;
-      e.x += Math.cos(e.face) * 280 * dt; e.y += Math.sin(e.face) * 280 * dt;
-      if (!e.hit && Math.hypot(p.x - e.x, p.y - e.y) < e.r + p.r * 0.7 && this.hurtPlayer(bossDmg(e.def.dmg), e.x, e.y)) e.hit = true;
-      this.collide(e, true, true);
-      const blocked = Math.hypot(e.x - x0, e.y - y0) < 280 * dt * 0.5;
-      if (e.t >= 0.42 || blocked) { e.state = 'tired'; e.t = 0; }
-    } else if (e.state === 'tired') {
-      if (e.t >= 0.9) { e.state = 'chase'; e.t = 0; e.cd = rand(1.6, 2.6); e.orbit = Math.atan2(e.y - p.y, e.x - p.x); }
-    }
-  }
-  // prilazi i ušutka: krug oko nje, pogodak = par sekundi bez napada
-  updateShusher(e, dt, d, toP, walk) {
-    e.cd -= dt;
-    if (e.state === 'chase') {
-      if (d > 30) walk(toP, e.def.speed); else e.face = toP;
-      if (d < 62 && e.cd <= 0) {
-        e.state = 'shush'; e.t = 0;
-        this.hazards.push({ shape: 'circle', x: e.x, y: e.y, r: 56, warn: 0.8, life: 0.15, dmg: bossDmg(e.def.dmg), silence: 2.5, t: 0, owner: e, track: e });
-        Sound.play('shush');
-      }
-    } else if (e.state === 'shush') {
-      if (e.t >= 1.1) { e.state = 'recover'; e.t = 0; }
-    } else if (e.state === 'recover') {
-      if (e.t >= 0.7) { e.state = 'chase'; e.t = 0; e.cd = 2.2; }
-    }
-  }
-  // spora, ne posrće; udarac po podu s dugom najavom
-  updatePile(e, dt, d, toP, walk) {
-    e.cd -= dt;
-    if (e.state === 'chase') {
-      if (d > 26) walk(toP, e.def.speed); else e.face = toP;
-      if (d < 48 && e.cd <= 0) {
-        e.state = 'windup'; e.t = 0;
-        this.hazards.push({ shape: 'circle', x: e.x, y: e.y, r: 44, warn: 0.95, life: 0.15, dmg: bossDmg(e.def.dmg), t: 0, owner: e });
-        Sound.play('windup');
-      }
-    } else if (e.state === 'windup') {
-      if (e.t >= 0.95) { e.state = 'slam'; e.t = 0; this.shake = Math.max(this.shake, 5); Sound.play('slam'); this.parts.burst(e.x, e.y, 14, '#efe5c6', 140, 0.5, 3); }
-    } else if (e.state === 'slam') {
-      if (e.t >= 0.25) { e.state = 'recover'; e.t = 0; }
-    } else if (e.state === 'recover') {
-      if (e.t >= 1.0) { e.state = 'chase'; e.t = 0; e.cd = 1.4; }
-    }
   }
 
   // --- Skinner ---

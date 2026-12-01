@@ -51,7 +51,7 @@ const LAB_ROOM_WALLS = [12, 22, 32];
 const LAB_PAVLOV_ROOM = { x0: 2 * T, x1: 24 * T, y0: 1 * T, y1: 12 * T };
 
 const LAB_ENEMY = {
-  dog: { hp: 26, r: 8, coins: 5, dmg: 12, speed: 74, stagger: true, wake: 150, hitColor: '#c08a52', dieColor: '#dcae78' },
+  dog: { ai: 'lunge', hp: 26, r: 8, coins: 5, dmg: 12, speed: 74, stagger: true, wake: 150, hitColor: '#c08a52', dieColor: '#dcae78' },
 };
 const PAVLOV_PHASE = {
   1: { name: 'Uvjetovanje', color: '226,184,74' },
@@ -121,35 +121,6 @@ class LabLevel extends CombatLevel {
   leave() {
     Save.data.level = 4; delete Save.data.lab; Save.write();
     Fade.start(() => setScene(freudCard()), 1.2);
-  }
-
-  // --- psi: prilaze ukoso, pritaje se (crvena traka) pa skoče ravno ---
-  updateEnemyAI(e, dt, d, toP, walk) {
-    const p = this.player;
-    e.cd -= dt;
-    if (e.state === 'chase') {
-      if (d > 46) walk(toP + e.spin * 0.45, e.def.speed);
-      else walk(toP + e.spin * Math.PI / 2, e.def.speed * 0.6);
-      e.face = toP;
-      if (d < 82 && e.cd <= 0) {
-        e.state = 'crouch'; e.t = 0;
-        this.hazards.push({ shape: 'rect', x: e.x, y: e.y, ang: toP, len: 92, w: 14, warn: 0.5, life: 0, dmg: 0, t: 0, owner: e });
-        Sound.play('bark');
-        savjet('pas');
-      }
-    } else if (e.state === 'crouch') {
-      if (e.t >= 0.5) { e.state = 'lunge'; e.t = 0; e.hit = false; Sound.play('dash'); }
-    } else if (e.state === 'lunge') {
-      const x0 = e.x, y0 = e.y;
-      e.x += Math.cos(e.face) * 270 * dt; e.y += Math.sin(e.face) * 270 * dt;
-      if (!e.hit && Math.hypot(p.x - e.x, p.y - e.y) < e.r + p.r * 0.7 && this.hurtPlayer(bossDmg(e.def.dmg), e.x, e.y)) e.hit = true;
-      this.collide(e, false, true);
-      if (e.t >= 0.34 || Math.hypot(e.x - x0, e.y - y0) < 270 * dt * 0.5) { e.state = 'recover'; e.t = 0; }
-    } else if (e.state === 'recover') {
-      if (e.t >= 0.7) { e.state = 'chase'; e.t = 0; e.cd = rand(1.2, 2.0); }
-    } else if (e.state === 'drool') {
-      if (e.t >= TUNING.psiSline) { e.state = 'chase'; e.t = 0; e.cd = rand(0.4, 0.9); }
-    }
   }
 
   // --- Pavlov ---
