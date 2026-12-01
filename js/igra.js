@@ -2008,17 +2008,34 @@ class Hero {
       }
     } else if (this.phase === 'charge') {
       this.charge = this.t;
+      // iskre se skupljaju prema Marinu dok nabija
+      if (Math.random() < 40 * dt) {
+        const a = rand(0, TAU), r = 30;
+        this.scene.parts.add(this.x + Math.cos(a) * r, this.y - 8 + Math.sin(a) * r, -Math.cos(a) * 80, -Math.sin(a) * 80, 0.3, '#ffb347', 2);
+      }
       if (this.t >= CHARGE_MAX) Sound.play('chargeFull');
       if (!this.attackHeld() || this.t >= CHARGE_MAX) this.release();
     } else if (this.phase === 'active') {
-      if (!this.atkHit && this.scene.heroStrike(this, this.strikeDamage())) this.atkHit = true;
+      if (!this.atkHit && this.scene.heroStrike(this, this.strikeDamage())) {
+        this.atkHit = true;
+        if (this.chargedF >= 0.4) this.chargedImpact();
+      }
       if (this.t >= w.aktivno) { this.phase = 'recover'; this.t = 0; }
     } else if (this.t >= w.oporavak) {
       this.state = 'idle'; this.t = 0; this.phase = null;
     }
   }
+  // pogodak nabijenim udarcem mora se jasno razlikovati od običnog
+  chargedImpact() {
+    const L = this.scene, f = this.chargedF, x = this.x + Math.cos(this.atkDir) * this.weapon.domet, y = this.y - 6 + Math.sin(this.atkDir) * this.weapon.domet;
+    L.shake = Math.max(L.shake, 6 + f * 6);
+    L.hitStop = Math.max(L.hitStop, 0.08 + f * 0.07);
+    L.parts.burst(x, y, 16 + Math.round(f * 14), '#ffb347', 180, 0.5, 3);
+    L.addFloat(x, y - 34, 'NABIJENO!', '#ffb347', 12);
+  }
   release() {
     const w = this.weapon;
+    this.chargedF = Math.min(1, this.charge / CHARGE_MAX);
     if (this.charge > 0.05) { this.st = Math.max(0, this.st - w.stamina * 0.5); this.stDelay = 0.6; }
     this.atkDir = this.lockAngle(); this.face = this.atkDir;
     this.phase = 'active'; this.t = 0;
@@ -2042,11 +2059,14 @@ class Hero {
       flash: (this.state === 'hurt' && this.t < 0.1) || this.armorT > 0, alpha: blink ? 0.4 : 1,
     });
     if (this.state === 'attack' && this.phase === 'charge') {
-      // prsten se steže prema Marinu kako se nabija; pun = bijel
+      // sjaj raste, a prsten se steže prema Marinu kako se nabija; pun = bijel
       const f = Math.min(1, this.charge / CHARGE_MAX);
-      c.strokeStyle = f >= 1 ? '#ffffff' : `rgba(255,${Math.round(210 - f * 130)},70,${0.55 + f * 0.4})`;
-      c.lineWidth = 2 + f * 2;
-      c.beginPath(); c.arc(this.x, this.y - 8, 22 - f * 10, 0, TAU); c.stroke();
+      const g = c.createRadialGradient(this.x, this.y - 8, 2, this.x, this.y - 8, 14 + f * 16);
+      g.addColorStop(0, `rgba(255,190,90,${0.25 + f * 0.4})`); g.addColorStop(1, 'rgba(255,150,60,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(this.x, this.y - 8, 14 + f * 16, 0, TAU); c.fill();
+      c.strokeStyle = f >= 1 ? '#ffffff' : `rgba(255,${Math.round(210 - f * 130)},70,${0.6 + f * 0.4})`;
+      c.lineWidth = 2 + f * 3;
+      c.beginPath(); c.arc(this.x, this.y - 8, 24 - f * 12, 0, TAU); c.stroke();
     }
     if (this.state === 'attack') {
       // drška kreće iz Marinove šake u trenutnoj pozi; okrenut ulijevo zamah je zrcalo desnog
