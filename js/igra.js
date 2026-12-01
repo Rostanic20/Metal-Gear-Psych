@@ -138,7 +138,8 @@ const Sound = {
   loadHowl() {
     fetch('zvuk/zavijanje.wav')
       .then(r => r.arrayBuffer())
-      .then(ab => this.ctx.decodeAudioData(ab))
+      // oblik s povratnim funkcijama: stariji Safari (webkitAudioContext) ne vraća Promise
+      .then(ab => new Promise((ok, fail) => this.ctx.decodeAudioData(ab, ok, fail)))
       .then(b => { this.howlBuf = b; })
       .catch(() => {});
   },
