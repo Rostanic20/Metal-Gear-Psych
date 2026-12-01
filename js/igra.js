@@ -2544,7 +2544,7 @@ function drawDizzyStars(c, x, y, time) {
 }
 // Kontrole na računalu: redak pri dnu na početku levela i popis na ekranu pauze
 const CONTROLS_FAKS = [['WASD', 'kretanje'], ['E', 'kutija'], ['Klik / J', 'kucni'], ['Space', 'roll'], ['P', 'pauza'], ['M', 'zvuk']];
-const CONTROLS_BORBA = [['WASD', 'kretanje'], ['Klik / J', 'napad, drži za nabijeni'], ['Space', 'roll'], ['E', 'kava'], ['P', 'pauza'], ['M', 'zvuk']];
+const CONTROLS_BORBA = [['WASD', 'kretanje'], ['Klik / J', 'napad · teško oružje: drži za jači udarac'], ['Space', 'roll'], ['E', 'kava'], ['P', 'pauza'], ['M', 'zvuk']];
 const CONTROLS_HINT_TIME = 20;
 // tipka kao na tipkovnici; x je lijevi rub, y sredina; vraća širinu
 function drawKeycap(c, x, y, label, a) {
