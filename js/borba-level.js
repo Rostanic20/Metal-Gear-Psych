@@ -12,7 +12,7 @@ class CombatLevel {
     const sv = Save.data[this.saveKey];
     this.bossDead = !!(sv && sv.boss);
     // sobe kojima je izlaz otvoren; ostaju otvorene i nakon smrti i odmora, kao prečaci u soulsu
-    this.open = new Set((sv && sv.rooms === this.roomWalls.length && sv.open) || []);
+    this.open = new Set(sv && sv.rooms === this.roomWalls.length && Array.isArray(sv.open) ? sv.open : []);
     this.gateHintT = 0;
     this.reset();
   }
@@ -218,7 +218,7 @@ class CombatLevel {
     if (e.room > 0 && !this.open.has(e.room) && !this.roomLeft(e.room)) this.openGate(e.room);
     this.parts.burst(e.x, e.y - 6, 18, e.def.dieColor, 150, 0.6, 3);
     // novčići samo za prvo rušenje: neprijatelji se vraćaju kod aparata i nakon smrti, ali se ne mogu farmati
-    const sv = Save.data[this.saveKey] || {}, killed = sv.killed || [];
+    const sv = Save.data[this.saveKey] || {}, killed = Array.isArray(sv.killed) ? sv.killed : [];
     if (!e.def.coins || e.idx == null || killed.includes(e.idx)) return;
     Save.data[this.saveKey] = { ...sv, killed: [...killed, e.idx] };
     Save.write();
