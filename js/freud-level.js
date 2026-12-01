@@ -272,6 +272,7 @@ class FreudLevel {
       Save.data.deaths++;
       // iz arene se ne može izaći bez nove borbe: novčići ostaju u predvorju, kraj aparata za kavu
       if (this.fight) dropCoins('freud', 0, 215, this.fightCoins); else dropCoins('freud', p.x, p.y);
+      if (this.fight && this.fightCoins > 0) savjet('faza');
       Sound.play('death');
       Music.set(null);
     }
