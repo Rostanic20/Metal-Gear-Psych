@@ -168,8 +168,8 @@ class TitleScene {
 
     c.textAlign = 'center';
     const hint = isTouch()
-      ? 'Joystick lijevo · Napad / Roll / Kutija desno'
-      : 'WASD/strelice · J napad · Space roll · E kutija/kava · P pauza · M zvuk';
+      ? 'Joystick lijevo · Napad / Jaki / Roll / Kutija desno'
+      : 'WASD · klik/J napad · desni klik/K jaki · Space roll · E kutija/kava · P pauza · M zvuk';
     fitFont(c, hint, view.w - 20, 11, FONT_UI, '600'); spaced(c, 0);
     c.fillStyle = 'rgba(220,240,230,0.55)';
     c.fillText(hint, view.w / 2, L.hintY);
