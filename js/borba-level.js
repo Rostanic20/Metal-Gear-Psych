@@ -6,7 +6,6 @@
    ulazi se kroz maglu (D), a izlaz (E) se otvori kad boss padne.
    Podklasa daje kartu, neprijatelje i bossa (resetBoss, updateBoss, drawBoss, damageBoss...).
    ===================================================================== */
-const availHalf = () => (view.h - controlsInset()) * 0.28;
 function gridFrames(P, w, white) {
   const pal = hexPal(P.palette), out = {};
   for (const [f, rows] of Object.entries(P)) if (Array.isArray(rows)) out[f] = gridToCanvas(rows, pal, white, w);
@@ -491,15 +490,8 @@ class CombatLevel {
     if (this.state === 'dead') drawDeathOverlay(c, this.deadT);
     // pobjeda nad bossom: kratki natpis, vrata dalje se otvaraju
     if (this.winT != null && this.winT > 0.8 && this.winT < 6) {
-      const t = this.winT - 0.8, a = clamp(Math.min(t / 0.6, (5.2 - t) / 0.8), 0, 1);
-      const cy = view.safeTop + Math.max(110, availHalf());
-      c.fillStyle = `rgba(0,0,0,${0.5 * a})`; c.fillRect(0, cy - 34, view.w, 56);
-      c.textAlign = 'center';
-      fitFont(c, this.winTitle, view.w - 30, 30, FONT_SERIF, '', 5);
-      c.fillStyle = `rgba(245,214,120,${a})`; c.fillText(this.winTitle, view.w / 2, cy);
-      spaced(c, 0);
-      c.font = font(11, FONT_SERIF, 'italic'); c.fillStyle = `rgba(230,220,200,${a})`;
-      c.fillText(this.winSub, view.w / 2, cy + 18);
+      const t = this.winT - 0.8;
+      drawWinBand(c, this.winTitle, this.winSub, clamp(Math.min(t / 0.6, (5.2 - t) / 0.8), 0, 1), 30, 5);
     }
   }
 }

@@ -434,6 +434,8 @@ function savjet(key) {
   Save.write();
   Toast.push(CONFIG.savjeti[key], '#bfe9ff', 4);
 }
+// obavijesti počinju na safeTop + 80, najviše 3 po 26 px: veliki natpisi idu ispod ovoga
+const TOASTS_END = 150;
 const Toast = {
   list: [],
   push(text, color = '#fff', dur = 2.2) { this.list.push({ text, color, t: 0, dur }); if (this.list.length > 3) this.list.shift(); },
@@ -2480,7 +2482,7 @@ function drawDeathOverlay(c, t) {
   c.fillStyle = `rgba(0,0,0,${0.65 * a})`; c.fillRect(0, 0, view.w, view.h);
   const cy = (view.h - controlsInset()) * 0.45;
   c.fillStyle = `rgba(0,0,0,${0.6 * a})`; c.fillRect(0, cy - 48, view.w, 76);
-  c.save(); c.translate(view.w / 2, cy); const sc = 1 + Math.min(t, 6) * 0.015; c.scale(sc, sc);
+  c.save(); c.translate(view.w / 2 + 2, cy); const sc = 1 + Math.min(t, 6) * 0.015; c.scale(sc, sc);
   c.textAlign = 'center';
   const size = fitFont(c, CONFIG.tekstSmrti, (view.w - 24) / 1.1, Math.min(52, view.w * 0.12), FONT_SERIF, '', 4);
   c.fillStyle = `rgba(165,22,22,${a})`; c.fillText(CONFIG.tekstSmrti, 0, size * 0.35);
@@ -2501,13 +2503,28 @@ function drawFloats(c, floats) {
   }
 }
 // naslov faze bossa, traje 3.2 s
+// Natpis pobjede: tamna traka ispod obavijesti, naslov i podnaslov okomito centrirani u njoj.
+// Canvas dodaje razmak slova i iza zadnjeg slova, pa se naslov pomiče za pola razmaka udesno.
+function drawWinBand(c, title, sub, a, maxSize, spacing, scale = 1, glow = false) {
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const size = fitFont(c, title, (view.w - 24) / scale, Math.min(maxSize, view.h * 0.1), FONT_SERIF, '', spacing);
+  const top = view.safeTop + TOASTS_END, titleY = top + 12 + size * 0.55, subY = titleY + size * 0.55 + 12;
+  c.fillStyle = `rgba(0,0,0,${0.55 * a})`; c.fillRect(0, top, view.w, subY + 14 - top);
+  c.save(); c.translate(view.w / 2 + spacing / 2, titleY); c.scale(scale, scale);
+  if (glow) { c.shadowColor = 'rgba(245,197,66,0.8)'; c.shadowBlur = 18; }
+  c.fillStyle = `rgba(245,214,120,${a})`; c.fillText(title, 0, 0);
+  c.restore(); spaced(c, 0);
+  fitFont(c, sub, view.w - 24, 13, FONT_SERIF, 'italic');
+  c.fillStyle = `rgba(230,220,200,${a})`; c.fillText(sub, view.w / 2, subY);
+  c.textBaseline = 'alphabetic';
+}
 function drawBanner(c, banner) {
   const t = banner.t, a = Math.min(1, t * 2, (3.2 - t) * 2);
   c.globalAlpha = clamp(a, 0, 1);
   c.textAlign = 'center';
   fitFont(c, banner.title, view.w - 24, 22, FONT_SERIF, '', 3);
   c.fillStyle = '#efe6d2';
-  c.fillText(banner.title, view.w / 2, view.h * 0.24);
+  c.fillText(banner.title, view.w / 2 + 1.5, view.h * 0.24);
   fitFont(c, banner.sub, view.w - 24, 12, FONT_SERIF, 'italic'); spaced(c, 0);
   c.fillStyle = '#c9b89a';
   c.fillText(banner.sub, view.w / 2, view.h * 0.24 + 22);
@@ -3121,18 +3138,8 @@ class FreudLevel {
     if (this.state === 'dead') drawDeathOverlay(c, this.deadT);
     // pobjeda
     if (this.victory && this.victory.t > 1.0) {
-      const t = this.victory.t - 1.0, a = clamp(t / 0.8, 0, 1);
-      // iznad sredine ekrana, da se ispod vidi kako Klara dotrči
-      const cy = view.safeTop + Math.max(118, (view.h - controlsInset()) * 0.28);
-      c.fillStyle = `rgba(0,0,0,${0.55 * a})`; c.fillRect(0, cy - 50, view.w, 84);
-      c.save(); c.translate(view.w / 2, cy); const sc = 1 + Math.min(t, 6) * 0.012; c.scale(sc, sc);
-      c.textAlign = 'center';
-      const size = fitFont(c, 'VICTORY', (view.w - 24) / 1.08, Math.min(50, view.w * 0.12), FONT_SERIF, '', 6);
-      c.shadowColor = 'rgba(245,197,66,0.8)'; c.shadowBlur = 18;
-      c.fillStyle = `rgba(245,214,120,${a})`; c.fillText('VICTORY', 0, size * 0.35);
-      c.shadowBlur = 0; spaced(c, 0); c.restore();
-      c.textAlign = 'center'; c.font = font(12, FONT_SERIF, 'italic'); c.fillStyle = `rgba(230,220,200,${a})`;
-      c.fillText(`Ispit položen. ${CONFIG.imeDjevojke} je slobodna!`, view.w / 2, cy + 26);
+      const t = this.victory.t - 1.0;
+      drawWinBand(c, 'VICTORY', `Ispit položen. ${CONFIG.imeDjevojke} je slobodna!`, clamp(t / 0.8, 0, 1), Math.min(50, view.w * 0.12), 6, 1 + Math.min(t, 6) * 0.012, true);
     }
   }
 }
