@@ -32,6 +32,9 @@ zaslonu i bez interneta nakon prvog pokretanja.
 3. **Laboratorij:** psi koji se pritaje pa skoče, a na kraju Pavlov sa zvoncem. U prvoj fazi zvonce uvijek najavljuje napad i psi na njega sjednu i sline; u drugoj (gašenje) zvonce više ništa ne znači.
 4. **Dvorana za ispit:** Freud u tri faze (Id, Ego, Superego).
 
+Bossovi ponekad zadrže zamah (crvena zona se puni tek kad udarac stvarno krene), napadaju u nizovima, a žuta traka
+ravnoteže ispod njihova zdravlja obori ih na koljena kad se napuni: tada je sljedeći udarac kritičan.
+
 Neprijatelji i bossevi daju novčiće koji se kod aparata za kavu troše na HP, staminu, snagu i jača oružja.
 Nakon pobjede postoji New Game+.
 

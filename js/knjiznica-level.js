@@ -266,7 +266,7 @@ class LibraryLevel extends CombatLevel {
     Sound.play('hit');
     this.parts.burst(s.x, s.y - 8, behind ? 14 : 8, `rgb(${SKINNER_PHASE[s.phase].color})`, 140, 0.35, 3);
     this.shake = Math.max(this.shake, behind ? 4 : 2.5);
-    this.hitStop = behind ? 0.08 : 0.05;
+    this.hitStop = Math.max(this.hitStop, behind ? 0.08 : 0.05);
     if (s.hp <= 0) { s.hp = 0; this.killSkinner(); }
     else if (s.phase === 1 && s.hp <= s.maxHp / 2) this.startPunishment();
     else if (crit) { s.state = 'recover'; s.t = 0; s.recoverT = 0.5; }

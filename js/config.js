@@ -61,6 +61,8 @@ const CONFIG = {
       tekst: 'Sve što srušiš ispusti novčiće. Trošiš ih kod aparata za kavu na ulazu: više HP-a, stamine, snage i jače oružje. Aparat ti je i checkpoint. Ako padneš, novčići ostaju gdje si pao (u borbi s bossom ispred magle), pa se vrati po njih prije nego opet padneš. Kad knjižničarka kaže "pssst", par sekundi ne možeš udarati. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
     { kada: 'skinner', ime: 'Marko',
       tekst: 'Skinner! Vidiš onu polugu? Povuci je tipkom KAVA (E): ispadne kuglica hrane, pokupi je i dobiješ heal. Ali svaki put kad je povučeš, on postaje brži. Operantno uvjetovanje, samo što si ovaj put ti štakor.' },
+    { kada: 'skinner', ime: 'Robert',
+      tekst: 'I pazi: bossovi ponekad zadrže zamah. Ne rollaj odmah, čekaj da se crveno počne puniti. Udariš li ga dok drži, odmah ga pusti. Žuta traka ispod njegova zdravlja je ravnoteža: kad se napuni, padne na koljena i tvoj sljedeći udarac je kritičan.' },
     { kada: 'laboratorij', ime: 'Robert',
       tekst: 'Laboratorij profesora Pavlova, zadnja prepreka prije dvorane. Psi su brzi: kad spuste glavu i podignu rep, sad će skočiti, pa rollaj u stranu. I čuvaj se zvonca. Ovdje je svatko uvjetovan, možda i ti.' },
     { kada: 'pavlov', ime: 'Marko',

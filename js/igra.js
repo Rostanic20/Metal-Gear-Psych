@@ -2325,8 +2325,14 @@ const BOSS_ATTACKS = {
   nesvjesno: {
     start(L, b, A) {
       A.w = bossWind(1.9);
-      const a = Math.atan2(L.player.y, L.player.x) + Math.PI + rand(-0.8, 0.8), r = L.R * 0.6;
-      L.addHazard({ shape: 'nova', r: L.R + 20, sx: Math.cos(a) * r, sy: Math.sin(a) * r, sr: 30, warn: A.w, life: 0.3, dmg: bossDmg(48), x: 0, y: 0, track: null });
+      // krug mora biti dostižan hodom (92 px/s) uz reakciju, unutar dvorane i dalje od Freuda
+      const p = L.player;
+      let safe = { x: p.x * 0.5, y: p.y * 0.5 };
+      for (let i = 0; i < 20; i++) {
+        const a = rand(0, TAU), d = rand(80, 120), x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+        if (Math.hypot(x, y) < L.R * 0.8 && Math.hypot(x - b.x, y - b.y) > 80) { safe = { x, y }; break; }
+      }
+      L.addHazard({ shape: 'nova', r: L.R + 20, sx: safe.x, sy: safe.y, sr: 30, warn: A.w, life: 0.3, dmg: bossDmg(48), x: 0, y: 0, track: null });
       L.slowT = 0.5; L.shake = 10;
       L.banner = { title: 'KOLEKTIVNO NESVJESNO', sub: '„Svi vaši strahovi, odjednom.“', t: 0 };
       Sound.play('phase'); Sound.play('roar');
@@ -2661,7 +2667,7 @@ class FreudLevel {
     Sound.play('hit');
     this.parts.burst(b.x, b.y, behind ? 14 : 8, `rgb(${PHASE[b.phase].color})`, 140, 0.35, 3);
     this.shake = Math.max(this.shake, behind ? 4 : 2.5);
-    this.hitStop = behind ? 0.08 : 0.05;
+    this.hitStop = Math.max(this.hitStop, behind ? 0.08 : 0.05);
     if (b.phase === 3) {
       b.greed.push(this.time); b.greed = b.greed.filter(t => t > this.time - 1.8);
       if (b.greed.length >= 3) { b.greedFlag = true; b.greed = []; }

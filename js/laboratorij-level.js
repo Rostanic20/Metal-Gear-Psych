@@ -133,11 +133,11 @@ class LabLevel extends CombatLevel {
       e.face = toP;
       if (d < 82 && e.cd <= 0) {
         e.state = 'crouch'; e.t = 0;
-        this.hazards.push({ shape: 'rect', x: e.x, y: e.y, ang: toP, len: 92, w: 14, warn: 0.45, life: 0, dmg: 0, t: 0, owner: e });
+        this.hazards.push({ shape: 'rect', x: e.x, y: e.y, ang: toP, len: 92, w: 14, warn: 0.5, life: 0, dmg: 0, t: 0, owner: e });
         Sound.play('bark');
       }
     } else if (e.state === 'crouch') {
-      if (e.t >= 0.45) { e.state = 'lunge'; e.t = 0; e.hit = false; Sound.play('dash'); }
+      if (e.t >= 0.5) { e.state = 'lunge'; e.t = 0; e.hit = false; Sound.play('dash'); }
     } else if (e.state === 'lunge') {
       const x0 = e.x, y0 = e.y;
       e.x += Math.cos(e.face) * 270 * dt; e.y += Math.sin(e.face) * 270 * dt;
@@ -175,7 +175,7 @@ class LabLevel extends CombatLevel {
     Sound.play('hit');
     this.parts.burst(s.x, s.y - 8, behind ? 14 : 8, `rgb(${PAVLOV_PHASE[s.phase].color})`, 140, 0.35, 3);
     this.shake = Math.max(this.shake, behind ? 4 : 2.5);
-    this.hitStop = behind ? 0.08 : 0.05;
+    this.hitStop = Math.max(this.hitStop, behind ? 0.08 : 0.05);
     if (s.hp <= 0) { s.hp = 0; this.killPavlov(); }
     else if (s.phase === 1 && s.hp <= s.maxHp / 2) this.startExtinction();
     else if (crit) { s.state = 'recover'; s.t = 0; s.recoverT = 0.5; }

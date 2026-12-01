@@ -63,7 +63,11 @@ function measureAttack(boss, name, phase) {
   const hits = [];
   L.hurtPlayer = dmg => { hits.push(Math.round(dmg)); p.invuln = 0; return true; };
   let warn = null, t = 0, inAttack = 0, recover = 0;
+  // osnovna najava, bez nasumične zadrške zamaha, da su brojke iste pri svakom pokretanju
+  const hold = TUNING.zadrska;
+  TUNING.zadrska = { 1: [0], 2: [0], 3: [0] };
   if (boss === 'freud') L.startAttack(name); else if (boss === 'pavlov') L.pavlovAttack(name); else L.skinnerAttack(name);
+  TUNING.zadrska = hold;
   for (let i = 0; i < 12 * 120; i++) {
     for (const h of L.hazards) if (h.dmg > 0 || h.shape === 'rect') warn = warn == null ? h.warn : Math.min(warn, h.warn);
     if (b.state === 'attack') inAttack += STEP;
