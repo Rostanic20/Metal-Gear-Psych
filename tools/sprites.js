@@ -4,10 +4,10 @@ const SCALE = 4, GAP = 10, LABEL_W = 170, MAX_W = 1500, BG = '#1b1d24';
 
 frame.addEventListener('load', () => {
   const s = frame.contentDocument.createElement('script');
-  s.textContent = `buildSprites(); buildLibSprites(); if (typeof buildLabSprites === 'function') buildLabSprites();
-    window.__sheets = { SPR, LIB_SPR, LAB_SPR: typeof LAB_SPR === 'undefined' ? null : LAB_SPR };`;
+  s.textContent = `buildSprites(); buildLibSprites(); buildLabSprites(); buildStenSprites();
+    window.__sheets = { SPR, LIB_SPR, LAB_SPR, STEN_SPR };`;
   frame.contentDocument.body.appendChild(s);
-  const { SPR, LIB_SPR, LAB_SPR } = frame.contentWindow.__sheets;
+  const { SPR, LIB_SPR, LAB_SPR, STEN_SPR } = frame.contentWindow.__sheets;
   const sheets = [
     ['likovi', 'Likovi', { marin: SPR.marin, marinNapad: SPR.marinAttack, roll: SPR.roll, klara: SPR.klara, asistenti: SPR.prof }],
     ['faks', 'Faks', SPR.fac],
@@ -17,7 +17,8 @@ frame.addEventListener('load', () => {
     ['oruzja', 'Oružja', SPR.weapons],
     ['portreti', 'Radio portreti', SPR.portraits],
   ];
-  if (LAB_SPR) sheets.splice(3, 0, ['laboratorij', 'Laboratorij i Pavlov', LAB_SPR]);
+  sheets.splice(2, 0, ['stenara', 'Štenara i Alfa čuko', STEN_SPR]);
+  sheets.splice(4, 0, ['laboratorij', 'Laboratorij i Pavlov', LAB_SPR]);
   for (const [file, title, root] of sheets) drawSheet(file, title, root);
   status.textContent = 'gotovo';
 });

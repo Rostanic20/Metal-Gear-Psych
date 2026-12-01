@@ -169,7 +169,7 @@ class LibraryLevel extends CombatLevel {
     }
   }
   leave() {
-    Save.data.level = 3; delete Save.data.lib; Save.write();
+    Save.data.level = 4; delete Save.data.lib; Save.write();
     Fade.start(() => setScene(labCard()), 1.2);
   }
 

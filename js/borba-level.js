@@ -362,7 +362,7 @@ class CombatLevel {
       if (d < 62 && e.cd <= 0) {
         e.state = 'shush'; e.t = 0;
         this.hazards.push({ shape: 'circle', x: e.x, y: e.y, r: D.radius || 56, warn: 0.8, life: 0.15, dmg: bossDmg(D.dmg), silence: 2.5, silenceText: D.silenceText, t: 0, owner: e, track: e });
-        Sound.play('shush');
+        Sound.play(D.sound || 'shush');
       }
     } else if (e.state === 'shush') {
       if (e.t >= 1.1) { e.state = 'recover'; e.t = 0; }

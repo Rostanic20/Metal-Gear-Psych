@@ -33,7 +33,7 @@ const CONFIG = {
   ],
 
   // Radio pozivi. "kada" određuje trenutak:
-  // start | skripta1..skripta6 | uhvacen (prvi put kad te uhvate) | knjiznica (ulazak u knjižnicu)
+  // start | skripta1..skripta6 | uhvacen (prvi put kad te uhvate) | stenara (ulazak) | alfa (početak borbe) | knjiznica (ulazak u knjižnicu)
   // skinner (početak borbe sa Skinnerom) | laboratorij (ulazak) | pavlov (početak borbe) | boss (ulazak kod Freuda)
   // dugaKosa: true crta portret s dugom kosom, kosa: '#rrggbb' zadaje boju kose (inače ovisi o imenu)
   radioPozivi: [
@@ -50,13 +50,17 @@ const CONFIG = {
     { kada: 'skripta5', ime: 'Marko',
       tekst: 'Peta! Znaš da studentska služba radi od deset do jedanaest, a pauza im je od deset do jedanaest? Još jedna i gotov si.' },
     { kada: 'skripta6', ime: 'Marko',
-      tekst: 'Imaš svih šest! Vrata u predvorju su otvorena, put do dvorane vodi kroz knjižnicu i laboratorij. Kažu da danas ispituje osobno... ne smijem reći tko. Ponesi kavu. Puno kave.' },
+      tekst: 'Imaš svih šest! Prije ispita ti treba kava, a najbliža je u Štenari. Odande kroz knjižnicu i laboratorij do dvorane. Kažu da danas ispituje osobno... ne smijem reći tko.' },
     { kada: 'skripta6', ime: 'Klara', dugaKosa: true, kosa: '#5e3b22',
       tekst: 'Marine?! Konačno! Freud me zaključao u dvoranu za ispit i posjeo na svoj kauč. Kaže da je moja analiza tek počela i da traje sedam godina. Dođi po mene, molim te!' },
     { kada: 'uhvacen', ime: 'Robert',
       tekst: 'Uhvatili su te? Sreća da su te samo upisali na popis prisutnih. Vraćaš se na zadnji checkpoint. Ovaj put manje samopouzdanja, više kartona.' },
+    { kada: 'stenara', ime: 'Robert',
+      tekst: 'Štenara. Čukovi ne vole nove face, pa se ovdje više ne skrivaš, ovdje se tučeš. Crveno na podu znači da nešto upravo udara: rollaj kroz to. Isprobaj na lutki kraj aparata.' },
+    { kada: 'alfa', ime: 'Marko',
+      tekst: 'Alfa čuko! Stalni gost od otvaranja i vođa čopora. Kad zavija, dozove ekipu, a u drugoj fazi kreće pogo.' },
     { kada: 'knjiznica', ime: 'Robert',
-      tekst: 'Ovdje se više ne skrivaš, ovdje se tučeš. Crveno na podu znači da nešto upravo udara: rollaj kroz to. Isprobaj na lutki kraj aparata. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
+      tekst: 'Knjižnica. Tišina, molim. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
     { kada: 'skinner', ime: 'Marko',
       tekst: 'Skinner! Povuci polugu: ispadne hrana koja liječi, ali on svaki put postane brži. Operantno uvjetovanje, a ti si štakor.' },
     { kada: 'laboratorij', ime: 'Robert',
@@ -108,7 +112,7 @@ const CONFIG = {
 
   tekstSmrti: 'PAO SI ROK',
 
-  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), u knjižnici nadmudrio Skinnera, u laboratoriju ugasio Pavlovljevo zvonce, na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
+  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), u Štenari preživio Alfa čuka, u knjižnici nadmudrio Skinnera, u laboratoriju ugasio Pavlovljevo zvonce, na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
 };
 
 /* =====================================================================
@@ -125,6 +129,11 @@ const TUNING = {
   vrijemeUocavanja: 0.5,    // s; manje = stražari brže primijete
   odustajanje: 3.0,         // s bez kontakta prije nego jurnjava prestane
   dometKucanja: 140,        // koliko daleko se čuje kucanje (J)
+
+  // --- Štenara: prvi boss Alfa čuko (čukovi su u js/stenara-level.js, STEN_ENEMY) ---
+  alfaHP: 340,
+  alfaOkretanje: 1.8,
+  alfaPauza: [0.6, 1.1],
 
   // --- Knjižnica: mini-boss Skinner (neprijatelji su u js/knjiznica-level.js, LIB_ENEMY) ---
   skinnerHP: 500,
@@ -192,10 +201,12 @@ const TUNING = {
   staminaPoRazini: 10,
   snagaPoRazini: 0.07,          // +7 % štete po razini snage
   oruzjePoRazini: 0.15,         // +15 % štete po nadogradnji oružja
+  novciciAlfa: 30,
   novciciSkinner: 80,           // nagrada za pobjedu nad Skinnerom
   novciciPavlov: 80,
   novciciFreud: 300,            // nagrada za pobjedu nad Freudom
   // za svaku fazu bossa koju srušiš: i neuspjeli pokušaj ostavi nešto za nadogradnju kod aparata
+  novciciFazaAlfa: 10,
   novciciFazaSkinner: 20,
   novciciFazaPavlov: 20,
   novciciFazaFreud: 40,

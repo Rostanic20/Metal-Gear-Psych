@@ -163,6 +163,7 @@ const Sound = {
       case 'roar': this.tone(90, 1.1, { type: 'sawtooth', vol: 0.18, slide: -40 }); this.tone(134, 0.9, { type: 'sawtooth', vol: 0.1, slide: -60 }); this.noise(1.0, { vol: 0.3, freq: 300, sweep: -200 }); break;
       case 'bell': for (const d of [0, 0.17, 0.34]) { this.tone(1320, 0.5, { type: 'sine', vol: 0.16, delay: d }); this.tone(3170, 0.25, { type: 'sine', vol: 0.05, delay: d }); } break;
       case 'bark': this.noise(0.09, { vol: 0.35, freq: 700, type: 'bandpass', q: 2 }); this.tone(330, 0.09, { type: 'sawtooth', vol: 0.06, slide: -120 }); break;
+      case 'howl': this.tone(420, 0.9, { type: 'triangle', vol: 0.12, slide: 260 }); this.tone(630, 0.7, { type: 'sine', vol: 0.05, slide: 300, delay: 0.1 }); break;
       case 'death': this.tone(98, 1.8, { type: 'sawtooth', vol: 0.12, slide: -40 }); this.tone(147, 1.8, { type: 'sawtooth', vol: 0.08, slide: -60 }); break;
       case 'bossdie': this.noise(1.5, { vol: 0.35, freq: 480, sweep: -300 }); this.tone(80, 1.5, { type: 'sine', vol: 0.3, slide: -40 }); break;
       case 'victory': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.6, { type: 'triangle', vol: 0.18, delay: i * 0.12 })); break;
@@ -181,16 +182,17 @@ const Sound = {
    ===================================================================== */
 const SAVE_KEY = 'mgpsych_v1';
 const Save = {
-  data: { v: 2, level: 1, caught: 0, deaths: 0, time: 0, muted: false },
+  data: { v: 3, level: 1, caught: 0, deaths: 0, time: 0, muted: false },
   load() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
         const d = JSON.parse(raw);
         if (d && typeof d === 'object') {
-          // v1 nije imao laboratorij: Freud je bio 3, čestitka 4
+          // v1 nije imao laboratorij (Freud 3, čestitka 4), v2 nije imao Štenaru (knjižnica 2 i dalje)
           if (!d.v && d.level >= 3) d.level++;
-          Object.assign(this.data, d, { v: 2 });
+          if ((d.v || 1) < 3 && d.level >= 2) d.level++;
+          Object.assign(this.data, d, { v: 3 });
         }
       }
     } catch (e) { /* privatni način rada ili blokiran storage: igra radi i bez toga */ }
@@ -199,7 +201,7 @@ const Save = {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch (e) { /* ignoriraj */ }
   },
   reset() {
-    this.data = { v: 2, level: 1, caught: 0, deaths: 0, time: 0, muted: this.data.muted };
+    this.data = { v: 3, level: 1, caught: 0, deaths: 0, time: 0, muted: this.data.muted };
     this.write();
   },
 };
@@ -803,7 +805,7 @@ function drawBox(c, x, y, walkT = 0, moving = false) {
    10) SCENE: naslov, međuekrani, završetak
    ===================================================================== */
 let scene = null;
-// Save.data.level: 1 faks, 2 knjižnica, 3 laboratorij, 4 Freud, 5 čestitka
+// Save.data.level: 1 faks, 2 Štenara, 3 knjižnica, 4 laboratorij, 5 Freud, 6 čestitka
 const isLevel = s => s instanceof Level1 || s instanceof CombatLevel || s instanceof FreudLevel;
 function setScene(s) {
   scene = s;
@@ -818,9 +820,10 @@ function setScene(s) {
   resetStick();
 }
 const level1Card = resume => new CardScene(Progress.d.ng ? `MISIJA 1 · NG+${Progress.d.ng}` : 'MISIJA 1', 'FAKULTET, 7:50', 'Pronađi 6 izgubljenih skripti prije ispita. Ne daj se uočiti.', () => setScene(new Level1(resume)));
-const libraryCard = () => new CardScene('MISIJA 2', 'KNJIŽNICA', 'Tišina, molim. Iza polica čeka Skinner sa svojom kutijom.', () => setScene(new LibraryLevel()));
-const labCard = () => new CardScene('MISIJA 3', 'LABORATORIJ', 'Negdje iza kaveza zvoni zvonce. Psi već znaju što to znači.', () => setScene(new LabLevel()));
-const freudCard = () => new CardScene('MISIJA 4', 'DVORANA ZA ISPIT', 'Usmeni iz psihoanalize. Ispituje: Freud osobno.', () => setScene(new FreudLevel()));
+const stenaraCard = () => new CardScene('MISIJA 2', 'ŠTENARA', 'Najbliža kava do knjižnice. Čukovi su već za svojim stolom.', () => setScene(new StenaraLevel()));
+const libraryCard = () => new CardScene('MISIJA 3', 'KNJIŽNICA', 'Tišina, molim. Iza polica čeka Skinner sa svojom kutijom.', () => setScene(new LibraryLevel()));
+const labCard = () => new CardScene('MISIJA 4', 'LABORATORIJ', 'Negdje iza kaveza zvoni zvonce. Psi već znaju što to znači.', () => setScene(new LabLevel()));
+const freudCard = () => new CardScene('MISIJA 5', 'DVORANA ZA ISPIT', 'Usmeni iz psihoanalize. Ispituje: Freud osobno.', () => setScene(new FreudLevel()));
 
 function drawMenuButton(c, b, selected) {
   const accent = b.danger ? '255,90,80' : '61,220,132';
@@ -849,10 +852,11 @@ class TitleScene {
     const bw = Math.min(250, view.w - 60), bh = 42, gap = 12;
     const list = [];
     if (hasLevel1Progress()) list.push({ label: 'NASTAVI: FAKS', act: 'continue1' });
-    if (Save.data.level === 2) list.push({ label: 'NASTAVI: KNJIŽNICA', act: 'continueLib' });
-    if (Save.data.level === 3) list.push({ label: 'NASTAVI: LABORATORIJ', act: 'continueLab' });
-    if (Save.data.level === 4) list.push({ label: 'NASTAVI: ISPIT', act: 'continueFreud' });
-    if (Save.data.level >= 5) list.push({ label: 'ČESTITKA', act: 'ending' });
+    if (Save.data.level === 2) list.push({ label: 'NASTAVI: ŠTENARA', act: 'continueSten' });
+    if (Save.data.level === 3) list.push({ label: 'NASTAVI: KNJIŽNICA', act: 'continueLib' });
+    if (Save.data.level === 4) list.push({ label: 'NASTAVI: LABORATORIJ', act: 'continueLab' });
+    if (Save.data.level === 5) list.push({ label: 'NASTAVI: ISPIT', act: 'continueFreud' });
+    if (Save.data.level >= 6) list.push({ label: 'ČESTITKA', act: 'ending' });
     const label = !this.hasProgress() ? 'START' : this.confirmNew ? 'SIGURNO? BRIŠE NAPREDAK' : 'NOVA IGRA';
     list.push({ label, act: 'new', danger: this.confirmNew });
     // slaže se odozdo prema gore: podnožje, uputa, gumbi
@@ -893,6 +897,8 @@ class TitleScene {
       Fade.start(() => setScene(level1Card(false)));
     } else if (act === 'continue1') {
       Fade.start(() => setScene(level1Card(true)));
+    } else if (act === 'continueSten') {
+      Fade.start(() => setScene(stenaraCard()));
     } else if (act === 'continueLib') {
       Fade.start(() => setScene(libraryCard()));
     } else if (act === 'continueLab') {
@@ -1037,7 +1043,7 @@ class EndingScene {
     if (act === 'ng') {
       const prog = Progress.d;
       prog.ng += 1; prog.drop = null;
-      Save.data = { v: 2, level: 1, caught: 0, deaths: 0, time: 0, muted: Save.data.muted, prog, savjeti: Save.data.savjeti };
+      Save.data = { v: 3, level: 1, caught: 0, deaths: 0, time: 0, muted: Save.data.muted, prog, savjeti: Save.data.savjeti };
       Save.write();
       Fade.start(() => setScene(level1Card(false)));
     } else {
@@ -1566,7 +1572,7 @@ class Level1 {
     if (this.allScripts && this.tile(Math.floor(p.x / T), Math.floor(p.y / T)) === 'X') {
       this.exiting = true;
       Save.data.level = 2; delete Save.data.l1; Save.write();
-      Fade.start(() => setScene(libraryCard()), 1.5);
+      Fade.start(() => setScene(stenaraCard()), 1.5);
       return;
     }
 
@@ -2796,7 +2802,7 @@ class FreudLevel {
     this.hazards = []; this.projs = [];
     this.slowT = 1.4; this.shake = 14;
     this.victory = { t: 0, played: false };
-    Save.data.level = 5;
+    Save.data.level = 6;
     Progress.add(TUNING.novciciFreud);
     Toast.push(`+${novcici(TUNING.novciciFreud)}`, COIN_COLOR, 3);
     Sound.play('bossdie');

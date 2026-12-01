@@ -119,7 +119,7 @@ class LabLevel extends CombatLevel {
     }
   }
   leave() {
-    Save.data.level = 4; delete Save.data.lab; Save.write();
+    Save.data.level = 5; delete Save.data.lab; Save.write();
     Fade.start(() => setScene(freudCard()), 1.2);
   }
 

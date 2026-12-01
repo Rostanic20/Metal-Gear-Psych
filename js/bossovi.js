@@ -6,7 +6,7 @@
    ===================================================================== */
 // bossov grid s dodanom pozom na koljenima (js/art/koljena.js)
 const withKneel = (grid, kneel) => Object.fromEntries(['down', 'up', 'left'].map(d => [d, { ...grid[d], kneel: kneel[d] }]));
-const HOLDABLE = new Set(['swipe', 'dash', 'cane', 'lunge', 'jabs', 'sweep', 'tantrum', 'slam']);
+const HOLDABLE = new Set(['swipe', 'dash', 'cane', 'lunge', 'jabs', 'sweep', 'tantrum', 'slam', 'bite']);
 
 // Pozvati nakon što napad postavi A.w i svoje opasnosti (from = broj opasnosti prije toga).
 // Zadržani zamah: crvena zona pokazuje gdje, a punjenje koje otkriva kad krene tek kad zadrška istekne.

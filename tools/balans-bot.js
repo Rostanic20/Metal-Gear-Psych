@@ -19,14 +19,12 @@ function setBuild(b) {
 }
 function enterFight(boss) {
   if (boss === 'freud') {
-    Save.data.level = 4; setScene(new FreudLevel()); scene.radioPending = false; quiet();
+    Save.data.level = 5; setScene(new FreudLevel()); scene.radioPending = false; quiet();
     scene.player.x = 0; scene.player.y = 175; step(2);
-  } else if (boss === 'pavlov') {
-    Save.data.level = 3; setScene(new LabLevel()); scene.radioPending = null; quiet();
-    for (const e of scene.enemies) e.dead = true;
-    scene.player.x = 260; scene.player.y = 236; step(2);
   } else {
-    Save.data.level = 2; setScene(new LibraryLevel()); scene.radioPending = null; quiet();
+    // borbeni leveli: boss je u gornjoj sobi, ulazi se kroz maglu
+    const [level, Cls] = { alfa: [2, StenaraLevel], skinner: [3, LibraryLevel], pavlov: [4, LabLevel] }[boss];
+    Save.data.level = level; setScene(new Cls()); scene.radioPending = null; quiet();
     for (const e of scene.enemies) e.dead = true;
     scene.player.x = 260; scene.player.y = 236; step(2);
   }
@@ -67,7 +65,7 @@ function measureAttack(boss, name, phase) {
   // osnovna najava, bez nasumične zadrške zamaha, da su brojke iste pri svakom pokretanju
   const hold = TUNING.zadrska;
   TUNING.zadrska = { 1: [0], 2: [0], 3: [0] };
-  if (boss === 'freud') L.startAttack(name); else if (boss === 'pavlov') L.pavlovAttack(name); else L.skinnerAttack(name);
+  if (boss === 'freud') L.startAttack(name); else if (boss === 'pavlov') L.pavlovAttack(name); else if (boss === 'alfa') L.alfaAttack(name); else L.skinnerAttack(name);
   TUNING.zadrska = hold;
   for (let i = 0; i < 12 * 120; i++) {
     for (const h of L.hazards) if (h.dmg > 0 || h.shape === 'rect') warn = warn == null ? h.warn : Math.min(warn, h.warn);
@@ -95,6 +93,10 @@ function bossAttackRows() {
     const m = measureAttack('skinner', n, +ph);
     rows.push([`Skinner ${SKINNER_PHASE[ph].name}: ${n}`, m.warn, m.dur, m.hits.length ? m.hits.join('+') : '0', m.recover, ...fits(m.recover)]);
   }
+  for (const [ph, names] of Object.entries({ 1: ['bite', 'dash', 'howl'], 2: ['bite', 'pogo'] })) for (const n of names) {
+    const m = measureAttack('alfa', n, +ph);
+    rows.push([`Alfa ${ALFA_PHASE[ph].name}: ${n}`, m.warn, m.dur, m.hits.length ? m.hits.join('+') : '0', m.recover, ...fits(m.recover)]);
+  }
   for (const [ph, names] of Object.entries({ 1: ['cane', 'lunge', 'drool'], 2: ['cane', 'drool'] })) for (const n of names) {
     const m = measureAttack('pavlov', n, +ph);
     rows.push([`Pavlov ${PAVLOV_PHASE[ph].name}: ${n}`, m.warn, m.dur, m.hits.length ? m.hits.join('+') : '0', m.recover, ...fits(m.recover)]);
@@ -119,10 +121,13 @@ function economyRows() {
   setBuild({});
   const coinsOf = L => L.enemyDefs.reduce((s, d) => s + L.enemyTypes[d.type].coins, 0);
   Save.data.level = 1; const scripts = new Level1(false).scripts.length;
-  Save.data.level = 2; const libCoins = coinsOf(new LibraryLevel());
-  Save.data.level = 3; const labCoins = coinsOf(new LabLevel());
+  Save.data.level = 2; const stenCoins = coinsOf(new StenaraLevel());
+  Save.data.level = 3; const libCoins = coinsOf(new LibraryLevel());
+  Save.data.level = 4; const labCoins = coinsOf(new LabLevel());
   const faks = scripts * TUNING.novciciPoSkripti;
-  const beforeSkinner = faks + libCoins, beforePavlov = beforeSkinner + TUNING.novciciFazaSkinner + TUNING.novciciSkinner + labCoins;
+  const beforeAlfa = faks + stenCoins;
+  const beforeSkinner = beforeAlfa + TUNING.novciciFazaAlfa + TUNING.novciciAlfa + libCoins;
+  const beforePavlov = beforeSkinner + TUNING.novciciFazaSkinner + TUNING.novciciSkinner + labCoins;
   const beforeFreud = beforePavlov + TUNING.novciciFazaPavlov + TUNING.novciciPavlov;
   const levelCost = n => { let c = 0; for (let i = 0; i < n; i++) c += TUNING.razinaCijena[0] + TUNING.razinaCijena[1] * i; return c; };
   const enough = c => {
@@ -132,10 +137,11 @@ function economyRows() {
   };
   table('Novčići (bez farmanja)', ['trenutak', 'novčića ukupno', 'dovoljno za'], [
     ['nakon faksa', faks, enough(faks)],
+    ['prije Alfa čuka (sve srušeno)', beforeAlfa, enough(beforeAlfa)],
     ['prije Skinnera (sve srušeno)', beforeSkinner, enough(beforeSkinner)],
     ['prije Pavlova (sve srušeno)', beforePavlov, enough(beforePavlov)],
     ['prije Freuda', beforeFreud, enough(beforeFreud)],
-  ], `Razine koštaju ${TUNING.razinaCijena[0]}, +${TUNING.razinaCijena[1]} svaka iduća (ukupno 1: ${levelCost(1)}, 2: ${levelCost(2)}, 3: ${levelCost(3)}, 4: ${levelCost(4)}). Neprijatelji oživljavaju kod aparata, pa se može farmati (knjižnica oko ${libCoins}, laboratorij oko ${labCoins} po krugu).`);
+  ], `Razine koštaju ${TUNING.razinaCijena[0]}, +${TUNING.razinaCijena[1]} svaka iduća (ukupno 1: ${levelCost(1)}, 2: ${levelCost(2)}, 3: ${levelCost(3)}, 4: ${levelCost(4)}). Neprijatelji oživljavaju kod aparata, pa se može farmati (Štenara oko ${stenCoins}, knjižnica oko ${libCoins}, laboratorij oko ${labCoins} po krugu).`);
 }
 
 // --- 5) bot ---
@@ -248,6 +254,11 @@ const BUILDS_SKINNER = [
   ['DSM-5, ništa', { weapon: 'dsm5' }],
   ['DSM-5, snaga 2', { weapon: 'dsm5', str: 2 }],
 ];
+const BUILDS_ALFA = [
+  ['skripta, ništa', { weapon: 'skripta' }],
+  ['skripta, snaga 1', { weapon: 'skripta', str: 1 }],
+  ['kemijska, ništa', { weapon: 'olovka' }],
+];
 const BUILDS_PAVLOV = [
   ['skripta, ništa', { weapon: 'skripta' }],
   ['skripta, snaga 2', { weapon: 'skripta', str: 2 }],
@@ -285,6 +296,7 @@ window.addEventListener('message', e => {
     ['napadi bossova', bossAttackRows],
     ['izdržljivost', survivalRows],
     ['novčići', economyRows],
+    ['bot: Alfa čuko', () => table('Bot protiv Alfa čuka', ['build', 'igrač', 'pobjeda', 'trajanje (s)', 'HP izgubljen', 'kave', 'pogodaka', 'šteta dok udaraš', 'najviše štete od'], botRows('alfa', BUILDS_ALFA, 8))],
     ['bot: Skinner', () => table('Bot protiv Skinnera', ['build', 'igrač', 'pobjeda', 'trajanje (s)', 'HP izgubljen', 'kave', 'pogodaka', 'šteta dok udaraš', 'najviše štete od'], botRows('skinner', BUILDS_SKINNER, 8))],
     ['bot: Pavlov', () => table('Bot protiv Pavlova', ['build', 'igrač', 'pobjeda', 'trajanje (s)', 'HP izgubljen', 'kave', 'pogodaka', 'šteta dok udaraš', 'najviše štete od'], botRows('pavlov', BUILDS_PAVLOV, 8))],
     ['bot: Freud', () => table('Bot protiv Freuda', ['build', 'igrač', 'pobjeda', 'trajanje (s)', 'HP izgubljen', 'kave', 'pogodaka', 'šteta dok udaraš', 'najviše štete od'], botRows('freud', BUILDS_FREUD, 8),
