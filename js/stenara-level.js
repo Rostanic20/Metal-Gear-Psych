@@ -3,42 +3,44 @@
    ŠTENARA: kafić odmah nakon faksa, prva borba; čukovi raznih vrsta i Alfa čuko
    ===================================================================== */
 // # zid, . pod, B šank, s barska stolica, t stol, f kauč, j jukebox, k zvučnik, N neonski natpis (na zidu),
-// M aparat za kavu, @ početak, u lutka, p punker, m metalac, g got, c čivava, A Alfa čuko,
-// D magla prema Alfi, E vrata prema knjižnici
+// S bina, d plesni podij, M aparat za kavu, @ početak, u lutka, p punker, m metalac, g got, c čivava,
+// A Alfa čuko (na podiju), D magla prema Alfi, E vrata prema knjižnici
 const MAP_STEN = [
-  '############EE############',
-  '##kk......f..f........kk##',
-  '##......................##',
+  '######################EE##',
+  '##k...SSSSSSSSSSSS...k..##',
+  '##k...SSSSSSSSSSSS...k..##',
   '##.j....................##',
-  '##..........A...........##',
-  '##......................##',
-  '##......................##',
-  '##.t..................t.##',
-  '##......................##',
-  '##......................##',
-  '##......................##',
+  '##...dddddddAdddddddd...##',
+  '##...dddddddddddddddd...##',
+  '##...dddddddddddddddd...##',
+  '##...dddddddddddddddd...##',
+  '##...dddddddddddddddd...##',
+  '##...dddddddddddddddd...##',
+  '##.sts..............sts.##',
   '##......................##',
   '############DD############',
-  '##BBBBBB................##',
+  '##BBBBBB.........f..f..f##',
   '##.s.s.s..p.............##',
-  '##...........c....t..t..##',
+  '##...........c...sts.sts##',
   '##......................##',
-  '##..t.t.....m.......t...##',
+  '##.sts.sts..m.......sts.##',
   '##......................##',
-  '##..............p....f..##',
+  '##.f............p.....f.##',
   '##..k................k..##',
   '##.........g............##',
   '#####N######..############',
-  '##.f....................##',
+  '##.f.f..............f.f.##',
   '##......................##',
   '##...c..............c...##',
   '##......................##',
-  '##..t...............t...##',
+  '##.sts.............sts..##',
   '##.......u..............##',
   '##......................##',
   '##..........M@..........##',
   '##########################',
 ];
+// plesni podij ispod Alfe (A se pretvara u pod, pa se zna gdje je podij)
+const STEN_DANCE = { x0: 5, x1: 20, y0: 4, y1: 9 };
 const STEN_ROOM_WALLS = [12, 22];
 const STEN_ALFA_ROOM = { x0: 2 * T, x1: 24 * T, y0: 1 * T, y1: 12 * T };
 
@@ -58,14 +60,36 @@ const ALFA_COMBO = {
   2: { bite: ['bite', 'pogo'], dash: ['bite', 'pogo'], pogo: ['dash'] },
 };
 
+// tanki svijetli obrub oko sličice, da se tamni čukovi vide na tamnom podu kafića
+function outlineCanvas(src) {
+  const w = src.width + 2, h = src.height + 2, cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'), a = src.getContext('2d').getImageData(0, 0, src.width, src.height).data;
+  const img = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const sx = x - 1, sy = y - 1, solid = (px, py) => px >= 0 && py >= 0 && px < src.width && py < src.height && a[(py * src.width + px) * 4 + 3] > 0;
+    if (solid(sx, sy)) continue;
+    if (solid(sx - 1, sy) || solid(sx + 1, sy) || solid(sx, sy - 1) || solid(sx, sy + 1)) img.data.set([255, 236, 214, 110], (y * w + x) * 4);
+  }
+  g.putImageData(img, 0, 0);
+  g.drawImage(src, 1, 1);
+  return cv;
+}
 const STEN_SPR = {};
 function buildStenSprites() {
   if (STEN_SPR.tiles) return;
   const pal = hexPal(STEN_PALETTE);
-  STEN_SPR.tiles = Object.fromEntries(Object.entries(STEN_TILES).map(([k, rows]) => [k, gridToCanvas(rows, pal, false, 20)]));
+  // pod je za četvrtinu svjetliji od Fableove palete, da se likovi odvoje od njega
+  const floorPal = Object.fromEntries(Object.entries(pal).map(([k, c]) => [k, c.map(v => Math.min(255, Math.round(v * 1.25)))]));
+  STEN_SPR.tiles = Object.fromEntries(Object.entries(STEN_TILES).map(([k, rows]) => [k, gridToCanvas(rows, k.startsWith('floor') ? floorPal : pal, false, 20)]));
   STEN_SPR.sign = gridFrames(STENARA_SIGN, STENARA_SIGN.on[0].length, false);
+  // plesni podij je prigušen, inače se crvene zone napada izgube u ružičastim pločicama
+  const stagePal = hexPal(STAGE_PALETTE), dancePal = Object.fromEntries(Object.entries(stagePal).map(([k, c]) => [k, c.map(v => Math.round(v * 0.5))]));
+  STEN_SPR.stage = Object.fromEntries(Object.entries(STAGE_TILES).map(([k, rows]) => [k, gridToCanvas(rows, k.startsWith('dance') ? dancePal : stagePal, false, 20)]));
+  STEN_SPR.props = Object.fromEntries(Object.entries({ drums: DRUM_KIT, mic: MIC_STAND, amp: AMP_STACK }).map(([k, P]) => [k, gridToCanvas(P.img, hexPal(P.palette), false, P.img[0].length)]));
   const art = { punk: PUNK_DOG, metal: METAL_DOG, goth: GOTH_DOG, chihuahua: CHIHUAHUA };
-  STEN_SPR.dogs = Object.fromEntries(Object.entries(art).map(([type, P]) => [type, sideFrames(P, 20)]));
+  const outlined = set => Object.fromEntries(Object.entries(set).map(([k, v]) => [k, typeof v.getContext === 'function' ? outlineCanvas(v) : outlined(v)]));
+  STEN_SPR.dogs = Object.fromEntries(Object.entries(art).map(([type, P]) => [type, outlined(sideFrames(P, 20))]));
   STEN_SPR.alfa = {};
   for (const ph of [1, 2]) STEN_SPR.alfa[ph] = buildDirSet(ALFA_GRID, hexPal({ ...ALFA_PALETTE, z: phaseHex(ALFA_PHASE[ph].color) }), 32);
 }
@@ -75,11 +99,11 @@ class StenaraLevel extends CombatLevel {
     buildStenSprites();
     super({
       map: MAP_STEN, roomWalls: STEN_ROOM_WALLS, saveKey: 'sten', dropKey: 'stenara', radioKey: 'stenara',
-      enemyTypes: STEN_ENEMY, enemyChars: { p: 'punk', m: 'metal', g: 'goth', c: 'chihuahua' }, solidChars: 'BstfjkMN',
+      enemyTypes: STEN_ENEMY, enemyChars: { p: 'punk', m: 'metal', g: 'goth', c: 'chihuahua' }, solidChars: 'BstfjkMNS',
       bossPhases: ALFA_PHASE, winTitle: 'ZADNJA RUNDA', winSub: 'Vrata prema knjižnici su otvorena.',
     });
   }
-  floorChar() { return '.'; }
+  floorChar(x, y) { const D = STEN_DANCE; return x >= D.x0 && x <= D.x1 && y >= D.y0 && y <= D.y1 ? 'd' : '.'; }
   parseChar(ch, x, y, cx, cy) {
     if (ch === 'A') { this.alfaHome = { x: cx, y: cy }; return true; }
     if (ch === 'N') this.signPos = { x: cx, y: y * T };
@@ -273,11 +297,25 @@ class StenaraLevel extends CombatLevel {
     }
     if (ch === 'E' && !this.bossDead) { c.drawImage(L.door, px, py); return; }
     if (ch === 'B' || ch === 'j') { c.drawImage(ch === 'B' ? L.bar : L.jukebox, px, py); return; }
+    const G = STEN_SPR.stage;
+    if (ch === 'S') { c.drawImage(this.tile(x, y + 1) === 'S' ? G.stageBack : G.stageFront, px, py); return; }
+    if (ch === 'd') {
+      // podij trepće, a dok traje borba brže, kao na koncertu
+      const blink = Math.floor(this.time * (this.fight ? 4 : 1.5)) % 2, odd = (x + y) & 1;
+      c.drawImage(odd ? (blink ? G.danceB2 : G.danceB) : (blink ? G.danceA2 : G.danceA), px, py);
+      return;
+    }
     c.drawImage((x + y) & 1 ? L.floorB : L.floorA, px, py);
     const prop = { s: 'stool', t: 'table', f: 'sofa', k: 'speaker' }[ch];
     if (prop) c.drawImage(L[prop], px, py);
   }
   drawPickups(c) {
+    // oprema na bini: stopala na prednjem rubu bine (red 3 je prvi red ispred nje)
+    const P = STEN_SPR.props, feet = 3 * T - 6;
+    // bubnjevi stoje malo dublje na bini, iza reda svjetala
+    for (const [img, x, up] of [[P.amp, 6.7 * T, 0], [P.amp, 17.3 * T, 0], [P.drums, 12.5 * T, 4], [P.mic, 10.3 * T, 0], [P.mic, 14.7 * T, 0]]) {
+      c.drawImage(img, Math.round(x - img.width / 2), Math.round(feet - up - img.height));
+    }
     if (!this.signPos) return;
     const img = STEN_SPR.sign[Math.sin(this.time * 9) > -0.85 ? 'on' : 'off'];
     c.drawImage(img, Math.round(this.signPos.x - img.width / 2), Math.round(this.signPos.y + T / 2 - img.height / 2));
@@ -288,7 +326,7 @@ class StenaraLevel extends CombatLevel {
     const frame = wind ? 'windup' : strike ? 'attack' : e.moving ? (Math.floor(e.walkT / 0.1) % 2 ? 'runA' : 'runB') : 'stand';
     shadow(c, e.x, e.y + 3, e.type === 'chihuahua' ? 5 : 8, 3);
     const jx = wind && e.t > 0.25 ? Math.round(rand(-1, 1)) : 0;
-    c.drawImage(STEN_SPR.dogs[e.type][flash][side][frame], Math.round(e.x - 10) + jx, Math.round(e.y + 6 - 16));
+    c.drawImage(STEN_SPR.dogs[e.type][flash][side][frame], Math.round(e.x - 11) + jx, Math.round(e.y + 5 - 16));
     this.drawEnemyHp(c, e, e.y - 18);
   }
   drawBoss(c, s) {

@@ -133,6 +133,34 @@ const Sound = {
     src.connect(f); f.connect(g); g.connect(this.master);
     src.start(t); src.stop(t + dur + 0.02);
   },
+  // Zavijanje: ton se polako digne, zadrži s vibratom pa padne; viši harmonik i malo daha da ne zvuči kao sirena
+  howl() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx, t = ctx.currentTime, dur = 1.6, base = rand(300, 340);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.15, t + 0.25);
+    g.gain.setValueAtTime(0.15, t + 1.05);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    g.connect(this.master);
+    const lfo = ctx.createOscillator(), depth = ctx.createGain();
+    lfo.frequency.value = 5.5;
+    depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(14, t + 0.6);
+    lfo.connect(depth);
+    for (const [mul, vol, type] of [[1, 1, 'sine'], [2, 0.2, 'triangle'], [3, 0.06, 'sine']]) {
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = type; og.gain.value = vol;
+      o.frequency.setValueAtTime(base * mul, t);
+      o.frequency.exponentialRampToValueAtTime(base * 1.9 * mul, t + 0.45);
+      o.frequency.setValueAtTime(base * 1.9 * mul, t + 1.05);
+      o.frequency.exponentialRampToValueAtTime(base * 1.3 * mul, t + dur);
+      depth.connect(o.frequency);
+      o.connect(og); og.connect(g);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    lfo.start(t); lfo.stop(t + dur + 0.05);
+    this.noise(dur * 0.8, { vol: 0.05, freq: 900, type: 'bandpass', q: 1.2 });
+  },
   play(n) {
     if (!this.ctx || this.muted) return;
     switch (n) {
@@ -163,7 +191,7 @@ const Sound = {
       case 'roar': this.tone(90, 1.1, { type: 'sawtooth', vol: 0.18, slide: -40 }); this.tone(134, 0.9, { type: 'sawtooth', vol: 0.1, slide: -60 }); this.noise(1.0, { vol: 0.3, freq: 300, sweep: -200 }); break;
       case 'bell': for (const d of [0, 0.17, 0.34]) { this.tone(1320, 0.5, { type: 'sine', vol: 0.16, delay: d }); this.tone(3170, 0.25, { type: 'sine', vol: 0.05, delay: d }); } break;
       case 'bark': this.noise(0.09, { vol: 0.35, freq: 700, type: 'bandpass', q: 2 }); this.tone(330, 0.09, { type: 'sawtooth', vol: 0.06, slide: -120 }); break;
-      case 'howl': this.tone(420, 0.9, { type: 'triangle', vol: 0.12, slide: 260 }); this.tone(630, 0.7, { type: 'sine', vol: 0.05, slide: 300, delay: 0.1 }); break;
+      case 'howl': this.howl(); break;
       case 'death': this.tone(98, 1.8, { type: 'sawtooth', vol: 0.12, slide: -40 }); this.tone(147, 1.8, { type: 'sawtooth', vol: 0.08, slide: -60 }); break;
       case 'bossdie': this.noise(1.5, { vol: 0.35, freq: 480, sweep: -300 }); this.tone(80, 1.5, { type: 'sine', vol: 0.3, slide: -40 }); break;
       case 'victory': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.6, { type: 'triangle', vol: 0.18, delay: i * 0.12 })); break;
