@@ -34,6 +34,32 @@ zaslonu i bez interneta nakon prvog pokretanja.
 Neprijatelji i bossevi daju novčiće koji se kod aparata za kavu troše na HP, staminu, snagu i jača oružja.
 Nakon pobjede postoji New Game+.
 
+## Sprite-ovi
+
+Svaka sličica je tekstualna mreža u `js/art/`: jedno slovo je jedna boja iz palete, točka je prozirno.
+Listove ispod crta `tools/sprites.html` istim kodom kao igra (uvećano 4x, bez zrcalnih sličica).
+
+### Likovi
+![Likovi](sprites/likovi.png)
+
+### Faks
+![Faks](sprites/faks.png)
+
+### Knjižnica i Skinner
+![Knjižnica](sprites/knjiznica.png)
+
+### Freud
+![Freud](sprites/freud.png)
+
+### Freudova dvorana i rekviziti
+![Dvorana](sprites/arena.png)
+
+### Oružja
+![Oružja](sprites/oruzja.png)
+
+### Radio portreti
+![Portreti](sprites/portreti.png)
+
 ## Struktura
 
 ```
@@ -44,6 +70,8 @@ js/knjiznica-level.js    knjižnica i Skinner
 js/glazba.js             glazba izbornika i borbe s bossom (Web Audio, bez datoteka)
 js/art/*.js              pixel art kao tekstualne mreže (slovo = boja iz palete)
 sw.js, manifest.webmanifest, icons/   instalacija na početni zaslon
+tools/balans.html        mjerenje borbe botom
+tools/sprites.html       listovi svih sprite-ova; PNG-ovi u sprites/ su njihove snimke
 ```
 
 ## Prilagodba
