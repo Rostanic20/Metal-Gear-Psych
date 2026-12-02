@@ -75,6 +75,7 @@ const CONFIG = {
     novcici: 'Novčići se troše kod aparata za kavu',
     pssst: 'Ušutkan: par sekundi ne možeš udarati',
     smrt: 'Novčići su ostali na podu i čekaju te, ne gube se',
+    odmor: 'Odmor vraća neprijatelje, a s njima i novčiće',
     faza: 'Novčići zarađeni u borbi ostaju tebi i nakon poraza',
     zadrska: 'Drži zamah: rollaj tek kad se crveno napuni',
     jaki: 'Desni klik / K: jaki napad. Drži za nabijeni',

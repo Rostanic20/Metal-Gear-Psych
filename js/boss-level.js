@@ -76,6 +76,8 @@ class BossLevel extends CombatLevel {
   startFight() {
     const S = this.bossSpec, s = this.boss;
     this.fight = true; this.fightCoins = 0;
+    // ulazak u maglu je checkpoint: poraz vraća pred maglu, bez ponovnog prolaska kroz sobe
+    this.setRest(this.nearestMachine({ x: (this.gateX + 1) * T, y: (this.fogRow + 1) * T }));
     Music.set('boss');
     s.state = 'intro'; s.t = 0;
     this.banner = { ...S.intro, t: 0 };

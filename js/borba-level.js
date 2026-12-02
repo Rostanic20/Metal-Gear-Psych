@@ -205,11 +205,10 @@ class CombatLevel {
         return true;
       }
       p.restore();
-      this.restAt = this.machines.indexOf(m);
+      this.setRest(m);
+      if (this.enemies.some(e => e.dead && e.room > 0)) savjet('odmor');
       this.resetEnemies();
       this.hazards = []; this.projs = [];
-      Save.data[this.saveKey] = { ...Save.data[this.saveKey], rest: this.restAt };
-      Save.write();
       this.restT = 1.2;
       Sound.play('rest');
       this.parts.burst(m.x, m.y - 14, 16, '#ffd9a0', 50, 0.8, 3);
@@ -219,6 +218,11 @@ class CombatLevel {
     return this.fight && this.bossAlive() && this.interactFight(p);
   }
   interactFight() { return false; }
+  setRest(m) {
+    this.restAt = this.machines.indexOf(m);
+    Save.data[this.saveKey] = { ...Save.data[this.saveKey], rest: this.restAt };
+    Save.write();
+  }
 
   damageEnemy(e, dmg, hero) {
     e.hp -= dmg; e.flash = 0.12; e.hitShown = 2;
