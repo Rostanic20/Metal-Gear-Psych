@@ -537,6 +537,7 @@ class CombatLevel {
   }
   drawArenaFx() {}
   drawPickups() {}
+  drawOverActors() {}
   drawProj() {}
   draw(c) {
     const p = this.player, s = this.boss;
@@ -580,6 +581,7 @@ class CombatLevel {
     for (const pr of this.projs) this.drawProj(c, pr);
     this.parts.draw(c);
     drawFloats(c, this.floats);
+    this.drawOverActors(c);
     c.restore();
 
     const vg = c.createRadialGradient(view.w / 2, availH / 2, 80, view.w / 2, availH / 2, Math.max(view.w, view.h) * 0.7);

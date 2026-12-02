@@ -85,6 +85,30 @@ const CONFIG = {
     pas: 'Pas spušta glavu: sad će skočiti',
   },
 
+  // Što kažu gosti za šankom Štenare kad im priđeš (redom, ukrug)
+  sankStenare: {
+    leo: {
+      ime: 'Leo',
+      recenice: [
+        'Marine! Sretan rođendan, stari. Plati pa ćemo ići.',
+        'Al\' dobre ove gotičarke.',
+        'Hladno ko u Štenari.',
+        'Čukovi vole da zavijaju, pazi se.',
+        'Ja sam svratio samo na jednu. Prije tri sata.',
+        'Alfa? Pusti ga, on je tu od otvaranja.',
+        'Ispit? Sjedni malo, ispit neće pobjeći.',
+      ],
+    },
+    sankerica: {
+      ime: 'Šankerica',
+      recenice: [
+        'Kava je kod aparata. Ja samo perem čaše.',
+        'Psi ne plaćaju. Nikad.',
+        'Ne gledaj me tako, ova čaša je čista.',
+      ],
+    },
+  },
+
   // Što Klara viče s kauča tijekom borbe
   klaraPovici: {
     start: 'Marine! Analizira me već tri sata! Spasi me!',

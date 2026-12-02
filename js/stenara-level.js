@@ -78,6 +78,7 @@ function buildStenSprites() {
   STEN_SPR.props = Object.fromEntries(Object.entries({ drums: DRUM_KIT, mic: MIC_STAND, amp: AMP_STACK }).map(([k, P]) => [k, gridToCanvas(P.img, hexPal(P.palette), false, P.img[0].length)]));
   const art = { punk: PUNK_DOG, metal: METAL_DOG, goth: GOTH_DOG, chihuahua: CHIHUAHUA };
   STEN_SPR.dogs = Object.fromEntries(Object.entries(art).map(([type, P]) => [type, sideFrames(P, 20)]));
+  STEN_SPR.people = Object.fromEntries(Object.entries({ leo: LEO, bartender: GOTH_BARTENDER }).map(([k, P]) => [k, gridFrames({ palette: P.palette, ...P.frames }, P.w, false)]));
   STEN_SPR.alfa = {};
   for (const ph of [1, 2]) STEN_SPR.alfa[ph] = buildDirSet(ALFA_GRID, hexPal({ ...ALFA_PALETTE, z: phaseHex(ALFA_PHASE[ph].color) }), 32);
 }
@@ -90,7 +91,16 @@ class StenaraLevel extends BossLevel {
       enemyTypes: STEN_ENEMY, enemyChars: { p: 'punk', m: 'metal', g: 'goth', c: 'chihuahua' }, solidChars: 'BstfjkMNS',
       bossPhases: ALFA_PHASE, winTitle: 'ZADNJA RUNDA', winSub: 'Vrata prema knjižnici su otvorena.',
     });
+    const talk = CONFIG.sankStenare;
+    this.patrons = [
+      new BarPatron(STEN_SPR.people.bartender, GOTH_BARTENDER.counterRow, 3.5 * T, 13 * T, [['wash1', 1.0], ['wash2', 0.7], ['wash3', 0.6], ['wash4', 0.6], ['wash3', 0.6], ['wash4', 0.6], ['wash2', 0.5]], talk.sankerica),
+      new BarPatron(STEN_SPR.people.leo, LEO.seatRow, 5.5 * T, 14 * T - BAR_STOOL_UP + 6, [['sit', 4.5], ['sipA', 0.45], ['sipB', 1.8], ['sipA', 0.45]], talk.leo, 30),
+    ];
   }
+  tick(dt) {
+    tickPatrons(this.patrons, this.player, dt);
+  }
+  drawOverActors(c) { for (const g of this.patrons) g.drawSay(c); }
   floorChar(x, y) { const D = STEN_DANCE; return x >= D.x0 && x <= D.x1 && y >= D.y0 && y <= D.y1 ? 'd' : '.'; }
   parseChar(ch, x, y, cx, cy) {
     if (ch === 'A') { this.bossHome = { x: cx, y: cy }; return true; }
@@ -185,6 +195,7 @@ class StenaraLevel extends BossLevel {
     for (const [img, x, up] of [[P.amp, 6.7 * T, 0], [P.amp, 17.3 * T, 0], [P.drums, 12.5 * T, 4], [P.mic, 10.3 * T, 0], [P.mic, 14.7 * T, 0]]) {
       c.drawImage(img, Math.round(x - img.width / 2), Math.round(feet - up - img.height));
     }
+    for (const g of this.patrons) g.draw(c, this.time);
     if (!this.signPos) return;
     const img = STEN_SPR.sign[Math.sin(this.time * 9) > -0.85 ? 'on' : 'off'];
     c.drawImage(img, Math.round(this.signPos.x - img.width / 2), Math.round(this.signPos.y + T / 2 - img.height / 2));
