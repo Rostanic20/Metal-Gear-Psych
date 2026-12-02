@@ -75,7 +75,7 @@ const CONFIG = {
     novcici: 'Novčići se troše kod aparata za kavu',
     pssst: 'Ušutkan: par sekundi ne možeš udarati',
     smrt: 'Novčići su ostali na podu i čekaju te, ne gube se',
-    faza: 'Novčići za srušenu fazu ostaju tebi i nakon poraza',
+    faza: 'Novčići zarađeni u borbi ostaju tebi i nakon poraza',
     zadrska: 'Drži zamah: rollaj tek kad se crveno napuni',
     jaki: 'Desni klik / K: jaki napad. Drži za nabijeni',
     jakiDodir: 'JAKI: sporiji, jači udarac. Drži za nabijeni',
@@ -200,12 +200,12 @@ const TUNING = {
   staminaPoRazini: 10,
   snagaPoRazini: 0.07,          // +7 % štete po razini snage
   oruzjePoRazini: 0.15,         // +15 % štete po nadogradnji oružja
-  // novčići se ne mogu farmati, pa nagrade bossova moraju do Freuda dati ~700: 4 razine i oružje +2
+  // bez farmanja nagrade bossova do Freuda daju ~700: 4 razine i oružje +2
   novciciAlfa: 60,
   novciciSkinner: 150,          // nagrada za pobjedu nad Skinnerom
   novciciPavlov: 160,
   novciciFreud: 300,            // nagrada za pobjedu nad Freudom
-  // plaća se na svakom pokušaju, pa i poraz nakon srušene faze donese nešto za nadogradnju kod aparata
+  // plaća se na svakom pokušaju, a izgubljena borba plaća i započetu fazu razmjerno šteti
   novciciFazaAlfa: 25,
   novciciFazaSkinner: 40,
   novciciFazaPavlov: 40,

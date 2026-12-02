@@ -79,6 +79,13 @@ function critDamage(L, b, dmg) {
   Sound.play('slam');
   return Math.round(dmg * weaponClass(L).kriticni);
 }
+// Izgubljena borba plaća započetu fazu razmjerno šteti, po cijeni srušene faze; srušene su već plaćene.
+function payAttempt(L, phases, phaseCoins) {
+  const b = L.boss, size = b.maxHp / phases, n = Math.round(phaseCoins * ((b.maxHp - Math.max(0, b.hp)) % size) / size);
+  if (n <= 0) return;
+  Progress.add(n); L.fightCoins += n;
+  Toast.push(`+${novcici(n)} za pokušaj`, COIN_COLOR);
+}
 // Koliko se kamera nagne od igrača prema bossu: što je boss dalje, to više (do pola puta),
 // a dok se boss predstavlja, kamera klizne skoro do njega i glatko se vrati.
 function bossCamK(prev, b, p) {

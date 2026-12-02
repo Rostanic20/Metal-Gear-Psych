@@ -270,6 +270,7 @@ class FreudLevel {
     if (p.state === 'dead') {
       this.state = 'dead'; this.deadT = 0;
       Save.data.deaths++;
+      if (this.fight) payAttempt(this, 3, TUNING.novciciFazaFreud);
       // iz arene se ne može izaći bez nove borbe: novčići ostaju u predvorju, kraj aparata za kavu
       if (this.fight) dropCoins('freud', 0, 215, this.fightCoins); else dropCoins('freud', p.x, p.y);
       if (this.fight && this.fightCoins > 0) savjet('faza');

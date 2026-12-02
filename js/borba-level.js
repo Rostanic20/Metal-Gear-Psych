@@ -43,8 +43,9 @@ class CombatLevel {
     return Math.hypot(p.x - m.x, p.y - m.y) < 30 ? m : null;
   }
   parseChar() { return false; }
+  get restSpot() { return this.restAt >= 0 ? this.machines[this.restAt].spawn : this.spawn; }
   reset() {
-    const at = this.restAt >= 0 ? this.machines[this.restAt].spawn : this.spawn;
+    const at = this.restSpot;
     this.player = new Hero(this, at.x, at.y);
     this.menu = null;
     Music.set(null);
@@ -58,12 +59,12 @@ class CombatLevel {
     this.resetBoss();
     if (Progress.d.drop && Progress.d.drop.scene === this.dropKey) savjet('smrt');
   }
-  // neprijatelji se vraćaju samo u sobe koje još nisu očišćene, pa je aparat ispred arene siguran
+  // očišćena soba s aparatom na kojem se oživljava ostaje prazna, inače aparat ispred arene ne bi bio siguran
   resetEnemies() {
-    const hpMul = ngScale(TUNING.ngBossHP);
-    this.enemies = this.enemyDefs.map((d, i) => {
-      const e = Object.assign(this.makeEnemy(d.type, d.x, d.y, hpMul), { idx: i });
-      e.dead = this.open.has(e.room);
+    const hpMul = ngScale(TUNING.ngBossHP), home = this.roomOf(this.restSpot.y);
+    this.enemies = this.enemyDefs.map(d => {
+      const e = this.makeEnemy(d.type, d.x, d.y, hpMul);
+      e.dead = e.room === home && this.open.has(home);
       return e;
     });
   }
@@ -147,6 +148,7 @@ class CombatLevel {
     if (p.state === 'dead') {
       this.state = 'dead'; this.deadT = 0;
       Save.data.deaths++;
+      if (this.fight) payAttempt(this, 2, this.bossSpec.phaseTwo.coins);
       // iz bossove sobe se ne može izaći bez nove borbe: novčići ostaju ispred magle
       if (this.fight) dropCoins(this.dropKey, (this.gateX + 1) * T, (this.fogRow + 1.75) * T, this.fightCoins); else dropCoins(this.dropKey, p.x, p.y);
       if (this.fight && this.fightCoins > 0) savjet('faza');
@@ -203,9 +205,9 @@ class CombatLevel {
         return true;
       }
       p.restore();
+      this.restAt = this.machines.indexOf(m);
       this.resetEnemies();
       this.hazards = []; this.projs = [];
-      this.restAt = this.machines.indexOf(m);
       Save.data[this.saveKey] = { ...Save.data[this.saveKey], rest: this.restAt };
       Save.write();
       this.restT = 1.2;
@@ -237,11 +239,7 @@ class CombatLevel {
     this.hazards = this.hazards.filter(h => h.owner !== e);
     if (e.room > 0 && !this.open.has(e.room) && !this.roomLeft(e.room)) this.openGate(e.room);
     this.parts.burst(e.x, e.y - 6, 18, e.def.dieColor, 150, 0.6, 3);
-    // novčići samo za prvo rušenje: neprijatelji se vraćaju kod aparata i nakon smrti, ali se ne mogu farmati
-    const sv = Save.data[this.saveKey] || {}, killed = Array.isArray(sv.killed) ? sv.killed : [];
-    if (!e.def.coins || e.idx == null || killed.includes(e.idx)) return;
-    Save.data[this.saveKey] = { ...sv, killed: [...killed, e.idx] };
-    Save.write();
+    if (!e.def.coins) return;
     Progress.add(e.def.coins);
     Sound.play('coin');
     this.addFloat(e.x, e.y - 42, `+${novcici(e.def.coins)}`, COIN_COLOR, 10);
