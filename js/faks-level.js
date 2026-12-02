@@ -3,8 +3,8 @@ const T = 20; // veličina pločice
 // Legenda: # zid · . pod · d klupa · L ormarić · B polica s knjigama · T laboratorijski stol
 //          P početak · s skripta · c checkpoint · X izlaz prema Štenari · w skriveno oružje (crvena kemijska)
 const MAP1 = [
-  '######################################################',
-  '#s..........#......s......#....XXXX....#.s...........#',
+  '################################XX####################',
+  '#s..........#......s......#............#.s...........#',
   '#..dd...dd..#.............#............#.LLL.....LLL.#',
   '#..dd...dd..#.ddddd.ddddd.#.LL......LL.#.............#',
   '#...........#.............#............#LLLLLLLLLL...#',
@@ -457,13 +457,11 @@ class Level1 {
     const px = x * T, py = y * T, tiles = SPR.fac;
     if (ch === '#') {
       const below = this.tile(x, y + 1);
-      c.drawImage(below !== '#' && below !== 'X' ? tiles.wallFace : tiles.wallTop, px, py);
+      c.drawImage(below !== '#' ? tiles.wallFace : tiles.wallTop, px, py);
       return;
     }
     if (ch === 'X') {
-      // izlaz prema Štenari su četiri pločice: lijevo, sredina-lijevo, sredina-desno, desno
-      const i = this.exit.findIndex(e => e.x === x && e.y === y);
-      const part = ['left', 'midLeft', 'midRight', 'right'][clamp(i, 0, 3)];
+      const part = this.exit[0].x === x ? 'left' : 'right';
       c.drawImage((this.allScripts ? tiles.examDoorOpen : tiles.examDoorClosed)[part], px, py);
       return;
     }
@@ -475,7 +473,7 @@ class Level1 {
     buildStenSprites();
     const lit = this.allScripts && Math.sin(this.t * 9) > -0.85;
     const img = STEN_SPR.sign[lit ? 'on' : 'off'], ex = this.exitCenter;
-    c.drawImage(img, Math.round(ex.x - img.width / 2), Math.round(ex.y - T - img.height / 2));
+    c.drawImage(img, ex.x + T + 4, Math.round(ex.y - img.height / 2));
   }
   drawCone(c, g) {
     const alerted = g.state === 'chase' || g.state === 'alert';
