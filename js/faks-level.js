@@ -463,6 +463,11 @@ class Level1 {
     if (ch === 'X') {
       const part = this.exit[0].x === x ? 'left' : 'right';
       c.drawImage((this.allScripts ? tiles.examDoorOpen : tiles.examDoorClosed)[part], px, py);
+      if (this.allScripts) {
+        const g = c.createLinearGradient(0, py + 3, 0, py + T);
+        g.addColorStop(0, '#08090e'); g.addColorStop(1, '#2b2530');
+        c.fillStyle = g; c.fillRect(part === 'left' ? px + 6 : px, py + 3, 14, T - 3);
+      }
       return;
     }
     c.drawImage(tiles[this.floorTile(x, y)], px, py);
