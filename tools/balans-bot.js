@@ -138,7 +138,7 @@ function economyRows() {
   };
   table('Novčići (bez farmanja)', ['trenutak', 'novčića ukupno', 'dovoljno za'], [
     ['nakon faksa', faks, enough(faks)],
-    ['prije Alfa čuka (sve srušeno)', beforeAlfa, enough(beforeAlfa)],
+    ['prije Alfa ćuka (sve srušeno)', beforeAlfa, enough(beforeAlfa)],
     ['prije Skinnera (sve srušeno)', beforeSkinner, enough(beforeSkinner)],
     ['prije Pavlova (sve srušeno)', beforePavlov, enough(beforePavlov)],
     ['prije Freuda', beforeFreud, enough(beforeFreud)],
@@ -297,7 +297,7 @@ window.addEventListener('message', e => {
     ['napadi bossova', bossAttackRows],
     ['izdržljivost', survivalRows],
     ['novčići', economyRows],
-    ['bot: Alfa čuko', () => table('Bot protiv Alfa čuka', ['build', 'igrač', 'pobjeda', 'trajanje (s)', 'HP izgubljen', 'kave', 'pogodaka', 'šteta dok udaraš', 'najviše štete od'], botRows('alfa', BUILDS_ALFA, 8))],
+    ['bot: Alfa ćuko', () => table('Bot protiv Alfa ćuka', ['build', 'igrač', 'pobjeda', 'trajanje (s)', 'HP izgubljen', 'kave', 'pogodaka', 'šteta dok udaraš', 'najviše štete od'], botRows('alfa', BUILDS_ALFA, 8))],
     ['bot: Skinner', () => table('Bot protiv Skinnera', ['build', 'igrač', 'pobjeda', 'trajanje (s)', 'HP izgubljen', 'kave', 'pogodaka', 'šteta dok udaraš', 'najviše štete od'], botRows('skinner', BUILDS_SKINNER, 8))],
     ['bot: Pavlov', () => table('Bot protiv Pavlova', ['build', 'igrač', 'pobjeda', 'trajanje (s)', 'HP izgubljen', 'kave', 'pogodaka', 'šteta dok udaraš', 'najviše štete od'], botRows('pavlov', BUILDS_PAVLOV, 8))],
     ['bot: Freud', () => table('Bot protiv Freuda', ['build', 'igrač', 'pobjeda', 'trajanje (s)', 'HP izgubljen', 'kave', 'pogodaka', 'šteta dok udaraš', 'najviše štete od'], botRows('freud', BUILDS_FREUD, 8),

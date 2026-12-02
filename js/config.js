@@ -54,9 +54,9 @@ const CONFIG = {
     { kada: 'uhvacen', ime: 'Robert',
       tekst: 'Uhvatili su te? Sreća da su te samo upisali na popis prisutnih. Vraćaš se na zadnji checkpoint. Ovaj put manje samopouzdanja, više kartona.' },
     { kada: 'stenara', ime: 'Robert',
-      tekst: 'Štenara. Čukovi ne vole nove face, pa se ovdje više ne skrivaš, ovdje se tučeš. Crveno na podu znači da nešto upravo udara: rollaj kroz to. Isprobaj na lutki kraj aparata.' },
+      tekst: 'Štenara. Ćukovi ne vole nove face, pa se ovdje više ne skrivaš, ovdje se tučeš. Crveno na podu znači da nešto upravo udara: rollaj kroz to. Isprobaj na lutki kraj aparata.' },
     { kada: 'alfa', ime: 'Marko',
-      tekst: 'Alfa čuko! Stalni gost od otvaranja i vođa čopora. Kad zavija, dozove ekipu, a u drugoj fazi kreće pogo.' },
+      tekst: 'Alfa ćuko! Stalni gost od otvaranja i vođa čopora. Kad zavija, dozove ekipu, a u drugoj fazi kreće pogo.' },
     { kada: 'knjiznica', ime: 'Robert',
       tekst: 'Knjižnica. Tišina, molim. Negdje iza polica je DSM-5, a Skinner čeka iza magle.' },
     { kada: 'skinner', ime: 'Marko',
@@ -93,7 +93,7 @@ const CONFIG = {
         'Marine! Sretan rođendan, stari. Plati pa ćemo ići.',
         'Al\' dobre ove gotičarke.',
         'Hladno ko u Štenari.',
-        'Čukovi vole da zavijaju, pazi se.',
+        'Ćukovi vole da zavijaju, pazi se.',
         'Ja sam svratio samo na jednu. Prije tri sata.',
         'Alfa? Pusti ga, on je tu od otvaranja.',
         'Ispit? Sjedni malo, ispit neće pobjeći.',
@@ -138,7 +138,7 @@ const CONFIG = {
 
   tekstSmrti: 'PAO SI ROK',
 
-  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), u Štenari preživio Alfa čuka, u knjižnici nadmudrio Skinnera, u laboratoriju ugasio Pavlovljevo zvonce, na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
+  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), u Štenari preživio Alfa ćuka, u knjižnici nadmudrio Skinnera, u laboratoriju ugasio Pavlovljevo zvonce, na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
 };
 
 // Sve brojke za balans igre; tools/balans.html ih mjeri
@@ -154,7 +154,7 @@ const TUNING = {
   odustajanje: 3.0,         // s bez kontakta prije nego jurnjava prestane
   dometKucanja: 140,        // koliko daleko se čuje kucanje (J)
 
-  // --- Štenara: prvi boss Alfa čuko (čukovi su u js/stenara-level.js, STEN_ENEMY) ---
+  // --- Štenara: prvi boss Alfa ćuko (ćukovi su u js/stenara-level.js, STEN_ENEMY) ---
   alfaHP: 340,
   alfaOkretanje: 1.8,
   alfaPauza: [0.6, 1.1],

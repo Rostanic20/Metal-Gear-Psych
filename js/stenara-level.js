@@ -1,7 +1,7 @@
 'use strict';
 // # zid, . pod, B šank, s barska stolica, t stol, f kauč, j jukebox, k zvučnik, N neonski natpis (na zidu),
 // S bina, d plesni podij, M aparat za kavu, @ početak, u lutka, p punker, m metalac, g got, c čivava,
-// A Alfa čuko (na podiju), D magla prema Alfi, E vrata prema knjižnici, U ulazna vrata
+// A Alfa ćuko (na podiju), D magla prema Alfi, E vrata prema knjižnici, U ulazna vrata
 const MAP_STEN = [
   '######################EE##',
   '##k...SSSSSSSSSSSS...k..##',
@@ -44,7 +44,7 @@ const STEN_ALFA_ROOM = { x0: 2 * T, x1: 24 * T, y0: 1 * T, y1: 12 * T };
 const BAR_STOOL_UP = 8;
 const STOOL_TO_TABLE = 4;
 
-// prva borba u igri: čukovi su slabiji od neprijatelja u knjižnici
+// prva borba u igri: ćukovi su slabiji od neprijatelja u knjižnici
 const STEN_ENEMY = {
   punk: { ai: 'lunge', hp: 20, r: 8, coins: 3, dmg: 9, speed: 88, lungeSpeed: 300, stagger: true, wake: 150, hitColor: '#3fd16b', dieColor: '#f05ac8' },
   metal: { ai: 'slam', hp: 50, r: 10, coins: 5, dmg: 16, speed: 30, radius: 46, stagger: false, hitColor: '#c9c9c9', dieColor: '#3a3a3a' },
@@ -124,7 +124,7 @@ class StenaraLevel extends BossLevel {
   get bossSpec() {
     return {
       hp: TUNING.alfaHP, home: this.bossHome, radio: 'alfa', reward: TUNING.novciciAlfa,
-      intro: { title: 'ALFA ČUKO', sub: '„Ovo je naš stol.“' },
+      intro: { title: 'ALFA ĆUKO', sub: '„Ovo je naš stol.“' },
       phaseTwo: { coins: TUNING.novciciFazaAlfa, banner: { title: 'POGO', sub: '„Svi u krug!“' } },
       turn: TUNING.alfaOkretanje, pause: TUNING.alfaPauza, speed: s => (s.phase === 2 ? 62 : 52),
       patterns: ALFA_PATTERNS, combo: ALFA_COMBO, melee: 'bite', closer: 'dash',
@@ -215,6 +215,6 @@ class StenaraLevel extends BossLevel {
   }
   drawBossBar(c) {
     const s = this.boss, ph = ALFA_PHASE[s.phase];
-    drawBossBar(c, 'Alfa čuko, Vođa Čopora', `Faza ${s.phase} · ${ph.name}`, ph.color, s, [0.5]);
+    drawBossBar(c, 'Alfa ćuko, Vođa Čopora', `Faza ${s.phase} · ${ph.name}`, ph.color, s, [0.5]);
   }
 }

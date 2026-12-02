@@ -16,7 +16,7 @@ function setScene(s) {
   resetStick();
 }
 const level1Card = resume => new CardScene(Progress.d.ng ? `MISIJA 1 · NG+${Progress.d.ng}` : 'MISIJA 1', 'FAKULTET, 7:50', 'Pronađi 6 izgubljenih skripti prije ispita. Ne daj se uočiti.', () => setScene(new Level1(resume)));
-const stenaraCard = () => new CardScene('MISIJA 2', 'ŠTENARA', 'Najbliža kava do knjižnice. Čukovi su već za svojim stolom.', () => setScene(new StenaraLevel()));
+const stenaraCard = () => new CardScene('MISIJA 2', 'ŠTENARA', 'Najbliža kava do knjižnice. Ćukovi su već za svojim stolom.', () => setScene(new StenaraLevel()));
 const libraryCard = () => new CardScene('MISIJA 3', 'KNJIŽNICA', 'Tišina, molim. Iza polica čeka Skinner sa svojom kutijom.', () => setScene(new LibraryLevel()));
 const labCard = () => new CardScene('MISIJA 4', 'LABORATORIJ', 'Negdje iza kaveza zvoni zvonce. Psi već znaju što to znači.', () => setScene(new LabLevel()));
 const freudCard = () => new CardScene('MISIJA 5', 'DVORANA ZA ISPIT', 'Usmeni iz psihoanalize. Ispituje: Freud osobno.', () => setScene(new FreudLevel()));

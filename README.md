@@ -13,7 +13,7 @@ pixel art nacrtan u kodu.
 ### Faks
 ![Faks](sprites/faks.png)
 
-### Štenara i Alfa čuko
+### Štenara i Alfa ćuko
 ![Štenara](sprites/stenara.png)
 
 ### Knjižnica i Skinner

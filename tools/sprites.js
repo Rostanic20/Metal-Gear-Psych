@@ -17,7 +17,7 @@ frame.addEventListener('load', () => {
     ['oruzja', 'Oružja', SPR.weapons],
     ['portreti', 'Radio portreti', SPR.portraits],
   ];
-  sheets.splice(2, 0, ['stenara', 'Štenara i Alfa čuko', STEN_SPR]);
+  sheets.splice(2, 0, ['stenara', 'Štenara i Alfa ćuko', STEN_SPR]);
   sheets.splice(4, 0, ['laboratorij', 'Laboratorij i Pavlov', LAB_SPR]);
   for (const [file, title, root] of sheets) drawSheet(file, title, root);
   status.textContent = 'gotovo';
