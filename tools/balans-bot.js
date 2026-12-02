@@ -142,7 +142,7 @@ function economyRows() {
     ['prije Skinnera (sve srušeno)', beforeSkinner, enough(beforeSkinner)],
     ['prije Pavlova (sve srušeno)', beforePavlov, enough(beforePavlov)],
     ['prije Freuda', beforeFreud, enough(beforeFreud)],
-  ], `Razine koštaju ${TUNING.razinaCijena[0]}, +${TUNING.razinaCijena[1]} svaka iduća (ukupno 1: ${levelCost(1)}, 2: ${levelCost(2)}, 3: ${levelCost(3)}, 4: ${levelCost(4)}). Neprijatelji se vraćaju kod aparata i nakon smrti, ali novčiće daju samo prvi put, pa se ne može farmati (Štenara ${stenCoins}, knjižnica ${libCoins}, laboratorij ${labCoins} ukupno).`);
+  ], `Razine koštaju ${TUNING.razinaCijena[0]}, +${TUNING.razinaCijena[1]} svaka iduća (ukupno 1: ${levelCost(1)}, 2: ${levelCost(2)}, 3: ${levelCost(3)}, 4: ${levelCost(4)}). Neprijatelji se vraćaju nakon odmora i smrti i plaćaju svaki put (svi zajedno: Štenara ${stenCoins}, knjižnica ${libCoins}, laboratorij ${labCoins}); izgubljena borba s bossom plaća i započetu fazu.`);
 }
 
 // --- 5) bot ---
