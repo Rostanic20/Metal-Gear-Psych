@@ -111,20 +111,25 @@ class CombatLevel {
     if (fly) return false;
     return this.solidChars.includes(ch);
   }
+  // rekvizit koji ne puni polje sudara se samo onim što se vidi: [x0, y0, x1, y1] unutar pločice
+  propRect() { return null; }
   collide(e, fly, enemy) {
     for (let pass = 0; pass < 2; pass++) {
       const x0 = Math.floor((e.x - e.r) / T), x1 = Math.floor((e.x + e.r) / T);
       const y0 = Math.floor((e.y - e.r) / T), y1 = Math.floor((e.y + e.r) / T);
       for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-        if (!this.solidFor(this.tile(tx, ty), fly, enemy, ty)) continue;
-        const cx = clamp(e.x, tx * T, tx * T + T), cy = clamp(e.y, ty * T, ty * T + T);
+        const ch = this.tile(tx, ty);
+        if (!this.solidFor(ch, fly, enemy, ty)) continue;
+        const r = this.propRect(ch, tx, ty) || [0, 0, T, T];
+        const bx0 = tx * T + r[0], bx1 = tx * T + r[2], by0 = ty * T + r[1], by1 = ty * T + r[3];
+        const cx = clamp(e.x, bx0, bx1), cy = clamp(e.y, by0, by1);
         const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy);
         if (d >= e.r) continue;
         if (d > 0.0001) { e.x = cx + dx / d * e.r; e.y = cy + dy / d * e.r; continue; }
         // središte je ušlo u pločicu: van najkraćim putem
-        const l = e.x - tx * T, rr = tx * T + T - e.x, u = e.y - ty * T, dn = ty * T + T - e.y, m = Math.min(l, rr, u, dn);
-        if (m === l) e.x = tx * T - e.r; else if (m === rr) e.x = tx * T + T + e.r;
-        else if (m === u) e.y = ty * T - e.r; else e.y = ty * T + T + e.r;
+        const l = e.x - bx0, rr = bx1 - e.x, u = e.y - by0, dn = by1 - e.y, m = Math.min(l, rr, u, dn);
+        if (m === l) e.x = bx0 - e.r; else if (m === rr) e.x = bx1 + e.r;
+        else if (m === u) e.y = by0 - e.r; else e.y = by1 + e.r;
       }
     }
   }

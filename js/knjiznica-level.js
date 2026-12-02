@@ -232,7 +232,7 @@ class LibraryLevel extends BossLevel {
       if (ch === 'L') c.drawImage(L.ladder, px, py);
     }
     else if (ch === 't') c.drawImage(L.table, px, py);
-    else if (ch === 'c') c.drawImage(L.chair, px, py);
+    else if (ch === 'c') c.drawImage(L.chair, px, py - (this.tile(x, y - 1) === 't' ? 7 : 0));
     else if (ch === 'p') c.drawImage(L.bookPile, px, py);
     else if (ch === 'v') {
       const img = LIB_SPR.lever[this.lever.downT > 0 ? 'down' : 'up'];

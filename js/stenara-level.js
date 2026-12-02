@@ -40,6 +40,8 @@ const MAP_STEN = [
 const STEN_DANCE = { x0: 5, x1: 20, y0: 4, y1: 9 };
 const STEN_ROOM_WALLS = [12, 22];
 const STEN_ALFA_ROOM = { x0: 2 * T, x1: 24 * T, y0: 1 * T, y1: 12 * T };
+// barska stolica je primaknuta šanku: sjedalo do nogara, a ne cijelu pločicu ispod njega
+const BAR_STOOL_UP = 8;
 
 // prva borba u igri: čukovi su slabiji od neprijatelja u knjižnici
 const STEN_ENEMY = {
@@ -95,6 +97,11 @@ class StenaraLevel extends BossLevel {
     return false;
   }
   get arenaBounds() { return STEN_ALFA_ROOM; }
+  barStool(x, y) { return this.tile(x, y) === 's' && this.tile(x, y - 1) === 'B'; }
+  propRect(ch, x, y) {
+    if (ch !== 's') return null;
+    return this.barStool(x, y) ? [4, 0, 16, 19 - BAR_STOOL_UP] : [4, 4, 16, 19];
+  }
   leave() {
     Save.data.level = 3; delete Save.data.sten; Save.write();
     Fade.start(() => setScene(libraryCard()), 1.2);
@@ -163,7 +170,7 @@ class StenaraLevel extends BossLevel {
     }
     c.drawImage((x + y) & 1 ? L.floorB : L.floorA, px, py);
     const prop = { s: 'stool', t: 'table', f: 'sofa', k: 'speaker' }[ch];
-    if (prop) c.drawImage(L[prop], px, py);
+    if (prop) c.drawImage(L[prop], px, py - (this.barStool(x, y) ? BAR_STOOL_UP : 0));
   }
   drawPickups(c) {
     // oprema na bini: stopala na prednjem rubu bine (red 3 je prvi red ispred nje)

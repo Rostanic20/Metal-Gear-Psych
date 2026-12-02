@@ -99,6 +99,7 @@ class LabLevel extends BossLevel {
     super.resetBoss();
   }
   get arenaBounds() { return LAB_PAVLOV_ROOM; }
+  propRect(ch) { return ch === 'n' ? [5, 2, 15, 18] : null; }
   tick(dt) {
     for (const b of this.bowls) if (!b.full && (b.refill -= dt) <= 0) b.full = true;
   }

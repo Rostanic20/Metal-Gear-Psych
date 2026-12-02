@@ -212,8 +212,8 @@ class FreudLevel {
     this.fight = false; this.state = 'play'; this.deadT = 0; this.respawning = false;
     this.hazards = []; this.projs = []; this.parts = new Particles(); this.floats = [];
     this.shake = 0; this.slowT = 0; this.hitStop = 0; this.banner = null; this.victory = null; this.leaving = false; this.restT = 0;
-    // Klara sjedi zarobljena na Freudovu kauču dok boss ne padne
-    this.klara = { x: -8, y: -this.R + 24, face: Math.PI / 2, freed: false, walking: false, t: 0, shoutT: 15, lowHpSaid: false, pending: null };
+    // Klara leži zarobljena na Freudovu kauču dok boss ne padne
+    this.klara = { x: -11, y: -this.R + 26, face: Math.PI / 2, freed: false, walking: false, t: 0, shoutT: 15, lowHpSaid: false, pending: null };
   }
   klaraSay(key) {
     const v = (CONFIG.klaraPovici || {})[key];
@@ -224,7 +224,7 @@ class FreudLevel {
     const k = this.klara, p = this.player;
     if (this.victory) {
       if (!k.freed && this.victory.t > 1.6) {
-        k.freed = true;
+        k.freed = true; k.y += 16;
         Sound.play('pickup');
         this.parts.burst(k.x, k.y, 30, '#c9a0ff', 160, 0.8, 3);
         this.klaraSay('pobjeda');
@@ -643,9 +643,12 @@ class FreudLevel {
     drawProp(c, 'COUCH', 'img', 0, -R + 40);
     const k = this.klara;
     if (!k.freed) {
-      drawCharacter(c, SPR.klara, k.x, k.y, Math.PI / 2);
-      // mjehur je centriran na tijelo, ne na stopala
-      const pulse = 1 + Math.sin(this.time * 2.5) * 0.04, by = k.y - 7;
+      // leži na kauču kao pacijent: stojeća sličica okrenuta za 90°, glava na jastuku
+      c.save(); c.imageSmoothingEnabled = false;
+      c.translate(Math.round(k.x), Math.round(k.y)); c.rotate(-Math.PI / 2);
+      c.drawImage(SPR.klara.normal.down.stand, -SPR_W / 2, -SPR_H / 2);
+      c.restore();
+      const pulse = 1 + Math.sin(this.time * 2.5) * 0.04, by = k.y;
       const bg = c.createRadialGradient(k.x, by, 4, k.x, by, 22 * pulse);
       bg.addColorStop(0, 'rgba(170,120,255,0.05)'); bg.addColorStop(0.8, 'rgba(170,120,255,0.22)'); bg.addColorStop(1, 'rgba(210,180,255,0.55)');
       c.fillStyle = bg; c.beginPath(); c.arc(k.x, by, 22 * pulse, 0, TAU); c.fill();
