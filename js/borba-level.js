@@ -104,7 +104,7 @@ class CombatLevel {
   tile(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? '#' : this.grid[y][x]; }
   // fly: leteći neprijatelji prelaze preko namještaja; enemy: neprijatelji iz soba ne ulaze bossu
   solidFor(ch, fly, enemy, ty) {
-    if (ch === '#') return true;
+    if (ch === '#' || ch === 'U') return true;
     if (this.gateLocked(ty)) return true;
     if (ch === 'E') return !this.bossDead || enemy;
     if (ch === 'D') return this.fight || enemy;
@@ -529,12 +529,8 @@ class CombatLevel {
       c.fillStyle = '#3a1512'; c.fillRect(fx - 2, gy + 2, 3, T - 4); c.fillRect(fx + 39, gy + 2, 3, T - 4);
     }
     if (this.gateLocked(this.fogRow)) return;
-    if (!this.fight && !this.bossDead) {
-      c.save(); c.globalAlpha = 0.85;
-      // magla je 88 px, prolaz 40 px: crta se srednji dio
-      c.drawImage(SPR.props.FOG_GATE[Math.floor(this.time * 4) % 2 ? 'b' : 'a'], 24, 0, 40, 12, fx, fy - 12, 40, 12);
-      c.restore();
-    } else if (this.fight && this.bossAlive()) {
+    if (!this.fight && !this.bossDead) drawFogWall(c, fx - 4, this.fogRow * T - 10, 48, T + 14, this.time);
+    else if (this.fight && this.bossAlive()) {
       c.fillStyle = `rgba(255,80,60,${0.3 + Math.sin(this.time * 6) * 0.08})`;
       c.fillRect(fx, fy - 8, 40, 5);
     }

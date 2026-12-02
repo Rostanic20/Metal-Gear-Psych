@@ -190,6 +190,26 @@ function drawDizzyStars(c, x, y, time) {
     c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 1; c.stroke();
   }
 }
+const FOG_SHADES = ['#6e72a4', '#9aa0cc', '#c9cdee', '#e9ecff'];
+function drawFogWall(c, x, y, w, h, t) {
+  const cols = w / 2, rows = h / 2;
+  c.save();
+  c.globalAlpha = 0.2; c.fillStyle = FOG_SHADES[2]; c.fillRect(x + 4, y + h * 0.3, w - 8, h * 0.6);
+  for (let i = 0; i < cols; i++) {
+    const side = Math.min(1, Math.min(i + 1, cols - i) / 4);
+    for (let j = 0; j < rows; j++) {
+      const v = j / (rows - 1), body = Math.min(1, v * 2.2) * Math.min(1, (1 - v) * 4 + 0.15);
+      const n = 0.72 + 0.25 * Math.sin(i * 0.55 + t * 1.1 + Math.sin(j * 0.35 + t * 0.7) * 2)
+        + 0.2 * Math.sin(j * 0.9 + t * 2.4 - i * 0.3);
+      const a = n * side * body;
+      if (a < 0.12) continue;
+      c.globalAlpha = Math.min(0.9, a);
+      c.fillStyle = FOG_SHADES[Math.min(3, Math.floor(a * 4))];
+      c.fillRect(x + i * 2, y + j * 2, 2, 2);
+    }
+  }
+  c.restore();
+}
 // Kontrole na računalu: redak pri dnu na početku levela i popis na ekranu pauze
 const CONTROLS_FAKS = [['WASD', 'kretanje'], ['E', 'kutija'], ['Klik / J', 'kucni'], ['Space', 'roll'], ['P', 'pauza'], ['M', 'zvuk']];
 const CONTROLS_BORBA = [['WASD', 'kretanje'], ['Klik / J', 'napad'], ['Desni klik / K', 'jaki napad · drži za nabijeni'], ['Space', 'roll'], ['E', 'kava'], ['P', 'pauza'], ['M', 'zvuk']];

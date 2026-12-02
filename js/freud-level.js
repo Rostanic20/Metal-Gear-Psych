@@ -683,11 +683,8 @@ class FreudLevel {
       drawProp(c, 'FLOOR_MESSAGE', Math.floor(this.time * 2 + msg.x) % 2 ? 'b' : 'a', msg.x, msg.y + 4);
     }
     const gy = Math.round(Math.sqrt(R * R - 44 * 44) - 4);
-    if (!this.fight) {
-      c.save(); c.globalAlpha = 0.85;
-      drawProp(c, 'FOG_GATE', Math.floor(this.time * 4) % 2 ? 'b' : 'a', 0, gy + 6);
-      c.restore();
-    } else if (this.bossAlive()) {
+    if (!this.fight) drawFogWall(c, -48, gy - 14, 96, 24, this.time);
+    else if (this.bossAlive()) {
       c.fillStyle = `rgba(255,80,60,${0.25 + Math.sin(this.time * 6) * 0.08})`;
       c.fillRect(-44, gy - 2, 88, 5);
     }

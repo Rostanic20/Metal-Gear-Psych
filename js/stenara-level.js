@@ -1,7 +1,7 @@
 'use strict';
 // # zid, . pod, B šank, s barska stolica, t stol, f kauč, j jukebox, k zvučnik, N neonski natpis (na zidu),
 // S bina, d plesni podij, M aparat za kavu, @ početak, u lutka, p punker, m metalac, g got, c čivava,
-// A Alfa čuko (na podiju), D magla prema Alfi, E vrata prema knjižnici
+// A Alfa čuko (na podiju), D magla prema Alfi, E vrata prema knjižnici, U ulazna vrata
 const MAP_STEN = [
   '######################EE##',
   '##k...SSSSSSSSSSSS...k..##',
@@ -34,7 +34,7 @@ const MAP_STEN = [
   '##.......u..............##',
   '##......................##',
   '##..........M@..........##',
-  '##########################',
+  '#############UU###########',
 ];
 // plesni podij ispod Alfe (A se pretvara u pod, pa se zna gdje je podij)
 const STEN_DANCE = { x0: 5, x1: 20, y0: 4, y1: 9 };
@@ -158,7 +158,7 @@ class StenaraLevel extends BossLevel {
       c.drawImage(below === '#' || below === 'E' || below === 'N' ? L.wallTop : L.wallFace, px, py);
       return;
     }
-    if (ch === 'E' && !this.bossDead) { c.drawImage(L.door, px, py); return; }
+    if (ch === 'E' && !this.bossDead || ch === 'U') { c.drawImage(L.door, px, py); return; }
     if (ch === 'B' || ch === 'j') { c.drawImage(ch === 'B' ? L.bar : L.jukebox, px, py); return; }
     const G = STEN_SPR.stage;
     if (ch === 'S') { c.drawImage(this.tile(x, y + 1) === 'S' ? G.stageBack : G.stageFront, px, py); return; }
