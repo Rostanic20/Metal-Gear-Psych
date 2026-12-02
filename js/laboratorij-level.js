@@ -46,6 +46,8 @@ const MAP_LAB = [
 ];
 const LAB_ROOM_WALLS = [12, 22, 32];
 const LAB_PAVLOV_ROOM = { x0: 2 * T, x1: 24 * T, y0: 1 * T, y1: 12 * T };
+// stol i vitrina uz zid iznad crtaju se preko dna zida, a sudar im je kraći za isto toliko
+const LAB_WALL_UP = 6;
 
 const LAB_ENEMY = {
   dog: { ai: 'lunge', hp: 26, r: 8, coins: 5, dmg: 12, speed: 74, stagger: true, wake: 150, hitColor: '#c08a52', dieColor: '#dcae78' },
@@ -99,7 +101,11 @@ class LabLevel extends BossLevel {
     super.resetBoss();
   }
   get arenaBounds() { return LAB_PAVLOV_ROOM; }
-  propRect(ch) { return ch === 'n' ? [5, 2, 15, 18] : null; }
+  wallProp(x, y) { const ch = this.tile(x, y); return (ch === 't' || ch === 'C') && this.tile(x, y - 1) === '#'; }
+  propRect(ch, x, y) {
+    if (ch === 'n') return [5, 2, 15, 18];
+    return this.wallProp(x, y) ? [0, 0, T, T - LAB_WALL_UP] : null;
+  }
   tick(dt) {
     for (const b of this.bowls) if (!b.full && (b.refill -= dt) <= 0) b.full = true;
   }
@@ -209,9 +215,11 @@ class LabLevel extends BossLevel {
       return;
     }
     if (ch === 'E' && !this.bossDead) { c.drawImage(L.door, px, py); return; }
-    if (ch === 'C') { c.drawImage(L.cabinet, px, py); return; }
+    const up = this.wallProp(x, y) ? LAB_WALL_UP : 0;
+    if (ch === 'C' && !up) { c.drawImage(L.cabinet, px, py); return; }
     c.drawImage(ch === 'r' ? L.drain : (x + y) & 1 ? L.floorB : L.floorA, px, py);
-    if (ch === 't') c.drawImage(L.bench, px, py);
+    if (ch === 'C') c.drawImage(L.cabinet, px, py - up);
+    else if (ch === 't') c.drawImage(L.bench, px, py - up);
     else if (ch === 'k') c.drawImage(L.cage, px, py);
     else if (ch === 'n') c.drawImage(LAB_SPR.metronome[['left', 'mid', 'right', 'mid'][Math.floor(this.time * 3 + x) % 4]], px + 5, py + 2);
   }
