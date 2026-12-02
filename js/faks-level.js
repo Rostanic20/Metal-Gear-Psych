@@ -1,7 +1,7 @@
 'use strict';
 const T = 20; // veličina pločice
 // Legenda: # zid · . pod · d klupa · L ormarić · B polica s knjigama · T laboratorijski stol
-//          P početak · s skripta · c checkpoint · X vrata dvorane za ispit · w skriveno oružje (crvena kemijska)
+//          P početak · s skripta · c checkpoint · X izlaz prema Štenari · w skriveno oružje (crvena kemijska)
 const MAP1 = [
   '######################################################',
   '#s..........#......s......#....XXXX....#.s...........#',
@@ -393,7 +393,7 @@ class Level1 {
         s.got = true; Sound.play('pickup');
         const n = this.gotCount;
         Toast.push(`Skripta ${n}/${this.scripts.length}`, '#ffe9a8');
-        if (this.allScripts) Toast.push('Vrata su otvorena! Put do dvorane vodi kroz knjižnicu.', '#e6c768', 3);
+        if (this.allScripts) Toast.push('Vrata su otvorena! Kava čeka u Štenari.', '#e6c768', 3);
         Progress.add(TUNING.novciciPoSkripti);
         Toast.push(`+${novcici(TUNING.novciciPoSkripti)}`, COIN_COLOR);
         this.saveProgress();
@@ -461,7 +461,7 @@ class Level1 {
       return;
     }
     if (ch === 'X') {
-      // vrata dvorane su četiri pločice: lijevo, sredina-lijevo, sredina-desno, desno
+      // izlaz prema Štenari su četiri pločice: lijevo, sredina-lijevo, sredina-desno, desno
       const i = this.exit.findIndex(e => e.x === x && e.y === y);
       const part = ['left', 'midLeft', 'midRight', 'right'][clamp(i, 0, 3)];
       c.drawImage((this.allScripts ? tiles.examDoorOpen : tiles.examDoorClosed)[part], px, py);
@@ -470,6 +470,12 @@ class Level1 {
     c.drawImage(tiles[this.floorTile(x, y)], px, py);
     const prop = { d: 'desk', L: 'locker', B: 'shelf', T: 'labTable' }[ch];
     if (prop) c.drawImage(tiles[prop], px, py);
+  }
+  drawExitSign(c) {
+    buildStenSprites();
+    const lit = this.allScripts && Math.sin(this.t * 9) > -0.85;
+    const img = STEN_SPR.sign[lit ? 'on' : 'off'], ex = this.exitCenter;
+    c.drawImage(img, Math.round(ex.x - img.width / 2), Math.round(ex.y - T - img.height / 2));
   }
   drawCone(c, g) {
     const alerted = g.state === 'chase' || g.state === 'alert';
@@ -505,6 +511,7 @@ class Level1 {
     const x0 = Math.max(0, Math.floor(cx / T)), x1 = Math.min(this.w - 1, Math.floor((cx + vw) / T));
     const y0 = Math.max(0, Math.floor(cy / T)), y1 = Math.min(this.h - 1, Math.floor((cy + view.h / Z) / T));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.drawTile(c, x, y, this.grid[y][x]);
+    this.drawExitSign(c);
 
     c.font = font(8, FONT_MONO, '700'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,0.13)';
     for (const [lx, ly, txt] of LABELS1) c.fillText(txt, lx * T, ly * T);
