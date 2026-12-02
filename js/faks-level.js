@@ -34,6 +34,8 @@ const MAP1 = [
   '######################################################',
 ];
 const SOLID1 = '#dLBT';
+// ormarić uz zid iznad crta se preko donjeg dijela zida, a sudar mu je kraći za isto toliko
+const WALL_LOCKER_UP = 10;
 
 // Rute stražara u koordinatama pločica: [x, y, čekanje u s]
 // look: smjerovi gledanja dok stoji (radijani); speed: množitelj brzine
@@ -132,10 +134,15 @@ class Level1 {
     return false;
   }
   solidAt(px, py) { return this.solidTile(Math.floor(px / T), Math.floor(py / T), false); }
+  wallLocker(x, y) { return this.tile(x, y) === 'L' && this.tile(x, y - 1) === '#'; }
   boxHits(x, y, r) {
     const x0 = Math.floor((x - r) / T), x1 = Math.floor((x + r) / T);
     const y0 = Math.floor((y - r) / T), y1 = Math.floor((y + r) / T);
-    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (this.solidTile(tx, ty, true)) return true;
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (!this.solidTile(tx, ty, true)) continue;
+      if (this.wallLocker(tx, ty) && y - r >= (ty + 1) * T - WALL_LOCKER_UP) continue;
+      return true;
+    }
     return false;
   }
   movePlayer(dx, dy) {
@@ -472,7 +479,7 @@ class Level1 {
     }
     c.drawImage(tiles[this.floorTile(x, y)], px, py);
     const prop = { d: 'desk', L: 'locker', B: 'shelf', T: 'labTable' }[ch];
-    if (prop) c.drawImage(tiles[prop], px, py);
+    if (prop) c.drawImage(tiles[prop], px, py - (this.wallLocker(x, y) ? WALL_LOCKER_UP : 0));
   }
   drawCone(c, g) {
     const alerted = g.state === 'chase' || g.state === 'alert';
