@@ -469,12 +469,6 @@ class Level1 {
     const prop = { d: 'desk', L: 'locker', B: 'shelf', T: 'labTable' }[ch];
     if (prop) c.drawImage(tiles[prop], px, py);
   }
-  drawExitSign(c) {
-    buildStenSprites();
-    const lit = this.allScripts && Math.sin(this.t * 9) > -0.85;
-    const img = STEN_SPR.sign[lit ? 'on' : 'off'], ex = this.exitCenter;
-    c.drawImage(img, ex.x + T + 4, Math.round(ex.y - img.height / 2));
-  }
   drawCone(c, g) {
     const alerted = g.state === 'chase' || g.state === 'alert';
     const range = TUNING.vidDomet * (alerted ? 1.3 : 1);
@@ -509,7 +503,6 @@ class Level1 {
     const x0 = Math.max(0, Math.floor(cx / T)), x1 = Math.min(this.w - 1, Math.floor((cx + vw) / T));
     const y0 = Math.max(0, Math.floor(cy / T)), y1 = Math.min(this.h - 1, Math.floor((cy + view.h / Z) / T));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.drawTile(c, x, y, this.grid[y][x]);
-    this.drawExitSign(c);
 
     c.font = font(8, FONT_MONO, '700'); c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,0.13)';
     for (const [lx, ly, txt] of LABELS1) c.fillText(txt, lx * T, ly * T);
