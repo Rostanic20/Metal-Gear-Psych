@@ -18,9 +18,9 @@ const MAP_STEN = [
   '############DD############',
   '##BBBBBB.......M.f..f..f##',
   '##.s.s.s..p.............##',
-  '##...........c...sts.sts##',
+  '##...........c..sts.sts.##',
   '##......................##',
-  '##.sts.sts..m.......sts.##',
+  '##.sts.sts..m...sts.sts.##',
   '##......................##',
   '##.f............p.....f.##',
   '##..k................k..##',
@@ -30,7 +30,7 @@ const MAP_STEN = [
   '##......................##',
   '##...c..............c...##',
   '##......................##',
-  '##.sts.............sts..##',
+  '##.sts..............sts.##',
   '##.......u..............##',
   '##......................##',
   '##..........M@..........##',
@@ -42,6 +42,7 @@ const STEN_ROOM_WALLS = [12, 22];
 const STEN_ALFA_ROOM = { x0: 2 * T, x1: 24 * T, y0: 1 * T, y1: 12 * T };
 // barska stolica je primaknuta šanku: sjedalo do nogara, a ne cijelu pločicu ispod njega
 const BAR_STOOL_UP = 8;
+const STOOL_TO_TABLE = 4;
 
 // prva borba u igri: čukovi su slabiji od neprijatelja u knjižnici
 const STEN_ENEMY = {
@@ -98,9 +99,12 @@ class StenaraLevel extends BossLevel {
   }
   get arenaBounds() { return STEN_ALFA_ROOM; }
   barStool(x, y) { return this.tile(x, y) === 's' && this.tile(x, y - 1) === 'B'; }
+  stoolShift(x, y) { return this.tile(x + 1, y) === 't' ? STOOL_TO_TABLE : this.tile(x - 1, y) === 't' ? -STOOL_TO_TABLE : 0; }
   propRect(ch, x, y) {
     if (ch !== 's') return null;
-    return this.barStool(x, y) ? [4, 0, 16, 19 - BAR_STOOL_UP] : [4, 4, 16, 19];
+    if (this.barStool(x, y)) return [4, 0, 16, 19 - BAR_STOOL_UP];
+    const dx = this.stoolShift(x, y);
+    return [4 + dx, 4, 16 + dx, 19];
   }
   leave() {
     Save.data.level = 3; delete Save.data.sten; Save.write();
@@ -170,7 +174,9 @@ class StenaraLevel extends BossLevel {
     }
     c.drawImage((x + y) & 1 ? L.floorB : L.floorA, px, py);
     const prop = { s: 'stool', t: 'table', f: 'sofa', k: 'speaker' }[ch];
-    if (prop) c.drawImage(L[prop], px, py - (this.barStool(x, y) ? BAR_STOOL_UP : 0));
+    if (prop === 'stool' && this.barStool(x, y)) c.drawImage(L.stool, px, py - BAR_STOOL_UP);
+    else if (prop === 'stool') c.drawImage(L.stool, px + this.stoolShift(x, y), py);
+    else if (prop) c.drawImage(L[prop], px, py);
   }
   drawPickups(c) {
     // oprema na bini: stopala na prednjem rubu bine (red 3 je prvi red ispred nje)
