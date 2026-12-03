@@ -20,6 +20,7 @@ const stenaraCard = () => new CardScene('MISIJA 2', 'ŠTENARA', 'Najbliža kava 
 const libraryCard = () => new CardScene('MISIJA 3', 'KNJIŽNICA', 'Tišina, molim. Iza polica čeka Skinner sa svojom kutijom.', () => setScene(new LibraryLevel()));
 const labCard = () => new CardScene('MISIJA 4', 'LABORATORIJ', 'Negdje iza kaveza zvoni zvonce. Psi već znaju što to znači.', () => setScene(new LabLevel()));
 const freudCard = () => new CardScene('MISIJA 5', 'DVORANA ZA ISPIT', 'Usmeni iz psihoanalize. Ispituje: Freud osobno.', () => setScene(new FreudLevel()));
+const peglaCard = () => new CardScene('MISIJA 6', 'NOĆNA SMJENA', 'Freud je pao. Kroz vrata iza polica izašao je netko u bijeloj kuti.', () => setScene(new PeglaLevel(false)));
 
 function drawMenuButton(c, b, selected) {
   const accent = b.danger ? '255,90,80' : '61,220,132';
@@ -52,7 +53,8 @@ class TitleScene {
     if (Save.data.level === 3) list.push({ label: 'NASTAVI: KNJIŽNICA', act: 'continueLib' });
     if (Save.data.level === 4) list.push({ label: 'NASTAVI: LABORATORIJ', act: 'continueLab' });
     if (Save.data.level === 5) list.push({ label: 'NASTAVI: ISPIT', act: 'continueFreud' });
-    if (Save.data.level >= 6) list.push({ label: 'ČESTITKA', act: 'ending' });
+    if (Save.data.level === 6) list.push({ label: 'NASTAVI: NOĆNA SMJENA', act: 'continuePegla' });
+    if (Save.data.level >= 7) list.push({ label: 'ČESTITKA', act: 'ending' });
     const label = !this.hasProgress() ? 'START' : this.confirmNew ? 'SIGURNO? BRIŠE NAPREDAK' : 'NOVA IGRA';
     list.push({ label, act: 'new', danger: this.confirmNew });
     // iznad trake za geste (Android crta stranicu i ispod nje)
@@ -100,6 +102,8 @@ class TitleScene {
       Fade.start(() => setScene(labCard()));
     } else if (act === 'continueFreud') {
       Fade.start(() => setScene(freudCard()));
+    } else if (act === 'continuePegla') {
+      Fade.start(() => setScene(peglaCard()));
     } else {
       Fade.start(() => setScene(new EndingScene()));
     }
@@ -234,7 +238,7 @@ class EndingScene {
     if (act === 'ng') {
       const prog = Progress.d;
       prog.ng += 1; prog.drop = null;
-      Save.data = { v: 3, level: 1, caught: 0, deaths: 0, time: 0, muted: Save.data.muted, prog, savjeti: Save.data.savjeti };
+      Save.data = { v: 4, level: 1, caught: 0, deaths: 0, time: 0, muted: Save.data.muted, prog, savjeti: Save.data.savjeti };
       Save.write();
       Fade.start(() => setScene(level1Card(false)));
     } else {

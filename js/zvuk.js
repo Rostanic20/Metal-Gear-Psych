@@ -113,6 +113,16 @@ const Sound = {
       case 'chargeFull': this.tone(1200, 0.12, { type: 'triangle', vol: 0.15 }); break;
       case 'coin': this.tone(1318, 0.06, { type: 'triangle', vol: 0.16 }); this.tone(1976, 0.14, { type: 'triangle', vol: 0.16, delay: 0.06 }); break;
       case 'shush': this.noise(0.75, { vol: 0.22, freq: 5000, type: 'highpass', q: 0.7 }); break;
+      case 'snap': this.noise(0.035, { vol: 0.5, freq: 3200, type: 'bandpass', q: 3 }); this.noise(0.05, { vol: 0.3, freq: 1800, type: 'bandpass', q: 4, delay: 0.03 }); break;
+      case 'spit': this.noise(0.16, { vol: 0.32, freq: 2600, type: 'bandpass', q: 2.5, sweep: -1400 }); this.tone(520, 0.06, { type: 'sine', vol: 0.08, slide: 400, delay: 0.02 }); break;
+      case 'splat': this.noise(0.2, { vol: 0.3, freq: 900, type: 'bandpass', q: 1.2, sweep: -500 }); break;
+      case 'poof': this.noise(0.3, { vol: 0.25, freq: 1400, type: 'bandpass', q: 0.8, sweep: 1600 }); this.tone(880, 0.12, { type: 'triangle', vol: 0.08, slide: 600 }); break;
+      case 'zap': this.tone(120, 0.45, { type: 'sawtooth', vol: 0.16, slide: 60 }); this.tone(181, 0.45, { type: 'sawtooth', vol: 0.1, slide: -40 }); this.noise(0.4, { vol: 0.3, freq: 2400, type: 'bandpass', q: 0.6 }); break;
+      case 'hum': this.tone(100, 0.9, { type: 'sawtooth', vol: 0.06 }); this.tone(150, 0.9, { type: 'square', vol: 0.03 }); break;
+      case 'beep': this.tone(1000, 0.09, { type: 'sine', vol: 0.14 }); break;
+      case 'door': this.tone(140, 0.7, { type: 'sawtooth', vol: 0.05, slide: 90 }); this.tone(210, 0.5, { type: 'triangle', vol: 0.05, slide: -60, delay: 0.25 }); this.noise(0.4, { vol: 0.12, freq: 500, delay: 0.5 }); break;
+      case 'crunch': this.noise(0.08, { vol: 0.35, freq: 2000, type: 'bandpass', q: 1.5 }); this.noise(0.06, { vol: 0.25, freq: 1200, type: 'bandpass', q: 1.5, delay: 0.05 }); break;
+      case 'gulp': this.tone(240, 0.12, { type: 'sine', vol: 0.2, slide: -120 }); this.tone(200, 0.1, { type: 'sine', vol: 0.15, slide: -80, delay: 0.14 }); break;
     }
   },
 };

@@ -136,9 +136,29 @@ const CONFIG = {
     'Hm... kava?',
   ],
 
+  // Freud pada i otkriva tko stoji iza svega
+  freudZadnjeRijeci: [
+    { ime: 'Freud', uzivo: true, tekst: 'Nisam ja... ja sam samo projekcija. Sve ovo je bio njegov... kontratransfer...' },
+  ],
+  // Pegla izlazi kroz vrata; {vrijeme} je koliko je trajala borba s Freudom
+  peglaUvod: [
+    { ime: 'Pegla', uzivo: true, tekst: 'Zapravo, Freuda si srušio za {vrijeme}. Ja bih brže.' },
+    { ime: 'Pegla', uzivo: true, tekst: 'Freud je samo postavio dijagnozu. Ja sam Klaru primio na odjel.' },
+    { ime: 'Robert', tekst: 'Marine... je li to PEGLA?!' },
+    { ime: 'Pegla', uzivo: true, tekst: 'Zvao sam te četrnaest puta. Kad se nisi javio, morao sam biti kreativan.' },
+  ],
+  peglaZadnjeRijeci: [
+    { ime: 'Pegla', uzivo: true, tekst: 'Čekaj... jesmo li sad bar prijatelji?' },
+  ],
+  klaraPoviciPegla: {
+    start: 'PEGLA?! Znala sam da nešto ne valja s njim!',
+    niskiHP: 'Marine, popij kavu! Ne daj mu da te ispegla!',
+    pobjeda: 'Moj heroj! Tri sata mi je pričao o svojim alergijama!',
+  },
+
   tekstSmrti: 'PAO SI ROK',
 
-  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), u Štenari preživio Alfa ćuka, u knjižnici nadmudrio Skinnera, u laboratoriju ugasio Pavlovljevo zvonce, na usmenom srušio samog Freuda i spasio Klaru s njegova kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
+  zavrsnaCestitka: 'Sretan ti 22. rođendan! Skupio si skripte, prošao pored svih asistenata (uglavnom), u Štenari preživio Alfa ćuka, u knjižnici nadmudrio Skinnera, u laboratoriju ugasio Pavlovljevo zvonce, na usmenom srušio samog Freuda, a onda i Peglu, i spasio Klaru s kauča. Neka ti ova godina bude bez popravnih rokova, s puno dobre kave i još boljih ljudi oko tebe. Ponosni smo na tebe, čak i kad nas analiziraš.\n\nTvoja ekipa',
 };
 
 // Sve brojke za balans igre; tools/balans.html ih mjeri
@@ -206,6 +226,16 @@ const TUNING = {
   freudRavnoteza: 0.45,
   freudUdarci: [2, 3],
   freudNizovi: { 1: { 0: 1, 1: 3, 2: 1 }, 2: { 0: 2, 1: 3, 2: 1 }, 3: { 0: 1, 1: 3, 2: 2 } },
+
+  // --- Pegla, pravi završni boss (js/pegla-level.js) ---
+  peglaHP: 1000,
+  peglaRavnoteza: 0.4,
+  peglaNizovi: { 1: { 0: 1, 1: 3, 2: 1 }, 2: { 0: 1, 1: 3, 2: 2 }, 3: { 0: 1, 1: 3, 2: 2 } },
+  peglaDoza: 3,             // toliko uboda špricom i Marin zaspe
+  peglaSan: 1.0,          // s spavanja (udarac budi)
+  peglaLokva: 0.55,         // množitelj brzine hoda u lokvi pljuvačke
+  peglaTablete: 0.025,      // dio max HP-a koji vrati svaka pojedena tableta
+  peglaMrak: 7,             // s trajanja KODA PLAVOG
   igracHP: 100,
   igracStamina: 100,
   staminaRegen: 48,         // po sekundi
@@ -230,11 +260,13 @@ const TUNING = {
   novciciSkinner: 150,          // nagrada za pobjedu nad Skinnerom
   novciciPavlov: 160,
   novciciFreud: 300,            // nagrada za pobjedu nad Freudom
+  novciciPegla: 300,
   // plaća se na svakom pokušaju, a izgubljena borba plaća i započetu fazu razmjerno šteti
   novciciFazaAlfa: 25,
   novciciFazaSkinner: 40,
   novciciFazaPavlov: 40,
   novciciFazaFreud: 60,
+  novciciFazaPegla: 60,
 
   // --- New Game+: svaki novi krug množi ove vrijednosti (NG+1 = 1 + x, NG+2 = 1 + 2x ...) ---
   ngBossHP: 0.5,                // +50 % HP-a bossa po krugu

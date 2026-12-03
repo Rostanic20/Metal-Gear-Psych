@@ -95,6 +95,7 @@ class Hero {
     this.atkDir = 0; this.atkHit = false; this.phase = null; this.charge = 0; this.heavy = false; this.rollDir = 0; this.armorT = 0;
     this.buffer = null; this.bufferT = 0; this.healed = false; this.walking = false; this.walkT = 0;
     this.silenceT = 0;   // knjižničarka te ušutkala: dok traje, nema napada
+    this.sleepT = 0;     // Peglin sedativ: dok traje, ne miče se ništa osim udarca koji ga probudi
     this.restore();
   }
   get weaponKey() { return WEAPON_DEF[Progress.d.weapon] ? Progress.d.weapon : 'skripta'; }
@@ -108,7 +109,7 @@ class Hero {
   // vraća true ako je udarac sjeo; scena radi zvuk i efekte
   hurt(dmg, sx, sy) {
     if (this.state === 'dead' || this.invuln > 0 || this.isIframe()) return false;
-    this.hp -= Math.round(dmg); this.invuln = 0.6;
+    this.hp -= Math.round(dmg); this.invuln = 0.6; this.sleepT = 0;
     if (this.hp <= 0) { this.hp = 0; this.state = 'dead'; this.t = 0; return true; }
     if (this.hasArmor()) { this.armorT = 0.15; return true; }
     const a = Math.atan2(this.y - sy, this.x - sx);
@@ -142,6 +143,14 @@ class Hero {
     this.silenceT = Math.max(0, this.silenceT - dt);
     this.t += dt;
     this.walking = false;
+    if (this.sleepT > 0) {
+      this.sleepT = Math.max(0, this.sleepT - dt);
+      this.buffer = null;
+      this.x += this.kvx * dt; this.y += this.kvy * dt;
+      const k = Math.exp(-9 * dt); this.kvx *= k; this.kvy *= k;
+      S.clampPos(this);
+      return;
+    }
     if (this.state === 'idle' || this.state === 'drink') {
       if (this.stDelay > 0) this.stDelay -= dt;
       else this.st = Math.min(this.maxSt, this.st + TUNING.staminaRegen * dt * (this.state === 'drink' ? 0.5 : 1));
@@ -196,7 +205,7 @@ class Hero {
       if (this.flasks > 0) { this.flasks--; this.state = 'drink'; this.t = 0; this.healed = false; Sound.play('drink'); return; }
       Sound.play('empty'); this.scene.addFloat(this.x, this.y - 22, 'Nema kave!', '#ffb4ae', 10);
     }
-    const sp = TUNING.igracBrzinaBorba;
+    const sp = TUNING.igracBrzinaBorba * (this.scene.moveMul ? this.scene.moveMul(this) : 1);
     this.x += mv.x * sp * dt; this.y += mv.y * sp * dt;
     if (mv.m > 0.1) { this.face = Math.atan2(mv.y, mv.x); this.walking = true; this.walkT += dt; }
   }
@@ -316,6 +325,13 @@ class Hero {
       c.font = font(7, FONT_UI, '900'); c.textAlign = 'center';
       c.fillStyle = `rgba(201,184,255,${0.6 + Math.sin(this.silenceT * 10) * 0.3})`;
       c.fillText('ššš', this.x, this.y - 26);
+    }
+    if (this.sleepT > 0) {
+      c.font = font(8, FONT_UI, '900'); c.textAlign = 'center';
+      const k = (this.sleepT * 1.5) % 1;
+      c.fillStyle = `rgba(190,230,255,${0.9 - k * 0.6})`;
+      c.fillText('z', this.x + 6 + k * 6, this.y - 24 - k * 10);
+      c.fillText('Z', this.x + 2 + k * 4, this.y - 30 - k * 8);
     }
   }
 }

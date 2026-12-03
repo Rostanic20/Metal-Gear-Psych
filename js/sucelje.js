@@ -175,7 +175,7 @@ const Dialog = {
     c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     c.font = font(9.5, FONT_MONO, '700');
     c.fillStyle = Math.floor(this.t * 2) % 2 ? '#3ddc84' : '#1f7a4a';
-    c.fillText('● RADIO VEZA', x + pad, y + pad + 6);
+    c.fillText(d.uzivo ? '● UŽIVO' : '● RADIO VEZA', x + pad, y + pad + 6);
     c.fillStyle = '#9ff5c6';
     c.font = font(11, FONT_UI, '800');
     c.fillText(d.ime.toUpperCase(), x + pad * 2 + ps, y + pad + 26);

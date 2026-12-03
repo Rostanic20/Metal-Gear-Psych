@@ -21,6 +21,9 @@ function enterFight(boss) {
   if (boss === 'freud') {
     Save.data.level = 5; setScene(new FreudLevel()); scene.radioPending = false; quiet();
     scene.player.x = 0; scene.player.y = 175; step(2);
+  } else if (boss === 'pegla') {
+    Save.data.level = 6; Save.data.peglaUvod = true; setScene(new PeglaLevel(false)); quiet();
+    scene.player.x = 0; scene.player.y = 175; step(2);
   } else {
     // borbeni leveli: boss je u gornjoj sobi, ulazi se kroz maglu
     const [level, Cls] = { alfa: [2, StenaraLevel], skinner: [3, LibraryLevel], pavlov: [4, LabLevel] }[boss];
@@ -213,7 +216,7 @@ function runFight(boss, build, o) {
       const va = Math.atan2(pr.vy, pr.vx), side = Math.sign(Math.cos(va) * ry - Math.sin(va) * rx) || 1;
       consider(pr, tc, va + side * Math.PI / 2);
     }
-    if (B.atk && B.atk.stage === 'go' && (B.atk.name === 'dash' || B.atk.name === 'lunge')) {
+    if (B.atk && B.atk.stage === 'go' && ['dash', 'lunge', 'stab', 'trail'].includes(B.atk.name)) {
       const side = Math.sign(Math.cos(B.face) * (p.y - B.y) - Math.sin(B.face) * (p.x - B.x)) || 1;
       const ahead = Math.cos(B.face) * (p.x - B.x) + Math.sin(B.face) * (p.y - B.y), across = Math.abs(-Math.sin(B.face) * (p.x - B.x) + Math.cos(B.face) * (p.y - B.y));
       if (ahead > 0 && across < B.r + 12) consider(B.atk, ahead / 500, B.face + side * Math.PI / 2);

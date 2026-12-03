@@ -13,6 +13,7 @@ frame.addEventListener('load', () => {
     ['faks', 'Faks', SPR.fac],
     ['knjiznica', 'Knjižnica i Skinner', LIB_SPR],
     ['freud', 'Freud', { freud: SPR.freud, projektil: SPR.freudProj }],
+    ['pegla', 'Pegla', { pegla: SPR.pegla }],
     ['arena', 'Freudova dvorana i rekviziti', { pod: SPR.arena, rekviziti: SPR.props }],
     ['oruzja', 'Oružja', SPR.weapons],
     ['portreti', 'Radio portreti', SPR.portraits],

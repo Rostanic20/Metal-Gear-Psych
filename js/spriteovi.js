@@ -80,7 +80,7 @@ function sideFrames(P, w) {
 }
 const phaseHex = rgb => '#' + rgb.split(',').map(n => (+n).toString(16).padStart(2, '0')).join('');
 
-const SPR = { marin: null, klara: null, prof: [], roll: null, freud: {}, weapons: {} };
+const SPR = { marin: null, klara: null, prof: [], roll: null, freud: {}, pegla: {}, weapons: {} };
 function buildSprites() {
   const marinPal = makePalette({ hair: '#3b2618', skin: '#e9c19c', cloth: '#3f8a5c', pants: '#4e6496', shoes: '#5a3e30', accent: '#8a4632' });
   SPR.marin = buildDirSet(MARIN, marinPal, 16);
@@ -98,7 +98,7 @@ function buildSprites() {
   SPR.arena = Object.fromEntries(Object.entries(ARENA_TILES).map(([k, rows]) => [k, gridToCanvas(rows, arenaPal, false, 20)]));
   // novčić je ECTS kugla prebojana u zlato
   const COIN = { ...ECTS_ORB, palette: { ...ECTS_ORB.palette, M: '#e6b422', N: '#a8741a', Z: '#fff2a8' } };
-  const props = { BOOKCASE, COUCH, ARMCHAIR, LAMP, COFFEE_MACHINE, FOG_GATE, DUMMY, BOX, SCRIPT_PICKUP, CHECKPOINT, COIN, FLOOR_MESSAGE };
+  const props = { BOOKCASE, COUCH, ARMCHAIR, LAMP, COFFEE_MACHINE, FOG_GATE, DUMMY, BOX, SCRIPT_PICKUP, CHECKPOINT, COIN, FLOOR_MESSAGE, PILL, PADDLE, SPIT_PUDDLE, ARENA_DOOR };
   SPR.props = {};
   for (const [name, P] of Object.entries(props)) {
     const pal = hexPal(P.palette);
@@ -112,6 +112,7 @@ function buildSprites() {
   for (const ph of [1, 2, 3]) {
     const pal = hexPal({ ...FREUD_PALETTE, c: '#666b8c', C: '#4a4e6c', z: phaseHex(PHASE[ph].color) });
     SPR.freud[ph] = buildDirSet(withKneel(FREUD_GRID, FREUD_KNEEL), pal, 32);
+    SPR.pegla[ph] = buildDirSet(withKneel(PEGLA_GRID, PEGLA_KNEEL), hexPal({ ...PEGLA_PALETTE, z: phaseHex(PEGLA_PHASE[ph].color) }), 32);
   }
   for (const [k, a] of Object.entries(WEAPON_ART)) {
     const pal = hexPal(a.palette);
@@ -123,7 +124,7 @@ function buildSprites() {
   SPR.freudProj = { a: gridToCanvas(FREUD_PROJ.a, projPal, false, 12), b: gridToCanvas(FREUD_PROJ.b, projPal, false, 12) };
   // radio portreti 28x28 po imenu ("Robert" -> robert); tko nema portret, crta se vektorski
   SPR.portraits = {};
-  for (const [k, P] of Object.entries(PORTRAITS)) {
+  for (const [k, P] of Object.entries({ ...PORTRAITS, pegla: PEGLA_PORTRAIT, freud: FREUD_PORTRAIT })) {
     const pal = hexPal(P.palette);
     SPR.portraits[k] = { idle: gridToCanvas(P.idle, pal, false, 28), talk: gridToCanvas(P.talk, pal, false, 28), blink: gridToCanvas(P.blink, pal, false, 28) };
   }

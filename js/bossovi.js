@@ -3,7 +3,8 @@
 // state, atk, hp i maxHp; level ima hazards, addFloat, shake, slowT, hitStop i parts.
 // bossov grid s dodanom pozom na koljenima (js/art/koljena.js)
 const withKneel = (grid, kneel) => Object.fromEntries(['down', 'up', 'left'].map(d => [d, { ...grid[d], kneel: kneel[d] }]));
-const HOLDABLE = new Set(['swipe', 'dash', 'cane', 'lunge', 'jabs', 'sweep', 'tantrum', 'slam', 'bite']);
+const HOLDABLE = new Set(['swipe', 'dash', 'cane', 'lunge', 'jabs', 'sweep', 'tantrum', 'slam', 'bite', 'spit', 'stab']);
+const GAP_CLOSERS = new Set(['dash', 'lunge', 'stab']);
 
 // Pozvati nakon što napad postavi A.w i svoje opasnosti (from = broj opasnosti prije toga).
 // Zadržani zamah: crvena zona pokazuje gdje, a punjenje koje otkriva kad krene tek kad zadrška istekne.
@@ -45,7 +46,7 @@ function nextInChain(b, table, d, closer) {
   if (!opts || !(b.chain > 0)) { b.chain = 0; return null; }
   b.chain--;
   const name = pick(opts);
-  const melee = HOLDABLE.has(name) && name !== 'dash' && name !== 'lunge';
+  const melee = HOLDABLE.has(name) && !GAP_CLOSERS.has(name);
   return d > 110 && closer && melee ? closer : name;
 }
 
